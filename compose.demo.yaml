@@ -8,7 +8,7 @@ x-app: &app
   env_file: [./deploy/demo.env]
   environment: &app-env
     APP_ENV: production
-    DATABASE_URL: ${DATABASE_URL:?Configure the independent database URL}
+    DATABASE_URL: postgresql+asyncpg://us_app:${POSTGRES_PASSWORD:?Set a URL-safe database password}@postgres:5432/us_demo
     DATABASE_CONNECTION_MODE: direct
     REDIS_URL: redis://redis:6379/0
     ENABLE_CREATE_ALL: 'false'

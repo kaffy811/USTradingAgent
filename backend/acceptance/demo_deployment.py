@@ -59,7 +59,6 @@ async def main():
     key=secrets.token_hex(32)
     ENV_FILE.write_text('\n'.join([
         'POSTGRES_PASSWORD='+key,
-        'DATABASE_URL=postgresql+asyncpg://us_app:'+key+'@postgres:5432/us_demo',
         'SECRET_KEY='+secrets.token_hex(32),
         'EMAIL_VERIFICATION_HMAC_SECRET='+secrets.token_hex(32),
         'EMAIL_PROVIDER=resend','EMAIL_API_KEY=isolated-no-email-sent',

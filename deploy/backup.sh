@@ -16,7 +16,7 @@ case "$RESTIC_REPOSITORY" in
       echo 'An off-host encrypted backup destination is required.' >&2; exit 1
     fi ;;
 esac
-exec 9>/tmp/ustradingagent-backup.lock
+exec 9>"${backup_env}.lock"
 flock -n 9 || exit 0
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
@@ -28,6 +28,6 @@ printf '%s\n' '{"format":"us-demo-backup-v1","mode":"demo","lineage":"us_fresh_2
 # Keep the restic password in a separate password manager as well as on-server.
 tar -C "$stage" -cf - database.dump demo.env manifest.json | \
   restic backup --stdin --stdin-filename us-demo-backup.tar --host us-demo --tag us-demo
-restic check
+restic check --read-data
 # Do not automatically forget/prune remote data. Retention is an explicit admin
 # action, after a verified remote restore, to avoid deleting the only good copy.
