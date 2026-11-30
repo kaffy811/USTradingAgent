@@ -1,0 +1,5 @@
+-- DEPRECATED: DO NOT EXECUTE.
+-- The initial public.users/stock_master recreation draft has been withdrawn.
+-- Use the reviewed Alembic revision us20261130_01 after verifying the existing
+-- database is at original revision j4e5f6g7h8i9. Never stamp an unknown database.
+-- No schema mutations are intentionally present in this file.

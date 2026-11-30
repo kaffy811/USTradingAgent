@@ -1,0 +1,28 @@
+name: us-research-isolated-test
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: us_test
+      POSTGRES_PASSWORD: isolated_test_only
+      POSTGRES_DB: us_research_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U us_test -d us_research_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  tests:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/us_research_test
+      US_TEST_DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/us_research_test
+      DATABASE_CONNECTION_MODE: direct
+      APP_ENV: test
+      ENABLE_CREATE_ALL: 'false'
+      SECRET_KEY: isolated_test_signing_key_not_for_public_use
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]

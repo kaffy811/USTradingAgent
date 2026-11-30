@@ -1,0 +1,267 @@
+{
+  "release": "e84f51be90b3de913a9d6b2af549f772c7e99866",
+  "basis": "local release manifest public_files, not a fresh server download",
+  "public_build_configuration_replayed": true,
+  "checks": [
+    {
+      "path": "dist/index.html",
+      "status": "mismatch"
+    },
+    {
+      "path": "dist/manifest.webmanifest",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/StockSearchBox-D3uMNnGH.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/QuoteTiming-CwrwPeW6.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/reports-CeRMsoNU.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ComprehensiveAnalysisView-V5zO8bCI.css",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/CompanyFundamentalsPanel-Puul5CPG.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/HistoryDetailView-DyrAT_6v.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/compareStorage-DxXtyXiu.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/marketFormat-BFeFNrAs.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/ConfirmDialog-DhfOjH6_.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/WatchlistView-5CVjXH2B.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/HistoryDetailView-BWGqC5PH.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/StockSearchBox-BBNfuo21.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/publicResearchText-Bl5ajCT5.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/watchlist-CygM_QsA.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/StockCompareView-BPKCff04.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/industries-CUeLXKLC.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/LoginView-CI1PjUB3.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/EmailCodeForm-CHgRV8-J.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/BrandMark-KoCv5QDy.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/WatchlistView-Bw9-qyKE.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/recentSearches-CZlzzjfE.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/IndustryHotView-B80FV3LU.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/ErrorBox-BSTO0FwK.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/PrintReportView-C6Vd_SAZ.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/echarts-CGT341lL.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/TechnicalChartPanel-BGCDHnBg.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/ComprehensiveAnalysisView-YseIrQhR.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ProfileView-BJM_4c2c.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/index-DsSWZOEx.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ConfirmDialog-ByUQ8FYB.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/analysis-Cf6nQeGu.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/EmptyState-DgP7cmki.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/EmptyState-D6Y0qrPc.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/AnalysisResultLayout-CKC7lbxw.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ResearchUnavailableView-By-aTUZ2.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/IndustryHotView-x8nRTqQi.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/HistoryView-DUwqufZy.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/ChatCopilotView-KHXekUAh.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/AnalysisResultLayout-BJWWA8Zm.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/LoginView-CFPlSADu.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/MarkdownReport-BQS0UsFt.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/print-BQV4_F2c.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/BrandMark-DedbbMGK.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/PrintReportView-Bjdlo1Rf.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/CompanyFundamentalsPanel-D1SdPtbw.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ChatCopilotView-DIeuDIrG.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/vue-vendor-BJRbdXxN.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/warningMap-DVWm0FrO.js",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/StockCompareView-ETfWEhF7.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/StockDetailView-B-XBXoBi.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/ProfileView-H0ldSXh4.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/EmailCodeForm-ZuEWxsF4.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/index-Waqu7D_T.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/MarketHomeView-Z13Q8jJp.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/http-BUtg-Mb4.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/StockDetailView-DisAzAbu.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/TechnicalChartPanel-BC88sjpu.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/HistoryView-DC1WSzNO.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/ResearchUnavailableView-ChN59nUd.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/http-B9kOgEVs.css",
+      "status": "match"
+    },
+    {
+      "path": "dist/assets/MarketHomeView-BLlXY7Kx.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/QuoteTiming-Du_pEh3K.js",
+      "status": "missing"
+    },
+    {
+      "path": "dist/assets/stocks-CzzYCHvk.js",
+      "status": "missing"
+    }
+  ]
+}

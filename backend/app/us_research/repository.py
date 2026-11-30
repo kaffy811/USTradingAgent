@@ -1,0 +1,224 @@
+"""Short SQLAlchemy transactions. Never hold a session during provider calls."""
+import hashlib
+import uuid
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import func, select, update
+from app.core.database import AsyncSessionLocal
+from app.core.config import settings
+from app.models.user import User
+from app.models.stock_master import StockMaster
+from app.models.research import AnalysisRun, ResearchReport
+from app.us_research.contracts import DISCLAIMER_VERSION, ResearchError
+
+ACTIVE=('queued','fetching','analyzing','validating')
+DONE=('completed','partial','failed')
+def now(): return datetime.now(timezone.utc)
+def aware(dt): return dt.replace(tzinfo=timezone.utc) if dt and dt.tzinfo is None else dt
+def lock_key(value): return int.from_bytes(hashlib.sha256(value.encode()).digest()[:8],'big',signed=True)
+async def lock(db,value):
+    if db.bind.dialect.name=='postgresql': await db.execute(select(func.pg_advisory_xact_lock(lock_key(value))))
+
+class Repository:
+    def __init__(self,sessions=AsyncSessionLocal): self.sessions=sessions
+
+    async def security(self,data):
+        async with self.sessions() as db, db.begin():
+            await lock(db,'us:security:'+data['ticker'])
+            stock=await db.scalar(select(StockMaster).where(StockMaster.market=='US',StockMaster.symbol==data['ticker']).with_for_update())
+            if not stock:
+                stock=StockMaster(id=uuid.uuid4(),market='US',symbol=data['ticker'],name=data['name'],exchange=data['exchange'],asset_type='stock',status='active',source='demo' if settings.research_mode=='demo' else 'massive')
+                db.add(stock)
+            stock.aliases=sorted(set((stock.aliases or [])+data['aliases']));stock.cik=data.get('cik');stock.security_type=data['security_type'];stock.verified_at=now()
+            stock.name=data['name'];stock.exchange=data['exchange']
+            await db.flush()
+            return {**data,'id':str(stock.id)}
+
+    async def aliases(self,ticker):
+        async with self.sessions() as db:
+            stocks=(await db.scalars(select(StockMaster).where(StockMaster.market=='US'))).all()
+            for s in stocks:
+                if ticker in (s.aliases or []) and s.verified_at and aware(s.verified_at)>now()-timedelta(days=1): return s.symbol
+        return ticker
+
+    async def replay(self,user_id,key,fingerprint):
+        async with self.sessions() as db:
+            run=await db.scalar(select(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.idempotency_key==key))
+            if run:
+                if run.request_fingerprint!=fingerprint: raise ResearchError('IDEMPOTENCY_CONFLICT','同一请求标识不能用于不同内容。',409,False)
+                return run.id
+
+    async def create(self,user_id,key,fingerprint,security,upstream_attempts=0):
+        t=now(); model='demo-v1' if settings.research_mode=='demo' else settings.research_llm_model
+        # Stable admission bucket only coalesces work; final key includes evidence.
+        admission=f'{settings.research_mode}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
+        async with self.sessions() as db, db.begin():
+            user=await db.scalar(select(User).where(User.id==user_id).with_for_update())
+            if not user or not user.is_active or user.email_verified_at is None:
+                raise ResearchError('VERIFIED_EMAIL_REQUIRED','请先完成邮箱验证。',403,False)
+            if user.accepted_disclaimer_version!=DISCLAIMER_VERSION:
+                # Request version was validated by the API; acceptance is explicit.
+                user.accepted_disclaimer_version=DISCLAIMER_VERSION;user.accepted_disclaimer_at=t
+            old=await db.scalar(select(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.idempotency_key==key))
+            if old:
+                if old.request_fingerprint!=fingerprint: raise ResearchError('IDEMPOTENCY_CONFLICT','请求内容冲突。',409,False)
+                return old.id
+            own=await db.scalar(select(AnalysisRun).join(ResearchReport).where(AnalysisRun.user_id==user_id,ResearchReport.status.in_(ACTIVE)))
+            if own and own.ticker!=security['ticker']:
+                raise ResearchError('ANALYSIS_IN_PROGRESS','已有分析正在进行，请稍后重试。',409,True)
+            await lock(db,'us:admission:'+admission)
+            report=await db.scalar(select(ResearchReport).where(
+                ResearchReport.security_id==uuid.UUID(security['id']),ResearchReport.status.in_(('completed','partial')),
+                ResearchReport.model_version==model,ResearchReport.prompt_version==settings.research_prompt_version,
+                ResearchReport.schema_version==settings.research_schema_version,
+                ResearchReport.expires_at>t,ResearchReport.retain_until>t,
+                ResearchReport.report_jsonb.is_not(None)).order_by(ResearchReport.expires_at.desc()).limit(1))
+            hit=report is not None
+            if not report:
+                report=await db.scalar(select(ResearchReport).where(ResearchReport.admission_key==admission,ResearchReport.status.in_(ACTIVE)))
+            payer=report is None
+            if payer:
+                count=await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.quota_date==t.date(),AnalysisRun.quota_state.in_(('reserved','settled'))))
+                if count>=3: raise ResearchError('QUOTA_EXCEEDED','今日生成额度已用完，请明天再试。',429,False,int(((t+timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0)-t).total_seconds()))
+                report=ResearchReport(id=uuid.uuid4(),security_id=uuid.UUID(security['id']),admission_key=admission,
+                    status='queued',model_version=model,prompt_version=settings.research_prompt_version,schema_version=settings.research_schema_version,
+                    retain_until=t+timedelta(hours=settings.research_retention_hours),data_snapshot_jsonb={'security':security},upstream_attempt_count=upstream_attempts)
+                db.add(report);await db.flush()
+            run=AnalysisRun(id=uuid.uuid4(),user_id=user_id,report_id=report.id,idempotency_key=key,request_fingerprint=fingerprint,
+                ticker=security['ticker'],company_name=security['name'],cache_hit=hit,quota_state='reserved' if payer else 'not_charged',
+                quota_date=t.date() if payer else None,retain_until=t+timedelta(days=30))
+            db.add(run);await db.flush();return run.id
+
+    async def read_run(self,user_id,run_id):
+        async with self.sessions() as db:
+            row=(await db.execute(select(AnalysisRun,ResearchReport).join(ResearchReport).where(AnalysisRun.id==run_id,AnalysisRun.user_id==user_id,AnalysisRun.retain_until>now()))).first()
+            if not row: raise ResearchError('NOT_FOUND','记录不存在或无权访问。',404,False)
+            run,report=row; count=await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.quota_date==now().date(),AnalysisRun.quota_state.in_(('reserved','settled'))))
+            expired=aware(report.retain_until)<=now() or (report.status in ('completed','partial') and report.report_jsonb is None)
+            return {'run_id':str(run.id),'report_id':str(report.id),'status':report.status,'cache_hit':run.cache_hit,
+                    'ticker':run.ticker,'company_name':run.company_name,'created_at':run.created_at.isoformat(),
+                    'quota_remaining':max(0,3-count),'quota_reset_at':(now()+timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0).isoformat(),
+                    'module_status':report.source_status_jsonb or {},'error_code':report.error_code,
+                    'expired':expired,'is_demo':report.model_version=='demo-v1',
+                    'snapshot':None if expired else report.data_snapshot_jsonb,
+                    'report':None if expired else report.report_jsonb}
+
+    async def history(self,user_id,cursor=None,limit=20):
+        async with self.sessions() as db:
+            query=select(AnalysisRun.id).where(AnalysisRun.user_id==user_id,AnalysisRun.retain_until>now())
+            if cursor:
+                try:
+                    timestamp,rid=cursor.rsplit('|',1); dt=datetime.fromisoformat(timestamp);uid=uuid.UUID(rid)
+                except ValueError: raise ResearchError('INVALID_CURSOR','分页参数无效。',422,False)
+                from sqlalchemy import or_,and_
+                query=query.where(or_(AnalysisRun.created_at<dt,and_(AnalysisRun.created_at==dt,AnalysisRun.id<uid)))
+            ids=list(await db.scalars(query.order_by(AnalysisRun.created_at.desc(),AnalysisRun.id.desc()).limit(limit+1)))
+        items=[]
+        for rid in ids[:limit]:
+            row=await self.read_run(user_id,rid)
+            items.append({k:v for k,v in row.items() if k not in {'snapshot','report','module_status'}})
+        next_cursor=f'{items[-1]["created_at"]}|{items[-1]["run_id"]}' if len(ids)>limit else None
+        return {'items':items,'next_cursor':next_cursor}
+
+    async def claim(self):
+        async with self.sessions() as db, db.begin():
+            row=await db.scalar(select(ResearchReport).where(ResearchReport.status=='queued').order_by(ResearchReport.created_at).with_for_update(skip_locked=True).limit(1))
+            if not row: return None
+            t=now()
+            if (row.started_at is None and t>aware(row.created_at)+timedelta(seconds=60)) or (row.started_at is not None and aware(row.deadline_at)<=t):
+                row.status='failed';row.error_code='QUEUE_TIMEOUT';row.finished_at=t
+                await self._settle(db,row.id,False);return None
+            row.status='fetching';row.attempt+=1;row.lease_token=uuid.uuid4();row.lease_until=t+timedelta(seconds=45)
+            if row.started_at is None:
+                row.started_at=t;row.deadline_at=min(t+timedelta(seconds=120),aware(row.created_at)+timedelta(seconds=180))
+            await db.flush()
+            return {'id':row.id,'token':row.lease_token,'deadline':aware(row.deadline_at),'security':row.data_snapshot_jsonb['security'],'attempts':row.upstream_attempt_count}
+
+    async def _current(self,db,rid,token,check_deadline=True):
+        row=await db.scalar(select(ResearchReport).where(ResearchReport.id==rid).with_for_update())
+        if not row or row.lease_token!=token or row.status not in ACTIVE or not row.lease_until or aware(row.lease_until)<=now() or (check_deadline and aware(row.deadline_at)<=now()):
+            raise ResearchError('LEASE_LOST','任务执行租约已失效。')
+        return row
+
+    async def renew(self,rid,token):
+        async with self.sessions() as db, db.begin():
+            row=await self._current(db,rid,token);row.lease_until=now()+timedelta(seconds=45)
+
+    async def stage(self,rid,token,stage):
+        async with self.sessions() as db, db.begin():
+            row=await self._current(db,rid,token);row.status=stage
+
+    async def charge_http(self,rid,token):
+        async with self.sessions() as db, db.begin():
+            row=await self._current(db,rid,token)
+            if row.upstream_attempt_count>=12: raise ResearchError('UPSTREAM_BUDGET_EXHAUSTED','数据获取预算已用尽。')
+            row.upstream_attempt_count+=1
+
+    async def snapshot(self,rid,token,snapshot,key):
+        async with self.sessions() as db, db.begin():
+            await lock(db,'us:evidence:'+key)
+            row=await self._current(db,rid,token)
+            other=await db.scalar(select(ResearchReport).where(ResearchReport.id!=rid,ResearchReport.cache_key==key,
+                ResearchReport.retain_until>now(),(ResearchReport.status.in_(ACTIVE))|((ResearchReport.status.in_(('completed','partial')))&(ResearchReport.expires_at>now()))).limit(1))
+            if other:
+                await db.execute(update(AnalysisRun).where(AnalysisRun.report_id==rid,AnalysisRun.quota_state=='reserved').values(quota_state='released'))
+                await db.execute(update(AnalysisRun).where(AnalysisRun.report_id==rid).values(report_id=other.id,cache_hit=other.status in ('completed','partial')))
+                row.status='failed';row.finished_at=now();row.error_code='TASK_MERGED'
+                return other.id
+            row.cache_key=key;row.data_snapshot_jsonb=snapshot;row.source_status_jsonb=snapshot['source_status'];return None
+
+    async def _settle(self,db,rid,success):
+        await db.execute(update(AnalysisRun).where(AnalysisRun.report_id==rid,AnalysisRun.quota_state=='reserved').values(quota_state='settled' if success else 'released'))
+
+    async def finish(self,rid,token,report=None,error=None):
+        async with self.sessions() as db, db.begin():
+            row=await self._current(db,rid,token,check_deadline=report is not None)
+            row.status=report['status'] if report else 'failed';row.finished_at=now();row.error_code=error
+            if report:
+                row.report_jsonb=report
+                row.expires_at=min(now()+timedelta(seconds=300),aware(row.retain_until),datetime.fromisoformat(report['cache_valid_until']))
+            await self._settle(db,rid,report is not None)
+
+    async def reserve_model(self,rid,token,input_tokens=10000,output_tokens=3000):
+        ratein=settings.research_input_usd_per_million;rateout=settings.research_output_usd_per_million
+        if ratein is None or rateout is None or min(ratein,rateout)<0: raise ResearchError('MODEL_RATE_REQUIRED','模型费率尚未配置。',503,False)
+        import math
+        estimate=math.ceil(input_tokens*ratein+output_tokens*rateout) # micro-USD
+        t=now();day=t.date().isoformat()
+        async with self.sessions() as db, db.begin():
+            await lock(db,'us:daily-model-budget')
+            row=await self._current(db,rid,token)
+            journals=(await db.scalars(select(ResearchReport.token_usage_jsonb).where(ResearchReport.created_at>=t-timedelta(days=2)))).all()
+            calls=[c for j in journals for c in j.get('calls',[]) if c['day']==day]
+            if len(row.token_usage_jsonb.get('calls',[]))>=2: raise ResearchError('MODEL_ATTEMPTS_EXHAUSTED','模型调用次数已用完。')
+            if len(calls)>=30 or sum(c['reserved_micro_usd'] if c['state']=='reserved' else c['actual_micro_usd'] for c in calls)+estimate>2000000:
+                raise ResearchError('DAILY_BUDGET_REACHED','今日分析预算已用完。')
+            call={'id':str(uuid.uuid4()),'day':day,'state':'reserved','reserved_micro_usd':estimate}
+            row.token_usage_jsonb={'calls':[*row.token_usage_jsonb.get('calls',[]),call]}
+            return call['id']
+
+    async def settle_model(self,rid,token,call_id,input_tokens,output_tokens):
+        import math
+        async with self.sessions() as db, db.begin():
+            row=await self._current(db,rid,token)
+            calls=[dict(c) for c in row.token_usage_jsonb['calls']]
+            for c in calls:
+                if c['id']==call_id:
+                    c.update(state='settled',input_tokens=input_tokens,output_tokens=output_tokens,
+                        actual_micro_usd=math.ceil(input_tokens*settings.research_input_usd_per_million+output_tokens*settings.research_output_usd_per_million))
+            row.token_usage_jsonb={'calls':calls}
+
+    async def recover(self):
+        async with self.sessions() as db, db.begin():
+            rows=(await db.scalars(select(ResearchReport).where(ResearchReport.status.in_(ACTIVE)).with_for_update(skip_locked=True))).all()
+            for row in rows:
+                t=now(); queued=row.status=='queued'
+                expired=(t>aware(row.created_at)+timedelta(seconds=60)) if queued else aware(row.lease_until)<=t
+                if not expired: continue
+                # Unknown external model calls are never repeated after a takeover.
+                uncertain=any(c['state']=='reserved' for c in row.token_usage_jsonb.get('calls',[]))
+                if not queued and row.attempt<2 and aware(row.deadline_at)>t+timedelta(seconds=10) and not uncertain:
+                    row.status='queued';row.lease_token=None;row.lease_until=None
+                    # claim retains started_at/deadline; queue age check uses original timestamp.
+                else:
+                    row.status='failed';row.finished_at=t;row.error_code='CALL_OUTCOME_UNKNOWN' if uncertain else 'TASK_TIMEOUT'
+                    await self._settle(db,row.id,False)
