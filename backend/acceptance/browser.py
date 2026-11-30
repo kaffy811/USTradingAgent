@@ -202,6 +202,12 @@ async def main():
         evidence.update(status='failed', error_type=type(error).__name__)
         raise
     finally:
+        async with AsyncSessionLocal() as db:
+            rows=(await db.execute(select(ResearchReport.id,ResearchReport.status,ResearchReport.attempt,
+                ResearchReport.error_code,ResearchReport.created_at,ResearchReport.started_at,
+                ResearchReport.deadline_at,ResearchReport.lease_until))).all()
+            evidence['durable_tasks']=[dict(zip(('id','status','attempt','error','created','started','deadline','lease'),
+                (str(value) if value is not None else None for value in row))) for row in rows]
         for process in reversed(processes): await stop(process)
         for log in logs: log.close()
         await async_engine.dispose()

@@ -24,6 +24,8 @@ async function renderChart(){
   observer=new ResizeObserver(()=>chart?.applyOptions({width:chartEl.value.clientWidth}));observer.observe(chartEl.value)
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+function disconnected(){connection.value='连接中断，后台分析仍在进行';controller?.abort()}
+async function reconnected(){if(alive)try{await load();error.value=''}catch(e){error.value=e.message}}
 async function connect(){
   for(const delay of [0,1000,2000,5000]){
     if(!alive||['completed','partial','failed'].includes(data.value?.status))return
@@ -32,21 +34,24 @@ async function connect(){
       controller=new AbortController()
       const res=await fetch(`/api/analysis/runs/${route.params.runId}/events?after_event_id=${encodeURIComponent(lastId.value)}`,{headers:authHeaders(auth.token),signal:controller.signal})
       if(!res.ok)throw new Error('连接失败')
-      const reader=res.body.getReader(),decoder=new TextDecoder();let buffer=''
-      while(alive){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let boundary
+      const reader=res.body.getReader(),decoder=new TextDecoder(),abort=controller;let buffer='',lastChunk=Date.now()
+      // A transport can stay open silently after an offline/service transition.
+      // Server heartbeats arrive every 15s; reconnect a silent stream after 35s.
+      const watchdog=setInterval(()=>{if(Date.now()-lastChunk>35000)abort.abort()},5000)
+      try{while(alive){const {done,value}=await reader.read();if(done)break;lastChunk=Date.now();buffer+=decoder.decode(value,{stream:true});let boundary
         while((boundary=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2)
           const id=frame.split('\n').find(l=>l.startsWith('id: '));if(id)lastId.value=id.slice(4)
           if(frame.includes('event: ')){await load();connection.value='';if(['completed','partial','failed'].includes(data.value.status)){await reader.cancel();return}}
         }
-      }
-    }catch(e){if(e.name==='AbortError')return}
+      }}finally{clearInterval(watchdog)}
+    }catch(e){if(!alive)return}
   }
   connection.value='连接中断，后台分析仍在进行'
   while(alive&&!['completed','partial','failed'].includes(data.value?.status)){await wait(5000);if(alive)try{await load()}catch(e){error.value=e.message}}
 }
-onMounted(async()=>{try{await load();await connect()}catch(e){error.value=e.message}})
+onMounted(async()=>{window.addEventListener('offline',disconnected);window.addEventListener('online',reconnected);try{await load();await connect()}catch(e){error.value=e.message}})
 watch(report,renderChart)
-onBeforeUnmount(()=>{alive=false;controller?.abort();observer?.disconnect();chart?.remove()})
+onBeforeUnmount(()=>{alive=false;window.removeEventListener('offline',disconnected);window.removeEventListener('online',reconnected);controller?.abort();observer?.disconnect();chart?.remove()})
 </script>
 <template><section>
   <p v-if="error" role="alert">{{error}} <RouterLink to="/">返回首页</RouterLink></p>
