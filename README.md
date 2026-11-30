@@ -56,11 +56,19 @@ docker compose -f compose.test.yaml down
 
 ## 接入现有工程
 
+**Step 4 的新美股站使用独立空库，不复制 A 股数据。** 空库执行 `alembic -c alembic.fresh.ini upgrade head`；仅初始化当前四张业务表，不用测试夹具、不用 stamp。原 `alembic.ini` 及下面的旧数据接入步骤仅适用于保留旧数据的环境，两条谱系不能混用。
+
 1. 以原工程备份和实际 Alembic revision 为准。当前已核实的本地原迁移 head 为 `j4e5f6g7h8i9`；US 迁移 `us20261130_01` 在其后追加。
 2. 核实真实目标库 revision、表结构和备份，再在隔离副本运行迁移。存在偏差应另写迁移，不能直接 stamp、重建或改名账号/主数据表。
 3. 保留原数据库连接、邮箱提供商、JWT 配置的兼容契约，但通过独立环境变量配置；本仓库不包含生产 `.env`、账户数据、密钥或数据库导出。
 4. 启动 API：`uvicorn app.main:app --host 127.0.0.1 --port 8000`；启动 Worker：`python -m app.us_research.worker`。Worker 要求直连 PostgreSQL；不通过事务池持有 session advisory lock。
 5. 开发前端：`npm run dev`。前端代理 `/api` 到本机 API。只有首页、报告及历史三个业务页面，登录在首页弹层。
+
+## Step 4 演示站部署
+
+见 [部署与恢复操作说明](docs/demo-deployment.md)。`compose.demo.yaml` 提供 API、Worker、PostgreSQL、Redis 和 Caddy 前端，固定关闭真实行情和模型；公网启动前要求真实邮件服务。`deploy/` 包含 HTTPS、私有配置模板、加密异机备份和恢复工具。真实秘密不在仓库中。
+
+服务器、DNS 和发信服务尚未开通。代码和隔离测试准备完成不等于 `us.aastock.cloud` 已上线；外部 HTTPS、真实邮箱投递及异机恢复需要资源就绪后实际验收。Step 5 再处理真实数据许可、凭据和费率。
 
 ## 真实数据启用条件
 
