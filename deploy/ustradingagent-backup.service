@@ -1,0 +1,11 @@
+[Unit]
+Description=Encrypted US demo database backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/USTradingAgent
+ExecStart=/bin/bash /opt/USTradingAgent/deploy/backup.sh
+UMask=0077

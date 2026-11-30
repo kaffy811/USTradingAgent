@@ -1,0 +1,105 @@
+# Public demo deployment on a new independent database. No fixture or stamp.
+name: ustradingagent-demo
+x-app: &app
+  image: ustradingagent-demo-api:${DEMO_IMAGE_TAG:-local}
+  build:
+    context: ./backend
+    target: runtime
+  env_file: [./deploy/demo.env]
+  environment: &app-env
+    APP_ENV: production
+    DATABASE_URL: ${DATABASE_URL:?Configure the independent database URL}
+    DATABASE_CONNECTION_MODE: direct
+    REDIS_URL: redis://redis:6379/0
+    ENABLE_CREATE_ALL: 'false'
+    EMAIL_LOGIN_ENABLED: 'true'
+    EMAIL_LOGIN_ADMISSION_MODE: self_service
+    TRUSTED_PROXY_IPS: 172.30.88.10
+    RESEARCH_MODE: demo
+    RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
+    MASSIVE_API_KEY: ''
+    RESEARCH_LLM_API_KEY: ''
+  read_only: true
+  tmpfs: [/tmp]
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: us_app
+      POSTGRES_DB: us_demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique database password}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U us_app -d us_demo']
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+  migrate:
+    <<: *app
+    restart: 'no'
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [python, -m, app.demo_preflight, alembic, -c, alembic.fresh.ini, upgrade, head]
+  api:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    command: [python, -m, app.demo_preflight, uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --no-proxy-headers, --no-access-log]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  worker:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    command: [python, -m, app.demo_preflight, python, -m, app.us_research.worker]
+  frontend:
+    image: ustradingagent-demo-web:${DEMO_IMAGE_TAG:-local}
+    build: ./frontend
+    environment:
+      DEMO_DOMAIN: us.aastock.cloud
+      ACME_EMAIL: ${ACME_EMAIL:?Set an operational contact email}
+    volumes:
+      - ${DEMO_CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - ${DEMO_HTTP_BIND:-80:80}
+      - ${DEMO_HTTPS_BIND:-443:443}
+      - ${DEMO_HTTPS_UDP_BIND:-443:443/udp}
+    networks:
+      default: {ipv4_address: 172.30.88.10}
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    logging: *logging
+networks:
+  default:
+    ipam:
+      config: [{subnet: 172.30.88.0/24}]
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

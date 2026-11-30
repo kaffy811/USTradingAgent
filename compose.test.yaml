@@ -14,7 +14,9 @@ services:
       timeout: 2s
       retries: 20
   tests:
-    build: ./backend
+    build:
+      context: ./backend
+      target: test
     depends_on:
       postgres:
         condition: service_healthy

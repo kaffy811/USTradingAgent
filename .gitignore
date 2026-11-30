@@ -11,3 +11,7 @@ __pycache__/
 *.db
 test-results/
 artifacts/
+deploy/demo.env
+deploy/backup.env
+*.dump
+*.backup.tar

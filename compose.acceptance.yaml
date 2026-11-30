@@ -2,7 +2,9 @@
 # this fixture initializer against an existing database. No provider credentials.
 name: us-mvp-deployment-acceptance
 x-api: &api
-  build: ./backend
+  build:
+    context: ./backend
+    target: test
   environment: &test-env
     APP_ENV: test
     DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/deployment_test
