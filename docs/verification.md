@@ -1,4 +1,4 @@
-# Step 3 隔离验收记录
+# Step 3 隔离验收记录（已收口）
 
 日期：2026-11-30。只使用固定演示数据，没有访问生产数据库、发送真实邮件、调用金融供应商或模型。真实数据版本保持关闭。
 
@@ -47,3 +47,29 @@ GitHub Actions：`Isolated MVP acceptance` → `Run workflow`。工作流仅 `wo
 本地具备 Docker 时，可执行 `docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests`。该文件只针对全新临时库。`compose.acceptance.yaml` 另外检查构建镜像、Caddy 的同域代理和 SPA 路由；其 fixture 服务仅用于初始化隔离测试数据，不能用于正式数据库。
 
 非投资建议（Not Financial Advice）。
+
+## Step 4：部署准备与新的独立数据库边界
+
+用户确认 Step 3 按隔离验收通过收口；用户本次核对附件，没有独立重新执行整套测试。旧站恢复不阻塞美股演示站。
+
+美股新站采用全新独立库，不复制 A 股生产数据。新增 `alembic.fresh.ini` 及独立 revision `us_fresh_20261130_01`：从空库真实执行迁移，仅创建账号、证券主数据、报告、私有查询四张业务表；禁止套用测试夹具中的 stamp。旧库继续使用原 Alembic 链，只有选择沿用旧数据时才要求生产脱敏副本验收。
+
+本轮新增公开演示站部署配置、真实邮件启动检查、Caddy HTTPS、私有环境模板、pg_dump/restic 备份与安全解包工具。[Step 4 准备验收工作流 #5](https://github.com/kaffy811/USTradingAgent/actions/runs/46444471979) 已成功，代码提交 `54ff2a36b1e4c500f78666b6995b87592b4afb4f`，总耗时 4m15s。下载附件已核对 SHA256：`e9503d52c8d0f6d82b63313fd34feacd7a278811f2c2603cb4078fb5469eaefa`。
+
+| 本轮检查 | 已核对结果 |
+| --- | --- |
+| 后端回归 | pytest.xml：35 tests、0 failures、0 errors、0 skipped |
+| 全新独立库 | 真实空库执行 fresh Alembic upgrade；重复 upgrade 无变更；只有四张业务表及版本表；原验证码与 Bearer 登录可用，未使用 stamp |
+| 独立库浏览器 | 三页、刷新/断线、API/Worker/Redis 重启恢复；browser_acceptance.json 为 passed |
+| 发布镜像与启动检查 | 实际 runtime 镜像从空数据卷迁移并启动；关闭真实数据，内部数据库地址不受外部 DATABASE_URL 覆盖；demo_deployment.json 为 passed |
+| 加密恢复机制 | 实际 backup.sh 生成 pg_dump、restic 加密及读取全部数据检查，dump 后安全解包，pg_restore 到第二个空库；账号夹具行与配置保留 |
+| 演示服务重启 | 实际演示 Compose 的 API、Worker、Redis、前端重启后，本机 HTTP 代理与读取正常 |
+| 恢复解包本地检查 | 普通包成功；既有目录拒绝覆盖；非法成员拒绝，无越界文件写入 |
+
+第四轮先通过 35 项后端与浏览器，实际演示部署因继承的 CI DATABASE_URL 覆盖环境文件而失败；已修复为演示 Compose 内部地址，随后第五轮全部通过。没有把失败的部署检查改成跳过。
+
+上述恢复是在同一临时 CI 主机上的加密仓库与第二个数据库中演练，**不是已完成异机恢复**。`demo_deployment.json` 明确记录 `off_host_restore_verified=false`、`public_https_verified=false`。真实邮件未发送。
+
+服务器、DNS/HTTPS、真实发信及异机存储尚未准备，**Step 4 尚不能记为部署验收通过**。当前结论仅为部署准备与隔离恢复机制通过，尚未创建服务器或开放公网演示站。
+
+操作说明见 [demo-deployment.md](demo-deployment.md)。Step 5 保持关闭，授权和实际费率就绪后才进行真实数据小范围验收。
