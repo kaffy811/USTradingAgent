@@ -1,0 +1,67 @@
+# Disposable deployment acceptance only. Never point at existing data or use
+# this fixture initializer against an existing database. No provider credentials.
+name: us-mvp-deployment-acceptance
+x-api: &api
+  build: ./backend
+  environment: &test-env
+    APP_ENV: test
+    DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/deployment_test
+    US_TEST_DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/deployment_test
+    DATABASE_CONNECTION_MODE: direct
+    REDIS_URL: redis://redis:6379/15
+    ENABLE_CREATE_ALL: 'false'
+    SECRET_KEY: ${SECRET_KEY:?Set an isolated signing key}
+    EMAIL_VERIFICATION_HMAC_SECRET: ${EMAIL_VERIFICATION_HMAC_SECRET:?Set an isolated email HMAC key}
+    EMAIL_PROVIDER: fake
+    RESEARCH_MODE: demo
+    RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
+    MASSIVE_API_KEY: ''
+    RESEARCH_LLM_API_KEY: ''
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: us_test
+      POSTGRES_PASSWORD: isolated_test_only
+      POSTGRES_DB: deployment_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U us_test -d deployment_test']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  fixture:
+    <<: *api
+    restart: 'no'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    command: [python, -m, pytest, tests/test_postgres_migration.py, -q, -p, 'no:cacheprovider']
+  api:
+    <<: *api
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  worker:
+    <<: *api
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+    command: [python, -m, app.us_research.worker]
+  frontend:
+    build: ./frontend
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ['127.0.0.1:4180:80']

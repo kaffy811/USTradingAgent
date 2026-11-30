@@ -89,6 +89,8 @@ jobs:
         env:
           US_TEST_REDIS_CONTAINER: ${{ job.services.redis.id }}
         run: python -m acceptance.browser
+      - name: Build and restart the isolated Compose deployment
+        run: python backend/acceptance/deployment_smoke.py
       - name: Publish acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4

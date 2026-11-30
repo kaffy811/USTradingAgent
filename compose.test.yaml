@@ -18,6 +18,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/us_research_test
       US_TEST_DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@postgres:5432/us_research_test
@@ -25,4 +27,15 @@ services:
       APP_ENV: test
       ENABLE_CREATE_ALL: 'false'
       SECRET_KEY: isolated_test_signing_key_not_for_public_use
+      REDIS_URL: redis://redis:6379/15
+      US_TEST_REDIS_URL: redis://redis:6379/15
+      RESEARCH_MODE: demo
+      RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
     command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
