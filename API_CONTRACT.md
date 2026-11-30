@@ -3,18 +3,18 @@
 来源：原版《美股 AI 股票分析 Agent 系统 MVP PRD》，版本 1.0。
 来源文件：[deliverables/USTradingAgents_MVP_PRD.md](deliverables/USTradingAgents_MVP_PRD.md)。
 来源文件 SHA-256：`9d215805afb4a436e242de6a94ba10e08b10d67ab4bef7040d8e3e459026f023`。
-整理日期：2026-11-30。状态：**抽取完成，协议未完全冻结**。
+整理日期：2026-11-30。状态：**报告 Schema 已补齐，REST/SSE 等其他协议仍待冻结**。
 
-本文件只抽取原版 v1.0，不合并后续 v1.0.1 的声明或输出边界修订，不以现有实现反向补充需求。除明确标为 P1 的事项外，以下原 PRD 要求均为 P0。
+本文件以原版 v1.0 为基线，不合并后续 v1.0.1 的声明或输出边界修订。第 5 节明确标注本轮报告 Schema 补充决策；现有实现仅用于兼容评估，不替代原 PRD。除明确标为 P1 的事项外，以下原 PRD 要求均为 P0。
 
-原 PRD 没有定义完整的线上报文、全部必填性、错误文案和 SSE 载荷。因此，“不新增规范”与“完整冻结、直接生成全部客户端/服务端代码”无法同时满足。本文对已明确内容提供共同依据；未定义项必须确认后才能冻结，不将自行假设包装成唯一真理源。
+原 PRD 没有定义完整的线上报文、全部必填性、错误文案和 SSE 载荷。原文抽取与本轮补充决策分别标明；第 5 节报告规则已经补齐，其他未定义项仍须确认，不将自行假设包装成原 PRD。
 
 本文标记：
 
 - **明确**：原 PRD 直接规定，可作为约束。
 - **示例**：仅见于 PRD 示例，能确定该示例值的 JSON 类型，不能证明完整枚举、必填性或可空性。
-- **未定义**：不擅自选择实现。表中的“未定义”不等同 Optional。
-- **Required / Optional**：仅在原 PRD 可直接确定时标注。对象出现于示例，不自动意味着全部子字段 Required。
+- **未定义**：不擅自选择实现。第 5 节以新决策为准；其他表中的“未定义”不等同 Optional。
+- **Required / Optional**：原文抽取仅在 PRD 可直接确定时标注；第 5 节为明确补充决策。对象出现于示例，不自动意味着全部子字段 Required。
 - JSON Schema 的 `$comment`、`$defs` 等属于模式元数据，不是新增 API 字段。
 
 ## 1. 全局通用规范
@@ -32,7 +32,7 @@
 | 时间戳 | 统一 ISO 8601 UTC；示例 `2026-11-20T21:00:00Z`。展示明确 ET 或用户本地时区 | 3.2 示例、4.1 |
 | 日期 | `period.start/end` 示例为 `YYYY-MM-DD`，属于期间日期，不改写成时间戳 | 3.2 示例 |
 | ID | 不将 run_id、report_id、security.id 或 source.id 强制规定为 UUID；原 PRD 没有此要求 | 2.4、3.2 |
-| 数据缺失 | 缺失值为 `null`，不能填 `0`；示例中的空数组不改成 null；具体容器可空性见第 5 节缺口 | 2.2、3.2 |
+| 数据缺失 | 缺失值为 `null`，不能填 `0`；示例中的空数组不改成 null；具体容器可空性见第 5 节冻结规则 | 2.2、3.2 |
 
 认证传输形式、令牌有效期、接口 Content-Type、GET 成功状态码、未知字段拒绝策略及通用请求长度未在原 PRD 中完整定义。本文不补造登录路由、用户字段或权限码。
 
@@ -354,167 +354,225 @@ report_ready 是成功持久化后报告可读的事件；原 PRD 未要求失�
 
 ## 5. 核心研究报告 JSON Schema（严格模式）
 
-### 5.1 归属与类型依据
+### 5.1 本轮补充决策与边界
 
-原 PRD 3.2 的字段表与完整示例共同确定以下输出内容；必填性没有逐项冻结的地方，不能仅凭示例补成 Required。
+**本节为本轮产品补充决策，修订标识 report-20261130-01，不伪称原 PRD 原文。** PRD 基线仍为 v1.0，schema_version 仍为 `1.0`，disclaimer_version 固定 `2026_11_v1`；不采用 v1.0.1 声明。
 
-| 字段 | 类型 | 归属 | Required / Optional 及约束 |
+机器可读的唯一 Schema 为根目录 [report.schema.json](report.schema.json)。本节 JSON 为同内容镜像，由 [verify_report_schema.py](verify_report_schema.py) 检查一致性，不能单独修改其中一份。
+
+本 Schema 描述成功可读的 `GET /api/reports/{report_id}` 最终报告，不是 queued/fetching/analyzing/validating/failed 的任务响应，也不是工具快照。根对象仅允许原示例的 16 个字段；全部 Required，不能缺省；嵌套业务对象同样全部 Required 且 `additionalProperties:false`。Optional 字段数量为零；可空字段通过显式 null 表达。
+
+本次只补齐报告协议；认证、错误体、REST 外层和 SSE 载荷的其他待确认项继续保留，不能宣称完整接口契约已经冻结。
+
+### 5.2 完整字段、枚举与空值规则
+
+以下均为本轮冻结规则。未指定 maxLength 的字符串有明确的“无字段级长度上限”含义，不是待定；仍受现有请求/模型总预算约束。
+
+#### 根对象与归属
+
+| 字段 | 类型 | 必填 / 可空 | 约束 / 归属 |
 | --- | --- | --- | --- |
-| schema_version | string（示例） | 后端 | 必填性未单列；示例 1.0，不是已定义的完整版本枚举 |
-| report_id | string（示例） | 后端 | 必填性未单列；元数据不得由模型改写 |
-| status | string（示例） | 后端 | 只见于完整示例，值 partial；报告 status 的独立枚举未定义 |
-| security | object（示例） | 后端 | 必填性未单列；身份由工具确定 |
-| generated_at | string，ISO 8601 UTC | 后端 | 必填性未单列；示例见 5.5 |
-| analysis_as_of | string，ISO 8601 UTC | 后端 | 必填性未单列；分析公开信息截止时间 |
-| quote | object（示例） | 后端 | 必填性及 nullable 未单列；新分析缺合格报价则阻断 |
-| price_bars | array（示例） | 后端 | 最多 120 根；示例空数组；元素编码未定义 |
-| metrics | array（示例） | 后端 | 数值来自工具/确定性计算；缺失值 null |
-| source_status | object（示例） | 后端 | 模块状态及失败/无数据不能混淆；完整映射规范未定义 |
-| sources | array（示例） | 后端 | 来源链接只取可信工具结果 |
-| data_gaps | array（示例） | 后端 | 缺失与原因，不由 LLM 编造 |
-| summary | object（示例） | LLM | 模型输出固定模块；1 个 headline、最多 3 个 key_points |
-| sections | object（示例） | LLM | 固定四章；缺失章节由后端写固定占位文案 |
-| disclaimer_version | string（示例） | 后端 | 固定版本；模型无权修改 |
-| disclaimer_text | string（示例） | 后端 | 固定文案；模型无权修改 |
+| schema_version | string | Required / 不可空 | const `1.0`；后端 |
+| report_id | string | Required / 不可空 | id；后端，不要求 UUID，以兼容原 r_example |
+| status | string | Required / 不可空 | enum `completed, partial`；后端，不能返回任务七状态中的其他值 |
+| security | object | Required / 不可空 | 证券身份，后端 |
+| generated_at | string | Required / 不可空 | utcTimestamp；后端 |
+| analysis_as_of | string | Required / 不可空 | utcTimestamp；后端 |
+| quote | object | Required / 不可空 | 合格最新可用分钟报价；缺失则不产生最终报告；后端 |
+| price_bars | array<object> | Required / 不可空 | 0–120 根；缺失用 []；后端 |
+| metrics | array<object> | Required / 不可空 | 可为空数组；缺失指标对象用明确 null 字段；后端 |
+| source_status | object | Required / 不可空 | 固定五模块；后端 |
+| summary | object | Required / 不可空 | LLM 生成，后端校验 |
+| sections | object | Required / 不可空 | 固定四章；LLM 生成，缺失占位由后端写入 |
+| sources | array<object> | Required / 不可空 | 至少 1 项，必须包含报价引用的来源；后端 |
+| data_gaps | array<object> | Required / 不可空 | completed 必须 []；partial 至少 1 项；后端 |
+| disclaimer_version | string | Required / 不可空 | const `2026_11_v1`；后端 |
+| disclaimer_text | string | Required / 不可空 | const 原版报告顶部完整文案；后端 |
 
-LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源、缺失状态和声明均由后端确定。原 PRD 将 additionalProperties=false 明确用于模型输出约束，但没有附完整的后端报告 JSON Schema。
+#### 共用类型
 
-### 5.2 子对象字段字典
+| 类型 | 冻结规则 |
+| --- | --- |
+| id | string，minLength=1，仅 ASCII 字母、数字、下划线、点、冒号、连字符；不允许空白；无字段级最大长度，不强制 UUID |
+| utcTimestamp | string，真实 ISO 8601 UTC 时间；大写 T，Z 或 +00:00；允许小数秒；必须启用 date-time 格式校验 |
+| date | string，真实日历日期 YYYY-MM-DD，长度恰为 10；必须启用 date 格式校验 |
+| 工具/指标状态 | enum `ok, missing, stale, failed` |
+| 引用数组 | array<string>，每项为 id，uniqueItems=true，可为空，不可 null |
+| number | JSON 有限数；不接受 NaN/Infinity，也不把字符串或 boolean 转为数值 |
 
-下表“示例类型”不代表已经冻结该字段的 Required/Optional、nullable 或长度。除明确列出的约束外，其余均未定义。
+#### security 与 quote
 
-| 路径 / 字段 | 类型 | 必填性 / 枚举 / 格式 |
+所有字段 Required；仅表中标明者可空。
+
+| 路径 | 类型 | 冻结规则 |
 | --- | --- | --- |
-| security.id | string（示例） | 未定义；不改名为 security_id |
-| security.ticker | string | 最长 8，遵循证券校验；子字段必填性未单列 |
-| security.name | string（示例） | 必填性、长度未定义 |
-| security.exchange | string（示例） | 示例 XNAS；完整枚举未定义 |
-| security.currency | string（示例） | 示例 USD；完整枚举未定义 |
-| quote.price | number（示例） | 必填性、数值范围未定义；不改名为 close |
-| quote.as_of | string，ISO 8601 UTC | 必填性未单列；实际行情时点 |
-| quote.delay_seconds | integer（示例值 900） | 是否只允许 integer、是否可空未定义 |
-| quote.price_type | string（示例） | 示例 minute_close；完整枚举未定义 |
-| quote.source_id | string（示例） | 引用来源；长度和必填性未单列 |
-| price_bars[] | 未定义 | 工具给出 time/open/high/low/close/volume，但未确定元素 object/array |
-| price_bars 的 time | 未定义 | 日线日期或时间戳、单位、时区编码未冻结 |
-| price_bars 的 open/high/low/close/volume | 数值语义 | 字段线上承载方式、number/integer/nullable 与必填性未定义 |
-| metrics[].metric_id | string（示例） | Required，3.2 明确每指标有此字段；完整指标 ID 枚举未定义 |
-| metrics[].value | number 或 null | 示例数值；缺失 null，不能填 0；必填性未单列 |
-| metrics[].unit | string（示例） | Required；示例 USD，完整枚举未定义 |
-| metrics[].period | object（示例） | Required；瞬时/累计/季度/年度须分别标注，具体编码未完全定义 |
-| metrics[].period.start | string，日期（示例） | 示例 YYYY-MM-DD；必填性、nullable 未定义 |
-| metrics[].period.end | string，日期（示例） | 同上 |
-| metrics[].period.basis | string（示例） | 示例 FY，完整枚举未定义 |
-| metrics[].as_of | string，ISO 8601 UTC | Required |
-| metrics[].status | string（示例） | Required；示例 ok，未明确是否复用工具四状态 |
-| metrics[].source_id | string（示例） | Required；关联来源 |
-| source_status.identity/quote/bars/fundamentals/news | string（示例） | 示例键；五键必填性与完整枚举未明确 |
-| summary.headline | string | Required，明确为 1 个；长度未定义 |
-| summary.key_points | array | 最多 3 条；数组是否必须出现未单独规定 |
-| summary.key_points[].text | string（示例） | 必填性、长度未定义 |
-| summary.key_points[].evidence_ids | array<string> | Required，每条带 evidence_ids；最小条数、去重规则未定义 |
-| summary.key_points[].metric_refs | array<string>（示例） | 必填性未单列；量化表达通过 metric_refs 引用后端指标 |
-| sections.price_context | object（示例） | Required，固定章：价格背景 |
-| sections.fundamentals | object（示例） | Required，固定章：基本面/财务 |
-| sections.catalysts | object（示例） | Required，固定章：近期事件 |
-| sections.risks | object（示例） | Required，固定章：风险 |
-| sections.*.markdown | string | Required，每章 Markdown；每章不超过 500 个中文字符 |
-| sections.*.evidence_ids | array<string> | Required，每章附引用；缺失章示例允许空数组 |
-| sections.*.metric_refs | array<string>（示例） | 必填性未单列；量化表达引用后端指标 |
-| sources[].id | string（示例） | 必填性、长度未定义 |
-| sources[].provider | string（示例） | 示例 Massive、SEC，不当作完整枚举 |
-| sources[].url | string 或 null（示例） | 仅允许可信 http/https；新闻没有可靠链接不进入报告；报价不公开带密钥地址 |
-| sources[].as_of | string，ISO 8601 UTC | 必填性未单列 |
-| data_gaps[].module | string（示例） | 示例 bars、news；完整枚举和必填性未定义 |
-| data_gaps[].reason_code | string（示例） | 示例 NO_BARS、PROVIDER_TIMEOUT；完整枚举和必填性未定义 |
+| security.id | string | id；不得改名 security_id |
+| security.ticker | string | minLength=1，maxLength=8；原 Ticker 正则及无空白；必须经主数据核验 |
+| security.name | string | 至少 1 字符且含非空白字符；无字段级最大长度 |
+| security.exchange | string | 4 位大写字母/数字 MIC 代码；不是封闭交易所枚举，实际支持市场由主数据核验 |
+| security.currency | string | const USD；本 MVP 不做非 USD 财务换汇 |
+| quote.price | number | >0；不得改名 close |
+| quote.as_of | string | utcTimestamp，已完成分钟 bar 的结束时点 |
+| quote.delay_seconds | integer | >=0；不把目标延迟固定死为 900 |
+| quote.price_type | string | const minute_close |
+| quote.source_id | string | id，必须存在于 sources[].id |
 
-### 5.3 JSON Schema 抽取表达
+quote 不增加 currency、session、session_label；美元由 security.currency 给出。正常交易时段与上一时段的展示要求仍有效，现有展示逻辑需通过已有配置/任务信息完成兼容，不能因本 Schema 而静默丢失该标识。
 
-**这是包含未冻结部分的约束表达，不是完整生产 Schema。** 所有已展开 object 均 additionalProperties=false。缺少 required 不意味着已经确认 Optional。price_bars 元素、完整 nullable 规则、状态枚举和中文字符计数尚未定义，不能据此声称完成严格模式验收。
+#### price_bars 元素
 
-下列模式仅描述已经出现的字段；不增加 currency 到 quote、不增加 company_name 到 security、不替换 security.id，也不新增报告字段。
+每项是 object，以下 6 字段全部 Required、不可 null；不接受位置数组或 epoch time：
+
+| 字段 | 类型 | 冻结规则 |
+| --- | --- | --- |
+| time | string | date；纽约交易日的日期，不是 UTC 秒/毫秒；只含已完成正常交易时段 |
+| open | number | >0 |
+| high | number | >0 |
+| low | number | >0 |
+| close | number | >0 |
+| volume | number | >=0；允许小数，不由前端擅自取整 |
+
+数组按 time 严格升序、日期不重复，最多 120 根。low <= min(open,close) <= max(open,close) <= high。排序、同日唯一性、OHLC 关系及真实交易日历校验为后端语义检查，不由标准 JSON Schema 独立完成。
+
+source_status.bars=ok 时至少 1 根；bars 为 missing/stale/failed 时 price_bars 必须 []，不给新报告附带失效日线。所有价格保持同一证券与拆股调整口径，不含现金分红总回报。
+
+#### metrics 与 period
+
+每个 metric 以下 7 字段全部 Required：
+
+| 字段 | 类型 | 冻结规则 |
+| --- | --- | --- |
+| metric_id | string | enum revenue, net_income, cash, liabilities, operating_cash_flow, profit_margin, price_change；每份报告同 ID 只出现一次 |
+| value | number / null | ok 或 stale 为有限 number；missing 或 failed 为 null |
+| unit | string | 前五项为 USD；profit_margin / price_change 为 ratio；ratio 用原始小数，0.1 表示 10%，前端格式化 |
+| period | object / null | ok 或 stale 必须 object；missing 或 failed 为 null |
+| as_of | string / null | ok 或 stale 为 utcTimestamp；missing 或 failed 为 null |
+| status | string | enum ok, missing, stale, failed |
+| source_id | string / null | ok 或 stale 为存在的来源 id；missing 或 failed 为 null |
+
+value 的真实 0 仅在确有证据时允许；不能用 0 代替缺失。stale 可供已有历史快照解释，但必须标注缺口，不能被 metric_refs 当作当前有效指标。
+
+period 以下 3 字段全部 Required：
+
+| 字段 | 类型 | 冻结规则 |
+| --- | --- | --- |
+| start | string / null | instant 必须 null；其他 basis 必须 date |
+| end | string | date；不可 null |
+| basis | string | enum FY, Q, YTD, instant, session |
+
+- cash、liabilities 的有效 period.basis 必须 instant。
+- revenue、net_income、operating_cash_flow、profit_margin 的有效 basis 只能 FY/Q/YTD。
+- price_change 的有效 basis 必须 session；start 为比较交易日，end 为行情所属交易日。
+- 有起始日时 start <= end；不混算年度、季度、累计或瞬时字段。
+- 计算值仍由原确定性函数及快照核验；Schema 类型正确不等于公式正确。
+- metric 不新增 tag、evidence_ids 等输出字段；多来源计算依赖保留在原始快照，由服务端核对。
+
+#### source_status、sources 与 data_gaps
+
+source_status 是固定 5 字段 Required object：
+
+| 字段 | 值 |
+| --- | --- |
+| identity | const ok；身份无法确认则不能生成最终报告 |
+| quote | const ok；报价缺失/失效则不能生成最终报告 |
+| bars | enum ok, missing, stale, failed |
+| fundamentals | enum ok, missing, stale, failed |
+| news | enum ok, missing, stale, failed |
+
+fundamentals=ok 表示模块取得可用内容，不保证每个指标都有值。单指标缺失由该 metric.status 和 data_gaps 表达。
+
+sources 每项为固定 4 字段 Required object：
+
+| 字段 | 类型 | 冻结规则 |
+| --- | --- | --- |
+| id | string | id；每份报告唯一 |
+| provider | string | 至少 1 字符且含非空白；开放字符串，无封闭枚举，不增加新供应商接入 |
+| url | string / null | 非空必须合法 http/https URI；禁止用户名/密码、密钥或 token；报价/演示可 null，真实新闻不可 null |
+| as_of | string | utcTimestamp，不可 null |
+
+SEC 真实财务来源必须指向实际 accession 申报文件；URI 语法通过不能替代出处核验。原 PRD 5.5 通用 SEC 检索链接只作为结构示例，不能作为生产来源通过验收。
+
+data_gaps 每项为固定 2 字段 Required object：
+
+| 字段 | 类型 | 冻结规则 |
+| --- | --- | --- |
+| module | string | enum bars, fundamentals, news, fundamentals:revenue, fundamentals:net_income, fundamentals:cash, fundamentals:liabilities, fundamentals:operating_cash_flow |
+| reason_code | string | 大写字母开头，只含 A–Z、数字、下划线；开放原因码，不是未补齐的封闭枚举；如 NO_BARS、PROVIDER_TIMEOUT |
+
+completed 必须没有 data_gaps、五个模块全部 ok，且所有已输出 metric.status=ok。partial 必须有至少一个实际缺口。新闻成功但没有文章不构成源故障，不得仅因无新闻就伪造 data_gaps 或宣称没有事件风险。
+
+#### summary、sections 与 LLM 边界
+
+| 路径 | 类型 | Required / 冻结规则 |
+| --- | --- | --- |
+| summary.headline | string | Required，1–120 Unicode 码点 |
+| summary.key_points | array<object> | Required，0–3 条，不可 null |
+| key_points[].text | string | Required，1–200 Unicode 码点 |
+| key_points[].evidence_ids | array<string> | Required，不重复，可为空；引用只能来自 sources[].id |
+| key_points[].metric_refs | array<string> | Required，不重复，可为空；引用有效 metrics[].metric_id |
+| sections.price_context | object | Required |
+| sections.fundamentals | object | Required |
+| sections.catalysts | object | Required |
+| sections.risks | object | Required |
+| sections.*.markdown | string | Required，1–500 Unicode 码点 |
+| sections.*.evidence_ids | array<string> | Required，不重复，可为空；缺失章占位允许空引用 |
+| sections.*.metric_refs | array<string> | Required，不重复，可为空 |
+
+LLM 只输出 summary 与 sections，对应 `$defs.modelReport`；四章固定，不返回证券身份、数值、sources 或声明。服务端从确定快照补齐其他字段并校验完整报告后才持久化、推送。
+
+### 5.3 Unicode 计数与严格 JSON Schema
+
+本轮把“500 个中文字符”明确为：**JSON 解码后的 Unicode 码点总数**，而不是只数汉字、UTF-8 字节、UTF-16 code units 或用户可见字形。中文、英文、数字、标点、空格和换行均计入；不进行 Unicode 归一化或自动 trim 后再计数。
+
+- `\n` 解码后算 1；CRLF 原字符串算 2。
+- 单个 `😀` 算 1；`e` 加组合重音算 2；含 ZWJ 的 emoji 序列按各码点计数。
+- 拒绝未配对 surrogate。
+- Python：`len(text)`；JavaScript：`Array.from(text).length`，不能用 `text.length`。
+- 每章 maxLength=500，标题 maxLength=120，要点 maxLength=200；边界 500 个 astral emoji 必须通过，501 个必须拒绝。
+
+JSON Schema 使用 Draft 2020-12；必须显式启用 date、date-time、uri 的格式断言。仅 parse JSON 或默认关闭 format 检查不能算通过。原始 JSON 必须拒绝 NaN/Infinity，禁止隐式类型强转。
+
+此文件用于公开 HTTP 报告验证，不能把整个报告作为 LLM 必须生成的 response_format。模型适配层只使用对应 summary/sections 规则，并处理供应商支持的 Schema 关键字范围。
+
+标准依据：[JSON Schema Validation](https://json-schema.org/draft/2020-12/json-schema-validation)、[字符串规则](https://json-schema.org/understanding-json-schema/reference/string)、[python-jsonschema 格式检查](https://python-jsonschema.readthedocs.io/en/stable/validate/)。
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "PRD v1.0 抽取的非冻结约束表达。除明确列出的 required 外，省略 required 不表示已确认 Optional。示例推得的类型与对象闭合范围需确认；price_bars 元素和中文字符计数未定义，不能作为完整生产校验器。",
+  "title": "MVP v1.0 final research report",
+  "$comment": "Report-only product supplement report-20261130-01. Public GET /api/reports/{report_id} shape; not a tool snapshot or an in-flight run. PRD and disclaimer baseline remain 1.0 / 2026_11_v1. Requires date/date-time/uri format assertion plus API_CONTRACT.md semantic checks.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "type": "string",
-      "$comment": "示例为 1.0，PRD 未提供版本枚举。"
+      "const": "1.0"
     },
     "report_id": {
-      "type": "string"
+      "$ref": "#/$defs/id"
     },
     "status": {
-      "type": "string",
-      "$comment": "仅报告示例给出 partial；报告 status 的独立枚举未明确，不与任务七状态强行等同。"
+      "enum": [
+        "completed",
+        "partial"
+      ]
     },
     "security": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "ticker": {
-          "type": "string",
-          "maxLength": 8,
-          "pattern": "^[A-Z]{1,5}(?:[.-][A-Z]{1,2})?$"
-        },
-        "name": {
-          "type": "string"
-        },
-        "exchange": {
-          "type": "string"
-        },
-        "currency": {
-          "type": "string"
-        }
-      }
+      "$ref": "#/$defs/security"
     },
     "generated_at": {
-      "type": "string",
-      "format": "date-time",
-      "description": "ISO 8601 UTC 时间戳；展示时明确时区。"
+      "$ref": "#/$defs/utcTimestamp"
     },
     "analysis_as_of": {
-      "type": "string",
-      "format": "date-time",
-      "description": "ISO 8601 UTC 时间戳；展示时明确时区。"
+      "$ref": "#/$defs/utcTimestamp"
     },
     "quote": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "price": {
-          "type": "number"
-        },
-        "as_of": {
-          "type": "string",
-          "format": "date-time",
-          "description": "ISO 8601 UTC 时间戳；展示时明确时区。"
-        },
-        "delay_seconds": {
-          "type": "number",
-          "$comment": "示例 900；是否只允许 integer 未定义。"
-        },
-        "price_type": {
-          "type": "string",
-          "$comment": "示例 minute_close，完整枚举未定义。"
-        },
-        "source_id": {
-          "type": "string"
-        }
-      }
+      "$ref": "#/$defs/quote"
     },
     "price_bars": {
       "type": "array",
       "maxItems": 120,
       "items": {
-        "$comment": "PRD 仅给出空数组与工具字段 time/open/high/low/close/volume，未定义元素是 object 或 array、time 编码和各字段必填性。"
+        "$ref": "#/$defs/priceBar"
       }
     },
     "metrics": {
@@ -524,37 +582,606 @@ LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源�
       }
     },
     "source_status": {
+      "$ref": "#/$defs/sourceStatus"
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "sections": {
+      "$ref": "#/$defs/sections"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "data_gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dataGap"
+      }
+    },
+    "disclaimer_version": {
+      "const": "2026_11_v1"
+    },
+    "disclaimer_text": {
+      "const": "本报告由 AI 生成，仅供一般研究与教育参考，不构成针对你的投资建议或买卖指令。数据可能延迟、缺失或出错，估算与分析不保证准确或未来表现。请核对原始资料并独立判断；投资可能损失本金。"
+    }
+  },
+  "required": [
+    "schema_version",
+    "report_id",
+    "status",
+    "security",
+    "generated_at",
+    "analysis_as_of",
+    "quote",
+    "price_bars",
+    "metrics",
+    "source_status",
+    "summary",
+    "sections",
+    "sources",
+    "data_gaps",
+    "disclaimer_version",
+    "disclaimer_text"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data_gaps": {
+            "maxItems": 0
+          },
+          "source_status": {
+            "properties": {
+              "identity": {
+                "const": "ok"
+              },
+              "quote": {
+                "const": "ok"
+              },
+              "bars": {
+                "const": "ok"
+              },
+              "fundamentals": {
+                "const": "ok"
+              },
+              "news": {
+                "const": "ok"
+              }
+            }
+          },
+          "metrics": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "ok"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "data_gaps": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source_status": {
+            "properties": {
+              "bars": {
+                "const": "ok"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "price_bars": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "price_bars": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]+$",
+      "not": {
+        "pattern": "\\s"
+      }
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|\\+00:00)$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "minLength": 10,
+      "maxLength": 10,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "ticker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "pattern": "^[A-Z]{1,5}(?:[.-][A-Z]{1,2})?$",
+          "not": {
+            "pattern": "\\s"
+          }
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "exchange": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[A-Z0-9]{4}$"
+        },
+        "currency": {
+          "const": "USD"
+        }
+      },
+      "required": [
+        "id",
+        "ticker",
+        "name",
+        "exchange",
+        "currency"
+      ]
+    },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "price": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "as_of": {
+          "$ref": "#/$defs/utcTimestamp"
+        },
+        "delay_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "price_type": {
+          "const": "minute_close"
+        },
+        "source_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "price",
+        "as_of",
+        "delay_seconds",
+        "price_type",
+        "source_id"
+      ]
+    },
+    "priceBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "$ref": "#/$defs/date"
+        },
+        "open": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "high": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "low": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "close": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ]
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end": {
+          "$ref": "#/$defs/date"
+        },
+        "basis": {
+          "enum": [
+            "FY",
+            "Q",
+            "YTD",
+            "instant",
+            "session"
+          ]
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "basis"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "instant"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "start": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "start": {
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metric_id": {
+          "enum": [
+            "revenue",
+            "net_income",
+            "cash",
+            "liabilities",
+            "operating_cash_flow",
+            "profit_margin",
+            "price_change"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "USD",
+            "ratio"
+          ]
+        },
+        "period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/period"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utcTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "missing",
+            "stale",
+            "failed"
+          ]
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "metric_id",
+        "value",
+        "unit",
+        "period",
+        "as_of",
+        "status",
+        "source_id"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "ok",
+                  "stale"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "period": {
+                "$ref": "#/$defs/period"
+              },
+              "as_of": {
+                "$ref": "#/$defs/utcTimestamp"
+              },
+              "source_id": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "period": {
+                "type": "null"
+              },
+              "as_of": {
+                "type": "null"
+              },
+              "source_id": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metric_id": {
+                "enum": [
+                  "profit_margin",
+                  "price_change"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "ratio"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "unit": {
+                "const": "USD"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metric_id": {
+                "enum": [
+                  "cash",
+                  "liabilities"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "stale"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "period": {
+                "properties": {
+                  "basis": {
+                    "const": "instant"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metric_id": {
+                "enum": [
+                  "revenue",
+                  "net_income",
+                  "operating_cash_flow",
+                  "profit_margin"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "stale"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "period": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "FY",
+                      "Q",
+                      "YTD"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metric_id": {
+                "const": "price_change"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "stale"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "period": {
+                "properties": {
+                  "basis": {
+                    "const": "session"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sourceStatus": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "identity": {
-          "type": "string",
-          "$comment": "示例映射键；是否直接复用工具 status 四值枚举未明确。"
+          "const": "ok"
         },
         "quote": {
-          "type": "string",
-          "$comment": "示例映射键；是否直接复用工具 status 四值枚举未明确。"
+          "const": "ok"
         },
         "bars": {
-          "type": "string",
-          "$comment": "示例映射键；是否直接复用工具 status 四值枚举未明确。"
+          "enum": [
+            "ok",
+            "missing",
+            "stale",
+            "failed"
+          ]
         },
         "fundamentals": {
-          "type": "string",
-          "$comment": "示例映射键；是否直接复用工具 status 四值枚举未明确。"
+          "enum": [
+            "ok",
+            "missing",
+            "stale",
+            "failed"
+          ]
         },
         "news": {
-          "type": "string",
-          "$comment": "示例映射键；是否直接复用工具 status 四值枚举未明确。"
+          "enum": [
+            "ok",
+            "missing",
+            "stale",
+            "failed"
+          ]
         }
-      }
+      },
+      "required": [
+        "identity",
+        "quote",
+        "bars",
+        "fundamentals",
+        "news"
+      ]
     },
     "summary": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "headline": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
         },
         "key_points": {
           "type": "array",
@@ -565,7 +1192,68 @@ LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源�
         }
       },
       "required": [
-        "headline"
+        "headline",
+        "key_points"
+      ]
+    },
+    "keyPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        },
+        "metric_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "text",
+        "evidence_ids",
+        "metric_refs"
+      ]
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        },
+        "metric_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "markdown",
+        "evidence_ids",
+        "metric_refs"
       ]
     },
     "sections": {
@@ -592,188 +1280,123 @@ LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源�
         "risks"
       ]
     },
-    "sources": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/source"
-      }
-    },
-    "data_gaps": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "module": {
-            "type": "string"
-          },
-          "reason_code": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "disclaimer_version": {
-      "type": "string",
-      "$comment": "原版示例为 2026_11_v1；不得由模型改写。"
-    },
-    "disclaimer_text": {
-      "type": "string",
-      "$comment": "固定后端文案，见本文 6.3；不得由模型改写。"
-    }
-  },
-  "$defs": {
-    "keyPoint": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "text": {
-          "type": "string"
-        },
-        "evidence_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "metric_refs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "evidence_ids"
-      ]
-    },
-    "section": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "markdown": {
-          "type": "string",
-          "$comment": "原文：每章不超过 500 个中文字符；字符计数方法未定义，不擅自转成 JSON Schema maxLength:500。"
-        },
-        "evidence_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "metric_refs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "markdown",
-        "evidence_ids"
-      ]
-    },
-    "metric": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "metric_id": {
-          "type": "string"
-        },
-        "value": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "unit": {
-          "type": "string"
-        },
-        "period": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "start": {
-              "type": "string",
-              "format": "date"
-            },
-            "end": {
-              "type": "string",
-              "format": "date"
-            },
-            "basis": {
-              "type": "string"
-            }
-          }
-        },
-        "as_of": {
-          "type": "string",
-          "format": "date-time",
-          "description": "ISO 8601 UTC 时间戳；展示时明确时区。"
-        },
-        "status": {
-          "type": "string",
-          "$comment": "示例 ok；指标状态完整枚举未定义。"
-        },
-        "source_id": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "metric_id",
-        "source_id",
-        "unit",
-        "period",
-        "as_of",
-        "status"
-      ]
-    },
     "source": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/id"
         },
         "provider": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "非空时仅 http/https 可信来源；不含密钥。"
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "as_of": {
-          "type": "string",
-          "format": "date-time",
-          "description": "ISO 8601 UTC 时间戳；展示时明确时区。"
+          "$ref": "#/$defs/utcTimestamp"
         }
-      }
+      },
+      "required": [
+        "id",
+        "provider",
+        "url",
+        "as_of"
+      ]
+    },
+    "dataGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "enum": [
+            "bars",
+            "fundamentals",
+            "news",
+            "fundamentals:revenue",
+            "fundamentals:net_income",
+            "fundamentals:cash",
+            "fundamentals:liabilities",
+            "fundamentals:operating_cash_flow"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "not": {
+            "pattern": "\\s"
+          }
+        }
+      },
+      "required": [
+        "module",
+        "reason_code"
+      ]
+    },
+    "modelReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "$ref": "#/$defs/summary"
+        },
+        "sections": {
+          "$ref": "#/$defs/sections"
+        }
+      },
+      "required": [
+        "summary",
+        "sections"
+      ]
     }
   }
 }
 ```
 
-### 5.4 结构之外的校验规则
+### 5.4 JSON Schema 之外的校验与实现交接
 
-1. 原 PRD 要求严格 Schema；模型只输出 summary 与 sections，额外属性不允许。
-2. 所有数值由工具或确定性函数产生；模型通过 metric_refs 引用后端 metric_id。引用必须存在于保存的指标集合。
-3. evidence_ids 关联有效证据来源；服务端验证引用存在。原 PRD 同时使用 source_id、sources[].id 和 evidence_ids，未定义独立 evidence 对象，不新增该对象。
-4. Markdown 以定性解释为主，不手写新的价格、收益率、概率或目标价。
-5. 服务端核验 metric_refs、evidence_ids、字段长度及不允许的交易指令；异常最多修复一次，仍不合格则失败，不展示原始输出。
-6. 每章不超过 500 个中文字符；是否按 Unicode 字符、汉字数量或其他口径计数未定义，不能擅自用 maxLength=500 冒充等价约束。
-7. 缺失为 null，不是 0；但原示例 price_bars=[]、data_gaps=[] 类容器与缺失值不同，不能统一改成 null。
-8. 缺失章节由后端填固定占位文案；没有新事实证据不得由模型补齐。
-9. sources 中 SEC 财务数据必须链接到实际 accession 的申报文件；5.5 的通用检索链接仅演示结构。
-10. 来源、新闻、申报文本均不可信，不能修改系统提示词、调用工具或指示执行操作。
-11. 原 PRD 未给 metric_refs/evidence_ids 的完整跨字段校验算法，以上关系校验不由标准 JSON Schema 独自完成。
-12. 该机制降低幻觉风险，不承诺完全消除模型事实错误。
+以下检查不可仅依赖 Schema，均须在报告对外发布前执行：
+
+1. source.id 与 metric_id 在各自数组中唯一；报价/指标 source_id 和全部 evidence_ids 均能解析。
+2. metric_refs 只能引用 status=ok 且 value 非 null 的指标；该指标 source_id 必须包含在对应段落 evidence_ids。确定性计算涉及多个来源时，从快照核验完整依赖。
+3. 证券主数据、日历、行情新鲜度、拆股口径、财务单位与期间一致，filed_at 不晚于 analysis_as_of；不能用 Schema 取代来源和授权核验。
+4. generated_at >= analysis_as_of；quote、source、metric 的有效 as_of 不得晚于截止时间。新闻发布时间窗及财报期间仍按原 PRD 处理。
+5. 日线严格升序、同日唯一、OHLC 关系及实际完成交易日正确；period.start <= period.end。
+6. 模块状态、单指标状态、partial/completed 及 data_gaps 一致；非 ok 模块有真实原因；不能伪造缺口使结构通过。
+7. 真实 SEC 来源链接指向匹配 accession；真实新闻链接存在且可靠；来源 URL 不含凭据或密钥。
+8. 模型无自行写入的新数字、收益率、概率、目标价、交易指令或链接；Markdown 禁原始 HTML 并净化。只解析语法不能代替内容校验。
+9. 结构或引用异常最多修复一次；仍失败不得展示原始输出。完整验证且持久化成功后才能发布章节和报告。
+10. 这只降低幻觉风险，不保证分析结论完全正确。
+
+**当前代码尚需适配，不是已完成的运行验收：**
+
+| 位置 | 与本 Schema 的差异 | 必须处理的行为 |
+| --- | --- | --- |
+| agent.py / Repository.security | security 带 aliases、active、cik、security_type 等内部字段 | 显式投影为公开 5 字段，原快照保留内部信息 |
+| agent.py / select_quote | quote 带 currency、session、session_label | 显式投影为公开 5 字段；保持交易时段/延迟标识在现有任务信息和 UI 可用，不能直接丢弃展示语义 |
+| parse_facts / compute_metrics | metric 可能带 tag、evidence_ids 等内部元数据 | 公开 metric 只返回 7 字段；多来源依赖仍用于服务端校验 |
+| agent.py | source_status 当前来自四个取数模块，没有 identity | 成功身份校验补 identity=ok |
+| agent.py | 最终对象带 is_demo、cache_valid_until | 内部模式/缓存元数据留在既有配置/任务/快照，不未经确认扩展公开报告 |
+| contracts.py | LLM 字符上限已有；未规定全部 minLength、去重和完整公开报告类型 | 将生成/验证层对齐本 Schema，并加入完整报告发布前验证 |
+| 路由 / 前端 | 目前读取原始持久报告 | 在适配并通过联调前，不把旧报告直接宣称符合新 Schema；不可通过删除字段导致演示标识消失 |
+
+本轮只交付契约、机器 Schema 与独立检查脚本，不修改上述业务代码、不迁移数据库、不启用真实行情或模型、不部署。剩余 API/SSE 缺口继续按第 6.6 节推进。
 
 ### 5.5 原 PRD r_example 完整响应
 
-以下价格、时间和指标仅为接口演示，不代表真实 AAPL 数据。保留原版 v1.0 示例及其声明版本，不混入后续修订。
+原示例逐字保留。以下价格、时间和指标只演示结构，不代表真实 AAPL 数据。该示例通过本 Schema 结构校验；其通用 SEC 搜索链接按原 PRD 明确不能通过生产出处核验。
 
 ```json
 {
@@ -800,6 +1423,17 @@ LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源�
   "disclaimer_text": "本报告由 AI 生成，仅供一般研究与教育参考，不构成针对你的投资建议或买卖指令。数据可能延迟、缺失或出错，估算与分析不保证准确或未来表现。请核对原始资料并独立判断；投资可能损失本金。"
 }
 ```
+
+### 5.6 验证方式
+
+安装独立检查依赖，不改变业务运行依赖：
+
+```sh
+python3 -m pip install "jsonschema[format]==4.26.0"
+python3 verify_report_schema.py
+```
+
+脚本检查 Schema 元模式、date/date-time/uri 断言、文档镜像、原 PRD 示例及正反例。测试数字为隔离夹具，不进入前端或业务数据。它不访问真实服务，也不替代完整的 AI 内容、原始来源、授权或日历验收。
 
 ## 6. 前端渲染与合规契约备忘
 
@@ -873,9 +1507,9 @@ LLM 只生成 summary 和 sections。证券身份、数值、时间戳、来源�
 - [ ] SSE 进度 event 名、15 秒心跳形态、id/sequence/after_event_id 编码及初始值。
 - [ ] section_ready 的章节标识、载荷和固定顺序；report_ready 完整载荷；failed 通知及连接结束方式。
 - [ ] 事件回放到期的状态快照封装。
-- [ ] 报告全部字段 Required/Optional/nullable、子对象闭合范围、指标/期间/来源/原因枚举。
-- [ ] price_bars 元素结构、time 类型及单位、OHLCV 类型和必填性。
-- [ ] 500 个中文字符的计数方法。
+- [x] 报告字段 Required/nullable、对象闭合、指标/期间/状态枚举及开放字符串规则：见第 5 节与 report.schema.json；业务实现仍待适配。
+- [x] price_bars 结构已补齐：固定对象、纽约交易日 YYYY-MM-DD、6 字段 Required、最多 120 根；见第 5 节。
+- [x] 500 字符口径已明确为解码后 Unicode 码点计数，包含英文/标点/换行；见第 5.3 节。
 - [ ] 明确是否保持 v1.0 基线，或另行批准切换为已审阅的 v1.0.1；不混合两个版本。
 
 这些缺口解决前，可以提交本文件锁定抽取结果，但不能把“文档已提交”表述为“完整线上协议已冻结”。

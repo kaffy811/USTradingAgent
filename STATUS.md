@@ -13,13 +13,15 @@
 | --- | --- |
 | MVP 栈 | Vue 3 / FastAPI / PostgreSQL / Redis / 单机 Docker Compose / Caddy |
 | 契约来源 | 原版 PRD v1.0，见 [API_CONTRACT.md](API_CONTRACT.md) |
-| 契约状态 | 已抽取；存在 PRD 未定义项，尚未完全冻结 |
-| 后续文案审阅 | PRD v1.0.1 已另行修订；是否采用及前后端同步待确认，不混入 v1.0 契约 |
+| 契约状态 | 报告 Schema 已补齐（report-20261130-01）；REST/SSE 等其余缺口仍待冻结 |
+| 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；51 项离线契约检查通过 |
+| Schema 指纹 | b2bc0993bab795f2b97aefa6c05cfc961e2a8a3c9d7b8d9954b7a1438a9dd26d |
+| 版本基线 | 本轮沿用 PRD v1.0 / 声明 2026_11_v1；v1.0.1 审阅文案不混入本轮报告契约 |
 | 演示发布提交 | `54ff2a36b1e4c500f78666b6995b87592b4afb4f` |
 | 公网演示 | 据本地验收记录，HTTPS、真实邮箱登录、三页、缓存和容器重启恢复通过；本次文档整理未重跑 |
 | 真实行情 / LLM | 均关闭 |
 | Step 4 | 公网演示功能通过；异机备份及恢复待完成，阶段未完整收口 |
-| 当前文档 Git 提交 | 本文件与 API_CONTRACT.md 在同一次 GitHub 网页提交中保存；真实 SHA 以本文件的提交历史为准。本地目录仍无 Git 元数据，不等同已完成本地 clone |
+| 当前文档 Git 提交 | 本轮 API_CONTRACT.md、STATUS.md、report.schema.json、verify_report_schema.py 同次提交；真实 SHA 以提交历史为准。本地仍无 Git 元数据，不等同已完成本地 clone |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -31,7 +33,9 @@
 - [x] 技术栈与独立部署边界已明确。
 - [x] 原 PRD 交互、错误码、报告示例及声明已抽取至根目录 API_CONTRACT.md。
 - [ ] 补齐 API_CONTRACT.md 第 6.6 节全部协议缺口。
-- [ ] 明确采用 v1.0 或 v1.0.1，完成声明及内容约束版本对齐。
+- [x] 本轮版本基线为 PRD v1.0 / 声明 2026_11_v1。
+- [x] 报告字段、空值、枚举、price_bars、Unicode 计数和严格 Schema 已补齐并通过 51 项离线契约检查。
+- [ ] 新报告契约集成到 API/Worker 并完成实际前后端联调。
 - [ ] 完整冻结请求/响应 Required、Optional、nullable、枚举及长度规则。
 - [ ] 前端、后端与 AI 实现逐项核对已冻结契约。
 - [x] 契约与状态文档在同一次 GitHub 提交中保存；真实 SHA 见本文件提交历史。
@@ -90,8 +94,8 @@
 
 | 编号 | 阻塞 | 解除条件 | 下一步 |
 | --- | --- | --- | --- |
-| B1 | 原 PRD 未给出完整线上协议 | 第 6.6 节缺口明确并记录来源/决策 | 补齐契约后再称完整冻结 |
-| B2 | 原版与审阅版尚未完成统一采用 | 明确版本及声明常量，并核对前后端 | 同步后执行对应验收 |
+| B1 | REST 外层、认证/错误体与 SSE 部分协议仍未冻结 | 第 6.6 节剩余项明确并记录决策；报告 Schema 三项已补齐 | 继续补齐其余协议，不把报告 Schema 完成等同全接口完成 |
+| B2 | 新报告 Schema 尚未集成运行时 | 保持 v1.0 / 2026_11_v1；公开报告投影、identity 状态与完整发布前校验适配完成 | 按 API_CONTRACT.md 第 5.4 节处理兼容差异，再联调验收 |
 | B3 | 本地目录没有 Git 元数据，CLI 远端 DNS 解析失败 | 本轮改用已登录的 GitHub 网页提交两份文档；提交记录为交付证据 | 后续本地开发仍须使用真正的 Git checkout |
 | B4 | 异机备份/恢复未完成 | 有独立存储及实际恢复证据 | 完成 Step 4 剩余项 |
 | B5 | 真实数据/模型尚未联调 | 数据许可、凭据、费率与受限调用验收完成 | 按 Step 5 逐项推进 |
@@ -164,6 +168,10 @@ git rev-parse HEAD
 | 日期 | 修改 | 检查 | 提交 |
 | --- | --- | --- | --- |
 | 2026-11-30 | 新建 API_CONTRACT.md 与 STATUS.md；按原版 v1.0 抽取并保留缺口；仅提交这两份根目录文档 | JSON 解析、原例逐字对照、声明/错误文案及来源指纹检查；环境缺少 jsonschema，未执行标准元模式校验；未重跑业务测试 | 本文件所在 GitHub 提交；真实 SHA 以仓库提交记录为准 |
+
+| 2026-11-30 | 补齐报告 Schema，增加 report.schema.json / verify_report_schema.py，更新契约与交接状态 | jsonschema 4.26.0 Draft 2020-12 元模式、date/date-time/uri 格式断言及 51 项正反例全部通过；机器 Schema 与文档镜像一致；未重跑业务测试或部署 | 本文件所在 GitHub 提交，真实 SHA 以提交记录为准 |
+
+本轮仅有独立契约检查通过。公开报告投影、模式/缓存内部字段处理、后端发布前验证及前端交易时段/演示标识兼容尚未实施；不能据此开启真实行情/模型。
 
 ## 下一轮记录模板
 
