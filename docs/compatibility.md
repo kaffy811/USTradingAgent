@@ -25,6 +25,8 @@
 
 离线集成测试使用原邮箱服务及 JWT 签名逻辑、隔离 SQLite 和测试 Redis 替身，通过真实 ASGI 路由走完流程。没有用伪造 token 跳过认证。它能验证接口行为与流程，不验证 PostgreSQL 行锁、部分唯一索引和真实 Redis Lua 的并发语义。
 
-`test_postgres_migration.py` 承担真实 PostgreSQL 的迁移和 20 用户并发验证，只有明确提供全新隔离测试库才运行。当前环境该项未执行。也没有接触线上数据库、部署线上代码或发送真实邮件。
+`test_postgres_migration.py` 承担真实 PostgreSQL 的迁移和 20 用户并发验证，只有明确提供全新隔离测试库才运行。Step 3 已在 GitHub Actions 的临时 PostgreSQL 17 中执行，通过保留数据和并发合并检查；留存清理、租约恢复也加入同一真实数据库用例。真实 Redis Lua、验证码竞争和事件游标检查另由 `test_redis_real.py` 验证。详细执行结果以 `docs/verification.md` 为准。没有接触线上数据库或发送真实邮件。
 
 前端原发布清单比对详情在 `docs/frontend_release_comparison.json`。该比对使用本机已有 e84 发布清单，不是此次重新从线上服务器取证。当前三页 MVP 来自可构建本地基线，不能替代原生产源码的完整恢复证明。
+
+按本轮确认，旧站恢复作为独立事项保留；美股前端以独立源码构建和浏览器验收为准，不要求旧产物达到 65/65 匹配。Step 3 没有增加监控、持仓或交易功能。

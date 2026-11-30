@@ -1,6 +1,6 @@
 # USTradingAgent
 
-美股证券研究 MVP。当前是 Step 2 的源码接入、兼容迁移、Tools/Agent 与最小演示集成版本。
+美股证券研究 MVP。Step 3 的临时 PostgreSQL、Redis、浏览器和容器验收已通过，源码已展开为可直接克隆和构建的正常目录。根目录 ZIP 是保留的 Step 2 原始交付附件，后续修复以源码目录和 Git 提交为准。
 
 技术栈：Vue 3、Vite、FastAPI、SQLAlchemy AsyncSession、asyncpg、Alembic、PostgreSQL、Redis。认证沿用原工程的邮箱验证码与 Bearer access/refresh token，不新增 Cookie 认证，不使用 psycopg。
 
@@ -15,6 +15,7 @@
 * Massive/SEC 固定工具、超时和一次瞬态重试、独立降级、财报期间与实际 accession 来源。
 * 确定性指标计算、一次模型分析与最多一次结构修复、严格 Schema 和引用检查。
 * 持久任务、两执行槽 Worker、租约续租及旧 token 写入拦截；验证且提交后才发布章节事件。
+* 每分钟执行留存清理：到期正文和原始快照写为 SQL NULL，保留尚在 30 天期限内的私有历史；费用日志独立于正文清理，不能重置当天预算。
 * 同域三页演示界面：搜索、报告、历史；Bearer fetch SSE、重连及轮询恢复；固定免责声明。
 
 ## 本机校验
@@ -34,7 +35,7 @@ npm run build
 
 ## PostgreSQL 验收
 
-当前主机未能连接 Docker，也未找到可运行的本地 PostgreSQL。**真实 PostgreSQL 迁移及 20 用户并发测试仍待执行；不能将离线成功解释为可直接上线。**
+本机执行环境不能创建本地 socket，也不能访问 Docker。真实服务验收放在 GitHub Actions 的临时 PostgreSQL 17、Redis 7 中运行。[最终隔离验收](https://github.com/kaffy811/USTradingAgent/actions/runs/46361584824) 成功：后端 32 项通过、0 跳过，另通过 Chromium 故障恢复和容器部署检查。增量迁移保留旧数据、20 用户合并任务、真实限流和事件回放已验证；完整结果及边界见 `docs/verification.md`。
 
 提供了独立 Compose 测试环境，数据库使用 tmpfs，不挂载生产目录、不暴露数据库端口：
 
@@ -44,6 +45,14 @@ docker compose -f compose.test.yaml down
 ```
 
 该测试要求全新的 `*_test` 数据库，在测试中创建原账号/主数据基础表、插入保留校验记录，再应用增量迁移；检查主键和历史行不变，以及 20 个并发用户只创建一个任务并预留一份额度。测试内的 stamp 仅用于构造这个隔离夹具，绝不能对未知的现有数据库执行。
+
+## 隔离浏览器与容器验收
+
+`.github/workflows/isolated-acceptance.yml` 仅手动触发，仓库 token 权限为只读，不注入生产凭据。工作流依次运行真实数据库测试、前端构建、Chromium 浏览器交互与服务故障恢复，以及 Compose 镜像构建和 Caddy 路由检查。
+
+`backend/acceptance/` 只供 CI：邮箱仍走原验证码流程，邮件写入临时私有测试文件供浏览器输入；该文件不上传。Worker 的测试延迟用于在任务执行中制造中断，不进入生产应用。工作流附件包括测试 XML、三页截图和恢复结果 JSON，不包含登录 token、验证码或真实供应商响应。
+
+`compose.acceptance.yaml` 是一次性的部署夹具，使用独立空数据库、模拟邮件和固定演示数据。只绑定本机 4180 端口，数据库和 Redis 不发布端口。**不能拿它初始化或迁移现有数据库。** 正式环境迁移仍按下一节核实 revision、备份及真实模型。
 
 ## 接入现有工程
 
@@ -59,6 +68,6 @@ docker compose -f compose.test.yaml down
 
 费用按微美元保守预留，每 UTC 日最多 30 次模型调用且最多 2 美元；失败或未知调用不抹掉已预留的外部费用。用户每天最多 3 次新生成，失败释放原日生成额度；缓存及在途加入不扣额度。
 
-还未完成：原生产前端源码完整恢复（65 个发布产物仅 31 个匹配）、生产部署与 Caddy 配置、真实供应商联调、真实 PostgreSQL 验收、生产级完整前端交互验收，以及留存清理任务和 Redis 重启窗口恢复。当前代码不能作为已通过全部 PRD 验收的发布版本。
+真实供应商和模型联调、实际费率核对、正式服务器 HTTPS 与真实邮件投递不在本次隔离验收结论内，真实数据版本仍关闭。原生产前端 31/65 匹配仅作为旧站恢复的独立事项，不阻塞美股三页 MVP。
 
 非投资建议（Not Financial Advice）。
