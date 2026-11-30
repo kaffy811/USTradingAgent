@@ -72,6 +72,9 @@ def test_additive_migration_preserves_existing_users_stocks_and_ids(monkeypatch)
             assert await db.scalar(select(func.count()).select_from(ResearchReport))==1
             assert await db.scalar(select(func.count()).select_from(AnalysisRun))==20
             assert await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.quota_state=='reserved'))==1
+        from tests.lifecycle_cases import exercise_lifecycle,exercise_unknown_outcome
+        await exercise_lifecycle(repo,users[0],security,monkeypatch)
+        await exercise_unknown_outcome(repo,users[0],security)
         await engine.dispose()
     monkeypatch.setattr(settings,'research_mode','demo')
     asyncio.run(concurrent_admission())

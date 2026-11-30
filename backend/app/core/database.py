@@ -114,18 +114,19 @@ _redis_client: Redis | None = None
 
 async def connect_redis() -> None:
     global _redis_client
-    client = None
+    if _redis_client is not None:
+        return
+    # Keep the bounded client even when startup ping fails. redis-py reconnects
+    # on later commands; discarding it made a temporary outage permanent until
+    # an API/worker restart. Callers still fail closed on command failure.
+    _redis_client = from_url(
+        settings.redis_url, decode_responses=True,
+        socket_connect_timeout=1.0, socket_timeout=1.0,
+        max_connections=32, retry=Retry(NoBackoff(), 0),
+    )
     try:
-        client = from_url(
-            settings.redis_url, decode_responses=True,
-            socket_connect_timeout=1.0, socket_timeout=1.0,
-            max_connections=32, retry=Retry(NoBackoff(), 0),
-        )
-        await client.ping()
-        _redis_client = client
+        await _redis_client.ping()
     except Exception as exc:
-        if client is not None:
-            await client.aclose()
         # Redis is optional — log but don't block startup.
         import logging
         logging.getLogger(__name__).warning("Redis unavailable: %s", exc)

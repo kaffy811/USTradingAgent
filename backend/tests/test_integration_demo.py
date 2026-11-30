@@ -169,3 +169,18 @@ async def test_failure_releases_original_day_quota(integrated):
     job=await repo.claim();await repo.finish(job['id'],job['token'],error='UPSTREAM_TIMEOUT')
     state=(await client.get('/api/analysis/runs/'+r.json()['run_id'],headers=headers)).json()
     assert state['status']=='failed' and state['quota_remaining']==3
+
+@pytest.mark.asyncio
+async def test_cleanup_and_recovered_task_lifecycle(integrated,monkeypatch):
+    from tests.lifecycle_cases import exercise_lifecycle,exercise_unknown_outcome
+    from app.us_research.demo import DemoTools
+    client,repo,sender,sessions=integrated
+    headers=await sign_in(client,sender)
+    headers['Idempotency-Key']=str(uuid.uuid4())
+    r=await client.post('/api/analysis/runs',headers=headers,json={'ticker':'AAPL','disclaimer_version':'2026_11_v1'})
+    async with sessions() as db:
+        from app.models.research import AnalysisRun
+        user_id=(await db.get(AnalysisRun,uuid.UUID(r.json()['run_id']))).user_id
+    security=await repo.security(await DemoTools().resolve_security('AAPL'))
+    await exercise_lifecycle(repo,user_id,security,monkeypatch)
+    await exercise_unknown_outcome(repo,user_id,security)

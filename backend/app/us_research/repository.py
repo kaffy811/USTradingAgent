@@ -2,7 +2,7 @@
 import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, null, or_, select, update
 from app.core.database import AsyncSessionLocal
 from app.core.config import settings
 from app.models.user import User
@@ -212,13 +212,43 @@ class Repository:
             rows=(await db.scalars(select(ResearchReport).where(ResearchReport.status.in_(ACTIVE)).with_for_update(skip_locked=True))).all()
             for row in rows:
                 t=now(); queued=row.status=='queued'
-                expired=(t>aware(row.created_at)+timedelta(seconds=60)) if queued else aware(row.lease_until)<=t
+                expired=((aware(row.deadline_at)<=t) if row.started_at is not None else
+                         (t>aware(row.created_at)+timedelta(seconds=60))) if queued else aware(row.lease_until)<=t
                 if not expired: continue
                 # Unknown external model calls are never repeated after a takeover.
                 uncertain=any(c['state']=='reserved' for c in row.token_usage_jsonb.get('calls',[]))
                 if not queued and row.attempt<2 and aware(row.deadline_at)>t+timedelta(seconds=10) and not uncertain:
                     row.status='queued';row.lease_token=None;row.lease_until=None
-                    # claim retains started_at/deadline; queue age check uses original timestamp.
+                    # A resumed task retains its original execution deadline.
                 else:
                     row.status='failed';row.finished_at=t;row.error_code='CALL_OUTCOME_UNKNOWN' if uncertain else 'TASK_TIMEOUT'
                     await self._settle(db,row.id,False)
+
+    async def cleanup(self,limit=100):
+        """Erase licensed content on time; retain only history and cost metadata.
+
+        Cost journals survive content expiry and are never deleted while they
+        can contribute to today's persistent model budget. Batches bound locks.
+        """
+        t=now()
+        async with self.sessions() as db, db.begin():
+            await lock(db,'us:daily-model-budget')
+            rows=(await db.scalars(select(ResearchReport).where(
+                ResearchReport.status.in_(DONE),ResearchReport.retain_until<=t,
+                or_(ResearchReport.data_snapshot_jsonb.is_not(None),ResearchReport.report_jsonb.is_not(None),
+                    ResearchReport.source_status_jsonb.is_not(None)))
+                .order_by(ResearchReport.retain_until).limit(limit).with_for_update(skip_locked=True))).all()
+            scrubbed=[row.id for row in rows]
+            for row in rows:
+                row.data_snapshot_jsonb=null();row.report_jsonb=null();row.source_status_jsonb=null()
+                row.cache_key=None;row.expires_at=None
+            # A current-day quota entry cannot disappear, even with a bad clock
+            # or a shortened history retention value.
+            expired_runs=select(AnalysisRun.id).where(AnalysisRun.retain_until<=t,
+                or_(AnalysisRun.quota_date.is_(None),AnalysisRun.quota_date<t.date())).limit(limit)
+            await db.execute(delete(AnalysisRun).where(AnalysisRun.id.in_(expired_runs)))
+            orphaned=select(ResearchReport.id).where(ResearchReport.status.in_(DONE),
+                ResearchReport.retain_until<=t,ResearchReport.created_at<t-timedelta(days=2),
+                ~select(AnalysisRun.id).where(AnalysisRun.report_id==ResearchReport.id).exists()).limit(limit)
+            await db.execute(delete(ResearchReport).where(ResearchReport.id.in_(orphaned)))
+            return scrubbed

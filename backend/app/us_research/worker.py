@@ -77,7 +77,7 @@ async def run():
         if not await owner.scalar(text('SELECT pg_try_advisory_lock(813017002)')):
             raise RuntimeError('Another US worker already owns the two execution slots')
         await owner.commit()
-        active=set();last_recovery=0
+        active=set();last_recovery=0;last_cleanup=0
         try:
             while True:
                 # Detect loss of the connection that owns the singleton lock.
@@ -86,8 +86,16 @@ async def run():
                 await owner.execute(text('SELECT 1'))
                 await owner.commit()
                 active={t for t in active if not t.done()}
-                if not active and time.monotonic()-last_recovery>10:
+                if time.monotonic()-last_recovery>10:
                     await repo.recover();last_recovery=time.monotonic()
+                if time.monotonic()-last_cleanup>60:
+                    expired=await repo.cleanup();last_cleanup=time.monotonic()
+                    # Streams contain only progress/reference metadata. Remove
+                    # them with expired content as well; their TTL is a fallback.
+                    if expired:
+                        with suppress(Exception):
+                            redis=await require_redis()
+                            await redis.delete(*(key for rid in expired for key in (f'us:events:{rid}',f'us:seq:{rid}')))
                 if len(active)<2:
                     job=await repo.claim()
                     if job: active.add(asyncio.create_task(run_job(job,repo)));continue
