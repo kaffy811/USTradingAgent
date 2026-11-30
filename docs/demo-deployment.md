@@ -1,6 +1,6 @@
 # Step 4：独立美股演示站部署
 
-当前状态：部署代码准备与隔离验收，不代表公网已上线。用户确认服务器、DNS 管理入口和发信服务尚未准备。Step 5 真实行情与模型保持关闭。
+当前状态（2026-11-30）：[公网演示站](https://us.aastock.cloud)已上线，发布代码固定为 `54ff2a36b1e4c500f78666b6995b87592b4afb4f`。HTTPS、Brevo 真实验证码登录、报告、缓存、历史及容器重启恢复已验证；真正异机备份与恢复尚未配置，Step 4 尚未完整收口。Step 5 真实行情与模型保持关闭。详见 [verification.md](verification.md) 与 [公网验收记录](live-demo-acceptance-20261130.json)。
 
 ## 资源与费用清单
 
@@ -9,10 +9,10 @@
 | 服务器 | AWS Lightsail，美国东部 us-east-1，Linux 4GB / 2 vCPU / 80GB，带 IPv4，当前 $24/月 | 使用全新独立实例；确认费用后创建，不复用 A 股数据库 |
 | 域名 | 现有 aastock.cloud 的 us 子域名 | 只增加 us 的 A 记录，不迁移根域名、不改旧站记录 |
 | HTTPS | Caddy 自动证书与续期 | DNS 指向静态 IP，开放 80/443，持久化 Caddy /data |
-| 邮件 | Resend Free，验证 mail.us.aastock.cloud | 当前 3,000 封/月、100 封/日；关闭付费超额选项；域名验证后生成仅发信凭据 |
+| 邮件 | 沿用 Brevo SMTP；已验证发件域 mail.aastock.cloud | 使用独立 SMTP Key；复制控制台的 SMTP Login；隐式 TLS 端口 465；授权新服务器出口 IP；套餐额度另以账号为准 |
 | 异机备份 | 私有 Cloudflare R2 Standard + restic 客户端加密 | 当前免费额度含 10 GB-month；仍需开通 R2 订阅并核对账单；仅备份专用 bucket，另存恢复密码 |
 
-官方资料：[Lightsail 套餐](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)、[Caddy HTTPS](https://caddyserver.com/docs/automatic-https)、[Resend 价格](https://resend.com/pricing)、[R2 价格](https://developers.cloudflare.com/r2/pricing/)、[R2 开通](https://developers.cloudflare.com/r2/get-started/)。不把免费额度解释为无限免费，不在本轮擅自创建付费资源。域名沿用现有域名，不需要购买新域名。
+官方资料：[Lightsail 套餐](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)、[Caddy HTTPS](https://caddyserver.com/docs/automatic-https)、[Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP)、[Brevo IP 授权](https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security)、[R2 价格](https://developers.cloudflare.com/r2/pricing/)、[R2 开通](https://developers.cloudflare.com/r2/get-started/)。不把免费额度解释为无限免费，不在本轮擅自创建额外付费资源。域名沿用现有域名，不需要购买新域名。
 
 ## 两种数据库路径
 
@@ -45,8 +45,8 @@ path.chmod(0o600)
 PYKEYS
 ```
 
-5. 管理员在 `deploy/demo.env` 填真实 Resend key、已验证发件地址和 ACME 联系邮箱；用密码管理器保存副本，不把密钥发到聊天或提交到 Git。`DEMO_IMAGE_TAG` 填本次源码提交 SHA。
-6. 在现有 DNS 提供商增加 `us.aastock.cloud A <静态IPv4>`，不要添加无效 AAAA。Resend 的 SPF、DKIM 等记录逐项按其控制台给定值添加到新发信子域；不要覆盖现有根域 MX/SPF。确认 Resend 域名状态为 verified。
+5. 仓库环境模板以 Resend 为示例，实际演示站选择 SMTP：管理员在 `deploy/demo.env` 设置 `EMAIL_PROVIDER=smtp`、`EMAIL_API_KEY=`、`EMAIL_SMTP_HOST=smtp-relay.brevo.com`、`EMAIL_SMTP_PORT=465`，并私密填写控制台 SMTP Login 与 SMTP Key。`EMAIL_FROM` 使用已验证地址 `noreply@mail.aastock.cloud`；`ACME_EMAIL` 为管理员联系邮箱，与发件地址和 SMTP Login 不同。用密码管理器保存配置，不把密钥发到聊天或提交到 Git。`DEMO_IMAGE_TAG=54ff2a3` 对应当前已构建发布镜像。配置已存在时保留数据库密码和签名密钥，不能重跑初始化覆盖。
+6. 在现有 DNS 提供商增加 `us.aastock.cloud A <静态IPv4>`，不要添加无效 AAAA。当前已复用验证成功的 Brevo 发信域及 DKIM/DMARC，无需覆盖旧站 DNS。Brevo 启用 SMTP IP 限制时，将核实后的新服务器出口 IP 加入授权列表，保留旧站条目；发件人必须是已验证地址，SMTP 登录账号必须复制控制台 Login。
 7. 确认 Docker 子网 172.30.88.0/24 与该独立主机上其他网络不冲突。前端代理固定 172.30.88.10，API 仅信任该内部代理；API、PostgreSQL、Redis 都不发布主机端口。
 8. 启动：
 
