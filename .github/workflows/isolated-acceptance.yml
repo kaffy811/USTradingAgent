@@ -1,0 +1,89 @@
+name: Isolated MVP acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-mvp-acceptance
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: us_test
+          POSTGRES_PASSWORD: isolated_test_only
+          POSTGRES_DB: us_research_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U us_test -d us_research_test"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 20
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@127.0.0.1:5432/us_research_test
+      US_TEST_DATABASE_URL: postgresql+asyncpg://us_test:isolated_test_only@127.0.0.1:5432/us_research_test
+      DATABASE_CONNECTION_MODE: direct
+      REDIS_URL: redis://127.0.0.1:6379/15
+      US_TEST_REDIS_URL: redis://127.0.0.1:6379/15
+      ENABLE_CREATE_ALL: 'false'
+      RESEARCH_MODE: demo
+      RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
+      MASSIVE_API_KEY: ''
+      RESEARCH_LLM_API_KEY: ''
+      EMAIL_PROVIDER: fake
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Generate isolated test signing keys
+        run: |
+          python - <<'PY'
+          import os, secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for name in ('SECRET_KEY', 'EMAIL_VERIFICATION_HMAC_SECRET'):
+                  env.write(name + '=' + secrets.token_hex(32) + '\n')
+          PY
+      - name: Install backend test dependencies
+        working-directory: backend
+        run: python -m pip install '.[test]'
+      - name: Test real PostgreSQL migration, concurrency and real Redis
+        working-directory: backend
+        run: python -m pytest -q -p no:cacheprovider --junitxml=../artifacts/pytest.xml
+      - name: Build the standalone three-page frontend
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Publish acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-acceptance-evidence
+          path: artifacts/
+          retention-days: 7
