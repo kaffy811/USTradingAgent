@@ -17,8 +17,8 @@
 | 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；运行时已接入完整校验，见 [后端核对记录](docs/backend-contract-audit-20261130.md) |
 | Schema 指纹 | b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6；用户批准的派生 null 规则补充，见文末 Step 1 |
 | 版本基线 | 本轮沿用 PRD v1.0 / 声明 2026_11_v1；v1.0.1 审阅文案不混入本轮报告契约 |
-| 演示发布提交 | `54ff2a36b1e4c500f78666b6995b87592b4afb4f` |
-| 公网演示 | 据本地验收记录，HTTPS、真实邮箱登录、三页、缓存和容器重启恢复通过；本次文档整理未重跑 |
+| 演示发布提交 | `a12c6810ec8ef7df3500077988323f6c8602047f`；业务代码与全绿 `fa75a30` 一致，后续为文档提交 |
+| 公网演示 | Stage 3.5 已部署；HTTPS 健康、桌面首页、390 像素手机首页和登录弹窗通过；本轮报告/历史公网复验待重新邮箱登录 |
 | 真实行情 / LLM | 均关闭 |
 | Step 4 | 公网演示功能通过；异机备份及恢复待完成，阶段未完整收口 |
 | 后端适配提交 | `c9f18823b0c93034808617b74127091beb6e7996`；验收记录后续文档提交以真实历史为准，本地仍无 Git 元数据 |
@@ -26,7 +26,7 @@
 | AI 收口验收 | Step 1/2/3 本地 305 passed / 6 skipped；主分支隔离 [CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354)：311 passed，0 失败/错误/跳过；54 项契约检查通过 |
 | AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
-| 前端 Stage 3.5 | PR #2 已合并；代码提交 `fa75a30`；PR CI #10：311 项后端、38 项浏览器、54 项 Schema、容器与隔离加密恢复通过；main CI #11 全绿；公网尚未更新，见最新发布记录 |
+| 前端 Stage 3.5 | PR #2 已合并；代码提交 `fa75a30`；PR CI #10：311 项后端、38 项浏览器、54 项 Schema、容器与隔离加密恢复通过；main CI #11 全绿；公网已部署，报告/历史待重新邮箱登录复验，见最新发布记录 |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -78,7 +78,7 @@
 - [x] Brevo SMTP 与真实邮箱验证码登录已验收。
 - [x] 搜索、报告、历史、缓存、刷新及容器重启恢复已验收。
 - [x] 真实行情和模型保持关闭；内部服务没有发布宿主端口。
-- [ ] 真正异机备份存储已开通并验证权限与费用边界。
+- [ ] 专用私有 S3 桶已创建；服务器受限凭据、加密上传与费用边界尚待验收。
 - [ ] 完成实际异机恢复，验证账号、历史、额度、报告及浏览器流程。
 - [ ] 异机恢复成功后启用每日备份定时器并验证成功/失败日志。
 - [ ] 操作系统重启后服务恢复验收。
@@ -292,6 +292,13 @@ git rev-parse HEAD
 - [PR CI #10](https://github.com/kaffy811/USTradingAgent/actions/runs/46701752991) 成功。JUnit：311 tests、0 failures/errors/skipped；浏览器：38 passed、0 failed、0 page errors；54 项 Schema、容器部署及隔离加密恢复通过。
 - 已下载验收附件，SHA256 `f8fb284ab0e36d83c6148d5abef451056a94886cd13d6cd4d5f08223e191da2a` 与 GitHub 摘要一致；桌面与手机报告截图目视检查通过。
 - [main CI #11](https://github.com/kaffy811/USTradingAgent/actions/runs/46703166105) 全绿：311 项后端、38 项浏览器、54 项 Schema、容器及隔离加密恢复通过；已核对附件摘要 `d32688ab1df7aadbcf9cb7c9323d0439baa4c7022fda403f5b8952edc3b5ee7c`，详见 [机器记录](docs/frontend-stage35-release-20261201.json)。
-- 公网 `https://us.aastock.cloud` 当前仍为此前浅色版本，AWS 控制台会话过期，需重新登录后才能进入 Lightsail SSH 执行部署及备份检查。根域名 A 股站不属于本次部署目标。
-- B4 保留：隔离 CI 恢复不能替代生产异机恢复；未验证服务器每日备份定时器。
+- 公网 `https://us.aastock.cloud` 已更新为暗黑版本；服务器固定 `a12c681`，真实 fresh 迁移通过，API/PostgreSQL/Redis 健康，单 Worker 和前端运行。HTTPS `/api/health` 返回 ok；静态 JS/CSS 与验收构建一致。桌面首页、390×844 手机首页及登录弹窗目视和溢出检查通过。既有邮箱登录过期，公网报告/历史本轮复验等待重新登录。根域名 A 股站不属于本次部署目标。
+- B4 保留：已创建 us-east-1 专用私有桶 `ustradingagent-demo-backups-20261201-f7a29c`，禁用 ACL，阻止全部公共访问，SSE-S3。服务器没有备份配置或 timer；桶作用域策略已准备。创建持久备份 IAM 权限及凭据前等待明确确认；需第二台机器实际恢复后才启用每日备份。
 - B5 保留：真实调用为 0；数据库预算逻辑限制每 UTC 日最多 30 次模型调用及 2,000,000 微美元。现有 Compose 与 demo_preflight 固定 Demo，须在许可、密钥、实际费率就绪后准备真实部署并完成受限联调。
+
+### 本轮部署细节
+
+- 更新前保存 root 私有数据库逻辑快照和原配置，权限 0600；保留原镜像供回退。
+- 首轮检出源码继承了保存私有快照时的 umask 077，导致非 root 容器无法读取 config.py。已仅修正 Git 跟踪源码和源码目录的读取权限后重建；私有配置与数据库快照仍为 root/0600。未改变业务代码或数据库迁移。
+- 后续更新源码时先设置 umask 022；私有快照步骤在单独的 umask 077 子进程执行，避免权限串用。
+- 最终 Compose 启动及 fresh 迁移通过，前端固定到最终重建镜像；数据库仍有 1 个账号、3 条查询、2 份报告。运行模式 demo，数据许可 false，真实金融及模型密钥均不存在。
