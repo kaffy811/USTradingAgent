@@ -1,0 +1,51 @@
+{
+  "status": "passed",
+  "baseline_commit": "14d8b9d",
+  "implementation_commit": "c9f18823b0c93034808617b74127091beb6e7996",
+  "workflow_url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535",
+  "report_revision": "report-20261130-01",
+  "schema_sha256": "b2bc0993bab795f2b97aefa6c05cfc961e2a8a3c9d7b8d9954b7a1438a9dd26d",
+  "prd_version": "1.0",
+  "disclaimer_version": "2026_11_v1",
+  "local_pytest": {
+    "passed": 65,
+    "failed": 0,
+    "skipped": 5,
+    "reason": "Dedicated PostgreSQL/Redis unavailable locally"
+  },
+  "ci_pytest": {
+    "passed": 70,
+    "failed": 0,
+    "skipped": 0
+  },
+  "schema_contract_checks": 51,
+  "checks": {
+    "frontend_build": true,
+    "schema_runtime_copy": true,
+    "real_postgres_and_redis": true,
+    "browser_and_service_restarts": true,
+    "compose_deployment": true,
+    "encrypted_restore": true
+  },
+  "rest_sse_remaining_decisions": "API_CONTRACT.md section 6.6 remains unfrozen; existing wire behavior retained",
+  "database_ddl_changed": false,
+  "production_deployed": false,
+  "live_data_enabled": false,
+  "live_llm_enabled": false,
+  "artifact_sha256": "f4b792573c1d761773f8ac3ac8cadece4df2b4a115a0fd52f07d77696c93932e",
+  "ci_evidence": {
+    "junit": {
+      "tests": 70,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "browser_acceptance": "passed",
+    "deployment_acceptance": "passed",
+    "demo_deployment": "passed",
+    "real_provider_calls": 0
+  },
+  "ci_restore_scope": "Encrypted backup restored into a second disposable empty database; not an off-host production restore",
+  "off_host_restore_verified": false,
+  "production_release_commit": "54ff2a36b1e4c500f78666b6995b87592b4afb4f"
+}

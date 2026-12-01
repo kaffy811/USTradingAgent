@@ -39,7 +39,7 @@ API_CONTRACT.md 明确说明只冻结报告。没有把现有实现反向宣布�
 
 沿用 SQLAlchemy 异步会话和现有 Alembic。没有 DDL 或数据回填；账户外键仍引用 app_users，stock_master 主键/字段/旧数据不重建。缓存截止时间保存在原有 data_snapshot_jsonb，公开报告不再承载内部缓存字段。
 
-现有数据库验收覆盖空库 fresh 迁移、旧表兼容增量迁移、20 用户同股票合并一个任务、持久预算、租约接管和留存清理。本轮真实执行结果待完整 CI 确认，旧记录不计作本轮证据。
+现有数据库验收覆盖空库 fresh 迁移、旧表兼容增量迁移、20 用户同股票合并一个任务、持久预算、租约接管和留存清理。本轮已在真实 PostgreSQL / Redis 的隔离 CI 中重新执行并通过，旧记录不计作本轮证据。
 
 ## 验证
 
@@ -47,5 +47,9 @@ API_CONTRACT.md 明确说明只冻结报告。没有把现有实现反向宣布�
 - `python verify_report_schema.py`：51 项通过，冻结 Schema 指纹未变。
 - `npm run build`：通过。
 - 新增回归覆盖 HTTP 完整报告/错误、旧报告只读兼容、未验证内容不发布与额度释放、SSE 提交顺序/帧/游标、Unicode/类型/引用以及缓存键不受传输时间影响。
-- 完整 GitHub 隔离 CI：待运行；包含真实 PostgreSQL/Redis、浏览器断线和重启、Compose 镜像及加密恢复。
+- [完整 GitHub 隔离 CI #6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535)：成功；实现提交 `c9f18823b0c93034808617b74127091beb6e7996`。
+- 下载的 JUnit：70 tests、0 failures、0 errors、0 skipped；browser_acceptance / deployment_acceptance / demo_deployment 均为 passed；真实供应商调用 0。
+- 证据附件 SHA-256：`f4b792573c1d761773f8ac3ac8cadece4df2b4a115a0fd52f07d77696c93932e`。
+- 加密恢复是 CI 中恢复到第二个独立空库，不是生产异机恢复；生产备份事项仍未收口。
+- [机器可读验收结果](backend-contract-acceptance-20261130.json)。
 - 本地不能访问 Docker socket；CLI 无法解析 GitHub。未因此改用生产数据库或假造 CI 结果。

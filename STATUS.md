@@ -21,7 +21,8 @@
 | 公网演示 | 据本地验收记录，HTTPS、真实邮箱登录、三页、缓存和容器重启恢复通过；本次文档整理未重跑 |
 | 真实行情 / LLM | 均关闭 |
 | Step 4 | 公网演示功能通过；异机备份及恢复待完成，阶段未完整收口 |
-| 当前文档 Git 提交 | 本轮 API_CONTRACT.md、STATUS.md、report.schema.json、verify_report_schema.py 同次提交；真实 SHA 以提交历史为准。本地仍无 Git 元数据，不等同已完成本地 clone |
+| 后端适配提交 | `c9f18823b0c93034808617b74127091beb6e7996`；验收记录后续文档提交以真实历史为准，本地仍无 Git 元数据 |
+| 本轮隔离 CI | [#6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；70 项测试、0 失败/错误/跳过；浏览器/容器/加密恢复均 passed |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -35,7 +36,7 @@
 - [ ] 补齐 API_CONTRACT.md 第 6.6 节全部协议缺口。
 - [x] 本轮版本基线为 PRD v1.0 / 声明 2026_11_v1。
 - [x] 报告字段、空值、枚举、price_bars、Unicode 计数和严格 Schema 已补齐并通过 51 项离线契约检查。
-- [x] 新报告契约集成到 API/Worker；已完成离线 HTTP/SSE 回归及前端字段适配，完整隔离 CI 待本轮运行确认。
+- [x] 新报告契约集成到 API/Worker；HTTP/SSE 回归、前端字段兼容及完整隔离 CI 均已通过。
 - [ ] 完整冻结请求/响应 Required、Optional、nullable、枚举及长度规则。
 - [ ] 前端、后端与 AI 实现逐项核对已冻结契约。
 - [x] 契约与状态文档在同一次 GitHub 提交中保存；真实 SHA 见本文件提交历史。
@@ -46,7 +47,7 @@
 - [x] 邮箱认证、幂等、限流、缓存复用与私有历史已实现。
 - [x] SSE、断线恢复及持久任务恢复已有隔离验收记录。
 - [x] Step 4 准备 CI 为 35 passed、0 skipped。
-- [ ] 依据冻结契约复验字段、错误提示与 SSE 帧，不用现有实现补造需求。
+- [x] 已复验冻结报告字段、Ticker 错误提示及现有 SSE 帧；未冻结的 REST/SSE 规则仍保留 B1。
 - [ ] 根据最终采用 PRD 版本复验标题、摘要及全部章节的内容边界。
 - [ ] 核对声明版本变更与再次确认流程。
 - [ ] 明确真实模型 Validator、提示词及结构修复验收证据。
@@ -95,7 +96,7 @@
 | 编号 | 阻塞 | 解除条件 | 下一步 |
 | --- | --- | --- | --- |
 | B1 | REST 外层、认证/错误体与 SSE 部分协议仍未冻结 | 第 6.6 节剩余项明确并记录决策；报告 Schema 三项已补齐 | 继续补齐其余协议，不把报告 Schema 完成等同全接口完成 |
-| B2 | 报告 Schema 运行时已适配，完整隔离 CI 待运行 | 保持 v1.0 / 2026_11_v1；65 项离线后端回归及 51 项 Schema 检查通过 | 核验本轮真实 PostgreSQL/Redis、浏览器、容器及恢复 CI |
+| B2（已解除） | 报告 Schema 运行时已适配并完成隔离验收 | 70 项 CI 测试无失败/跳过，51 项 Schema 检查和浏览器/容器/加密恢复通过 | 公网仍运行 54ff2a3；部署须另行记录，REST/SSE 完整冻结仍受 B1 阻塞 |
 | B3 | 本地目录没有 Git 元数据，CLI 远端 DNS 解析失败 | 本轮改用已登录的 GitHub 网页提交两份文档；提交记录为交付证据 | 后续本地开发仍须使用真正的 Git checkout |
 | B4 | 异机备份/恢复未完成 | 有独立存储及实际恢复证据 | 完成 Step 4 剩余项 |
 | B5 | 真实数据/模型尚未联调 | 数据许可、凭据、费率与受限调用验收完成 | 按 Step 5 逐项推进 |
@@ -171,7 +172,7 @@ git rev-parse HEAD
 
 | 2026-11-30 | 补齐报告 Schema，增加 report.schema.json / verify_report_schema.py，更新契约与交接状态 | jsonschema 4.26.0 Draft 2020-12 元模式、date/date-time/uri 格式断言及 51 项正反例全部通过；机器 Schema 与文档镜像一致；未重跑业务测试或部署 | 本文件所在 GitHub 提交，真实 SHA 以提交记录为准 |
 
-本轮仅有独立契约检查通过。公开报告投影、模式/缓存内部字段处理、后端发布前验证及前端交易时段/演示标识兼容尚未实施；不能据此开启真实行情/模型。
+上述为最初补齐 Schema 时的状态。后续运行时适配及完整隔离 CI 已完成，见最新后端记录；公网尚未部署本轮业务修改，不能据此开启真实行情/模型。
 
 ## 下一轮记录模板
 
@@ -187,5 +188,7 @@ git rev-parse HEAD
 - SSE：保留未冻结的现有线协议，验证事件帧、阶段文案、固定章节顺序、提交后发布和游标回放；不擅自新增 stage_update/ping/task_failed 约定。
 - 数据库：不修改表、主键、外键或迁移链；app_users / stock_master 原有数据边界保持；本轮真实数据库验证以隔离 CI 为准，不操作生产库。
 - 本地：65 passed / 5 skipped / 0 failed；跳过的 5 项依赖真实 PostgreSQL/Redis。51 项 Schema 检查与前端构建通过。Docker socket 被拒绝，CLI 无法解析 GitHub，使用已登录 GitHub 网页交付。
-- 尚未完成：完整隔离 CI、REST/SSE 第 6.6 节剩余产品决策；公网未部署本轮业务修改，真实行情及 LLM 仍关闭。
+- 本轮 CI：[工作流 #6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；下载 JUnit 确认 70 tests / 0 failures / 0 errors / 0 skipped，浏览器、容器及加密恢复 JSON 均 passed，真实供应商调用为 0。
+- CI 恢复到第二个隔离空库，不等于生产异机恢复。机器结果见 [backend-contract-acceptance-20261130.json](docs/backend-contract-acceptance-20261130.json)。
+- 尚未完成：REST/SSE 第 6.6 节剩余产品决策及生产异机恢复；公网未部署本轮业务修改，真实行情及 LLM 仍关闭。
 - 详细核对：[docs/backend-contract-audit-20261130.md](docs/backend-contract-audit-20261130.md)。
