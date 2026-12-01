@@ -124,9 +124,34 @@
           },
           "metrics": {
             "items": {
-              "properties": {
-                "status": {
-                  "const": "ok"
+              "if": {
+                "properties": {
+                  "metric_id": {
+                    "enum": [
+                      "revenue",
+                      "net_income",
+                      "cash",
+                      "liabilities",
+                      "operating_cash_flow"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "status": {
+                    "const": "ok"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "missing"
+                    ]
+                  }
                 }
               }
             }

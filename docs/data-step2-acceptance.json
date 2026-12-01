@@ -1,0 +1,67 @@
+{
+  "scope": "Step 2: degradation, context budget, cache evidence and effective mode",
+  "status": "local_passed_ci_pending",
+  "pytest": {
+    "tests": 227,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6,
+    "passed": 221
+  },
+  "new_context_cases": 80,
+  "schema_checks": 54,
+  "schema_sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+  "schema_changed": false,
+  "external_financial_or_model_http_calls": 0,
+  "http_policy": "Default external httpx transport denied; MockTransport/ASGITransport only",
+  "default_mode": "demo",
+  "default_live_data_license_confirmed": false,
+  "database_ddl_changed": false,
+  "remote_ci_run": false,
+  "production_deployed": false,
+  "git_commit": null,
+  "skipped": [
+    {
+      "test": "test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run"
+    },
+    {
+      "test": "test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated"
+    },
+    {
+      "test": "test_real_lua_user_and_ip_limits_are_atomic",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_stream_replays_only_events_after_cursor",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_email_code_is_consumed_once_under_race",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_sec_lua_enforces_global_rolling_window",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    }
+  ],
+  "checks": {
+    "all_degradation_branches": true,
+    "per_source_and_total_timeout": true,
+    "context_input_limit_10000": true,
+    "output_limit_3000_preserved": true,
+    "all_reference_metadata_retained": true,
+    "cache_disclosure_and_news_refresh": true,
+    "history_immutable": true,
+    "effective_mode_consistent": true,
+    "queued_mode_frozen": true,
+    "verified_security_not_overwritten_by_demo": true
+  },
+  "limitations": [
+    "Six real PostgreSQL/Redis acceptance cases require disposable services",
+    "No new remote CI, container build or browser acceptance executed",
+    "Local workspace has no Git metadata; no commit or push performed",
+    "Full Prompt and targeted single repair remain Step 3"
+  ]
+}

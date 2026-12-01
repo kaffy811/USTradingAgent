@@ -41,7 +41,8 @@ def test_sec_period_and_filing_time_are_not_invented():
 def test_do_not_mix_quarter_and_ytd():
     a={'metric_id':'revenue','value':100,'unit':'USD','period':{'start':'2026-01-01','end':'2026-09-30','basis':'YTD'},'as_of':'2026-11-01','source_id':'s'}
     b={**a,'metric_id':'net_income','value':10,'period':{'start':'2026-07-01','end':'2026-09-30','basis':'Q'}}
-    assert len(compute_metrics([a,b],None,[]))==2
+    margin=next(m for m in compute_metrics([a,b],None,[]) if m['metric_id']=='profit_margin')
+    assert margin['value'] is None and margin['status']=='missing'
 
 async def perform(tools=None,model=None,persist_error=False):
     events=[];saved=[]

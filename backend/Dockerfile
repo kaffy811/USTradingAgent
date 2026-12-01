@@ -3,6 +3,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
 RUN pip install --no-cache-dir '.'
+RUN python -c "import exchange_calendars as x; assert x.get_calendar('XNYS').name == 'XNYS'"
 COPY alembic ./alembic
 COPY alembic.ini ./
 COPY alembic.fresh.ini ./

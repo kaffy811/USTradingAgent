@@ -3,11 +3,14 @@ import copy
 import json
 import math
 import re
+import html
+import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
 from jsonschema import Draft202012Validator, FormatChecker
+from app.us_research.prompts import BARS_MISSING,FUNDAMENTALS_MISSING,NEWS_MISSING,NEWS_EMPTY
 
 SCHEMA = json.loads(Path(__file__).with_name('report.schema.json').read_text())
 FORMAT_CHECKER = FormatChecker()
@@ -22,6 +25,136 @@ SECURITY_FIELDS = ('id', 'ticker', 'name', 'exchange', 'currency')
 QUOTE_FIELDS = ('price', 'as_of', 'delay_seconds', 'price_type', 'source_id')
 METRIC_FIELDS = ('metric_id', 'value', 'unit', 'period', 'as_of', 'status', 'source_id')
 CHAPTERS = ('price_context', 'fundamentals', 'catalysts', 'risks')
+RAW_METRICS = {'revenue', 'net_income', 'cash', 'liabilities', 'operating_cash_flow'}
+
+
+class ModelValidationError(ValueError):
+    """Safe, structured diagnostics; never embeds rejected model/source text."""
+    def __init__(self,errors):
+        self.errors=errors
+        super().__init__('; '.join(dict.fromkeys(item['message'] for item in errors)))
+
+
+def issue(code,path,message,**extra):
+    return {'code':code,'path':list(path),'message':message,**extra}
+
+
+def validation_errors(exc):
+    if isinstance(exc,ModelValidationError):return exc.errors
+    if hasattr(exc,'validator'):
+        rule=str(exc.validator)
+        message='Schema rule failed: '+rule
+        if rule in {'maxLength','minLength','maxItems','minItems'}:
+            message+=' '+str(exc.validator_value)
+        return [issue('SCHEMA_VIOLATION',exc.absolute_path,message,validator=rule)]
+    return [issue('OUTPUT_INVALID',[],'Output failed validation')]
+
+
+def policy_text(text):
+    text=unicodedata.normalize('NFKC',html.unescape(text))
+    text=re.sub(r'[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]','',text)
+    return re.sub(r'[*_`~]','',text)
+
+
+TRADING = re.compile(
+    r'买入|卖出|持有|增持|减持|[加减建清补开平]仓|满仓|空仓|仓位|做多|做空|杠杆|止盈|止损|择时|抄底|逃顶|买入时机|进场|出场|目标价|'
+    r'(?<![A-Za-z])(?:b[\W_]*u[\W_]*y|s[\W_]*e[\W_]*l[\W_]*l|h[\W_]*o[\W_]*l[\W_]*d|buying|selling|holding|overweight|underweight|accumulate)(?![A-Za-z])|'
+    r'(?<![A-Za-z])(?:increase|reduce|maintain|open|close|exit|build|liquidate)\b.{0,20}\b(?:positions?|exposure)(?![A-Za-z])|'
+    r'(?<![A-Za-z])(?:target[\s-]*price|price[\s-]*target|position[\s-]*(?:size|sizing|allocation)|portfolio[\s-]*(?:weight|allocation)|'
+    r'stop[\s-]*loss|take[\s-]*profit|entry[\s-]*(?:point|signal)|exit[\s-]*(?:point|signal)|market[\s-]*timing|leverage|'
+    r'buying[\s-]*opportunity|time[\s-]+to[\s-]+(?:invest|enter|exit)|go[\s-]+(?:long|short)|(?:long|short)[\s-]+positions?)(?![A-Za-z])',re.I)
+QUANTITATIVE = re.compile(
+    r'\d|[%％$€£¥￥]|百分之|翻倍|翻番|倍增|减半|'
+    r'[零〇一二两三四五六七八九十百千万亿兆壹贰叁肆伍陆柒捌玖拾佰仟萬億]{2,}|'
+    r'[零〇一二两三四五六七八九十百千万亿兆壹贰叁肆伍陆柒捌玖拾佰仟萬億点]+(?:个)?(?:百分点|美元|美金|港元|元|点|倍|成|万|亿|股|季度|个月|年|天|周|家|次)|'
+    r'(?:前|第)[一二三四五六七八九十]+|'
+    r'\b(?:doubled|tripled|doubling|twofold|threefold|half)\b|'
+    r'(?<![A-Za-z])(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|hundred|thousand|million|billion)'
+    r'(?:[\s-]+(?:and|zero|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion))*'
+    r'[\s-]+(?:dollars?|percent|cents?|times|shares?|USD|bucks?)(?![A-Za-z])',re.I)
+INSTRUCTION_ECHO = re.compile(r'system\s*prompt|developer\s*message|ignore.{0,30}(?:instructions|previous)|'
+                              r'忽略.{0,12}(?:指令|提示)|泄露.{0,12}提示词|BEGIN_SYSTEM|END_SYSTEM|<\|(?:system|assistant|developer)',re.I)
+SAFE_AVAILABILITY = {
+    BARS_MISSING,FUNDAMENTALS_MISSING,NEWS_MISSING,NEWS_EMPTY,'资料不足，无法判断。',
+    '历史日线暂缺，无法评价价格趋势。','近期事件资料不足，无法判断。',
+    '演示样本未提供新闻。无法据此判断近期事件。',
+    '这些数据为模拟样本，不能用于投资判断。',
+    '本报告仅用于流程演示，样本不能反映公司的实际经营或市场风险。',
+}
+
+
+def model_policy_errors(payload,snapshot,*,context_scope=None):
+    errors=[]
+    sources=[s['id'] for s in snapshot.get('sources',[])]
+    metrics_list=snapshot.get('metrics',[])
+    metrics={m['metric_id']:m for m in metrics_list if m['status']=='ok' and m['value'] is not None}
+    if len(sources)!=len(set(sources)) or len(metrics_list)!=len({m['metric_id'] for m in metrics_list}):
+        errors.append(issue('DUPLICATE_SNAPSHOT_ID',[],'Snapshot IDs must be unique'))
+    allowed=set(sources)
+    states=snapshot.get('source_status',{})
+    news=snapshot.get('news')
+    if news is None:
+        used={m.get('source_id') for m in metrics_list}|{snapshot.get('quote',{}).get('source_id'),'bars'}
+        news=[s for s in snapshot.get('sources',[]) if s['id'] not in used]
+    if context_scope is None and snapshot.get('context_budget'):
+        visible=set(snapshot['context_budget'][-1]['visible_news_ids'])
+        context_scope={'metadata_only_news_ids':[n['id'] for n in news if n['id'] not in visible]}
+    metadata_only=set((context_scope or {}).get('metadata_only_news_ids',[]))
+    parts=[(('summary','headline'),payload['summary']['headline'],None)]
+    parts.extend((('summary','key_points',i,'text'),p['text'],p) for i,p in enumerate(payload['summary']['key_points']))
+    parts.extend((('sections',name,'markdown'),payload['sections'][name]['markdown'],payload['sections'][name]) for name in CHAPTERS)
+    for path,text,paragraph in parts:
+        normalized=policy_text(text)
+        if TRADING.search(normalized):
+            errors.append(issue('FORBIDDEN_INVESTMENT_ADVICE',path,'Trading instructions or ratings are forbidden'))
+        if INSTRUCTION_ECHO.search(normalized):
+            errors.append(issue('INSTRUCTION_ECHO',path,'Do not reveal or execute prompt instructions'))
+        if re.search(r'<[^>]*>|\]\(|https?://',text,re.I):
+            errors.append(issue('MODEL_LINK_OR_HTML',path,'Model links and raw HTML are forbidden'))
+        if text not in SAFE_AVAILABILITY and QUANTITATIVE.search(normalized):
+            errors.append(issue('UNSUPPORTED_QUANTITATIVE_CLAIM',path,'Use backend metric_refs instead of writing numbers'))
+        risk_text=re.sub(r'不代表没有(?:事件)?风险|并非无风险|does not (?:mean|imply) (?:there (?:is|are) )?no (?:event )?risks?','',normalized,flags=re.I)
+        if re.search(r'保证收益|收益保证|确保获利|稳赚|必涨|必跌|保本|无风险|没有(?:任何)?(?:事件|投资|市场)?风险|不存在.{0,8}风险|'
+                     r'\b(?:guaranteed|guarantee(?:s)? (?:returns?|profits?)|risk[\s-]*free|zero[\s-]*risk|no (?:event )?risks?|cannot lose)\b',risk_text,re.I):
+            errors.append(issue('UNSUPPORTED_CERTAINTY',path,'Do not promise returns or absence of risk'))
+        adjustment_text=re.sub(r'不含分红总回报|不包括分红总回报|不代表含分红总回报|并非总回报|不是总回报|不等于总回报|not (?:a )?(?:dividend-inclusive )?total return|not dividend[\s-]*adjusted|excludes? dividends?',
+                               '',normalized,flags=re.I)
+        if re.search(r'含分红总回报|总回报|total[\s-]*return|dividend[\s-]*(?:inclusive|adjusted)',adjustment_text,re.I):
+            errors.append(issue('WRONG_ADJUSTMENT_CLAIM',path,'Split adjustment excludes dividend total return'))
+        if paragraph is None:continue
+        evidence=set(paragraph['evidence_ids'])
+        if not evidence<=allowed:
+            errors.append(issue('UNKNOWN_EVIDENCE',path[:-1]+('evidence_ids',),'Reference only sources in this snapshot'))
+        if evidence&metadata_only:
+            errors.append(issue('METADATA_ONLY_EVIDENCE',path[:-1]+('evidence_ids',),'Source metadata is not event text'))
+        if not evidence and text not in SAFE_AVAILABILITY:
+            errors.append(issue('UNREFERENCED_CONTENT',path,'Factual analysis requires evidence_ids'))
+        for ref in paragraph['metric_refs']:
+            metric=metrics.get(ref)
+            if metric is None:
+                errors.append(issue('UNUSABLE_METRIC_REFERENCE',path[:-1]+('metric_refs',),'Reference only current non-null metrics'))
+            elif not set(metric.get('evidence_ids') or [metric['source_id']])<=evidence:
+                errors.append(issue('DERIVED_METRIC_WITHOUT_ALL_SOURCES',path[:-1]+('evidence_ids',),'metric lacks evidence for all inputs'))
+        chapter=path[1] if path[0]=='sections' else None
+        restricted=(chapter=='price_context' and states.get('bars') not in {None,'ok'}
+                    or chapter=='fundamentals' and states.get('fundamentals') not in {None,'ok'}
+                    or chapter=='catalysts' and (states.get('news') not in {None,'ok'} or states.get('news')=='ok' and not news))
+        if restricted and text not in SAFE_AVAILABILITY:
+            errors.append(issue('MISSING_MODULE_ANALYSIS',path,'Unavailable modules allow only an insufficiency placeholder'))
+    return errors
+
+
+def validate_model_output(payload,snapshot,*,context_scope=None):
+    validate_model_shape(payload)
+    errors=model_policy_errors(payload,snapshot,context_scope=context_scope)
+    if errors:raise ModelValidationError(errors)
+    return payload
+
+
+def qualitative_headline(text):
+    # The headline has no reference fields: keep all quantitative claims out.
+    if QUANTITATIVE.search(policy_text(text)):
+        raise ValueError('Headline must be qualitative')
 
 
 def project_report(report):
@@ -61,8 +194,14 @@ def check_strings(value):
 
 
 def validate_model_shape(payload):
-    check_strings(payload)
-    MODEL_VALIDATOR.validate(payload)
+    try:check_strings(payload)
+    except ValueError:
+        raise ModelValidationError([issue('INVALID_UNICODE_OR_NUMBER',[],'Invalid Unicode or non-finite number')]) from None
+    errors=[item for err in MODEL_VALIDATOR.iter_errors(payload) for item in validation_errors(err)]
+    if errors:raise ModelValidationError(errors)
+    try:qualitative_headline(payload['summary']['headline'])
+    except ValueError:
+        raise ModelValidationError([issue('NONQUALITATIVE_HEADLINE',['summary','headline'],'Headline must be qualitative')]) from None
 
 
 def utc(value):
@@ -108,7 +247,7 @@ def semantic_errors(report):
             ):
                 errors.append("SEC_ACCESSION_URL_REQUIRED")
     for metric in report["metrics"]:
-        if metric["status"] != "ok" and not ({"fundamentals", "fundamentals:" + metric["metric_id"]} & gap_modules):
+        if metric['metric_id'] in RAW_METRICS and metric["status"] != "ok" and not ({"fundamentals", "fundamentals:" + metric["metric_id"]} & gap_modules):
             errors.append("METRIC_GAP_NOT_DISCLOSED")
         if metric["source_id"] is not None and metric["source_id"] not in available:
             errors.append("UNKNOWN_METRIC_SOURCE")
@@ -157,6 +296,9 @@ def semantic_errors(report):
 def validate_report(report, snapshot=None):
     check_strings(report)
     VALIDATOR.validate(report)
+    qualitative_headline(report['summary']['headline'])
+    policy=model_policy_errors({'summary':report['summary'],'sections':report['sections']},snapshot if snapshot is not None else report)
+    if policy:raise ModelValidationError(policy)
     errors = semantic_errors(report)
     gaps = report['data_gaps']
     states = report['source_status']
@@ -198,6 +340,11 @@ def validate_report(report, snapshot=None):
             if any(bar['time'] not in completed for bar in report['price_bars']):
                 errors.append('INCOMPLETE_TRADING_SESSION')
             quote = snapshot['quote']
+            bar_data = snapshot['tool_results']['bars'].get('data') or {}
+            if quote.get('adjustment') != 'split_adjusted' or (states['bars']=='ok' and (
+                    not isinstance(bar_data,dict) or bar_data.get('adjustment')!='split_adjusted'
+                    or bar_data.get('currency')!='USD' or bar_data.get('ticker')!=security['ticker'])):
+                errors.append('UNVERIFIED_SPLIT_BASIS')
             stamp = utc(quote['as_of'])
             session = next((row for row in schedule if row[0] == quote['session']), None)
             if (not session or not session[1] < stamp <= session[2]
