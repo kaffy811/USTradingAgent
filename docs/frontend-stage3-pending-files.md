@@ -65,3 +65,27 @@
 - Schema：54 项通过，指纹不变。
 - P0 先通过，之后才加入 P1；最终含减少动态效果检查。
 - CI 工作流已更新，但本轮未提交/推送、未运行远端 CI、未部署。
+
+## Stage 3.5 续接范围（2026-12-01）
+
+上面的 34 项浏览器、311 项核心测试和 54 项 Schema 结果属于 Stage 3 基线。当前工作目录已包含 Stage 3.5 改动，不能把这些历史结果当作新界面验收。
+
+提交时在上方 Stage 3 清单基础上，继续核对以下文件：
+
+- `frontend/index.html`
+- `frontend/src/components/PriceChart.vue`
+- `frontend/src/pages/Analysis.vue`
+- `frontend/src/style.css`
+- `frontend/src/styles/tokens.css`
+- `frontend/src/styles/motion.css`
+- `frontend/tests/browser-regression.cjs`
+- `frontend/tests/run-browser.cjs`
+- `STATUS.md`
+- `docs/frontend-stage35.md`
+- `docs/frontend-stage35-acceptance.json`
+- `docs/frontend-stage35-baseline.json`
+- `docs/frontend-stage35-review-20261201.json`
+
+本轮构建、脚本语法、服务端展示核对和八组主题文字配色检查通过；124 个后端及契约文件、认证、三个路由、SSE 恢复和 Markdown 安全文件指纹保持一致。Docker 与浏览器启动受限，完整 38 项浏览器/服务检查仍待执行，远端 CI 与部署也尚未验证。独立复核证据见 `docs/frontend-stage35-review-20261201.json`。
+
+`checkpoints/` 归档仅作本地恢复；`artifacts/frontend-stage35/render-check.json` 和 `build-review.log` 为可选附件。不要暂存 node_modules、dist、临时打包文件或测试私有数据。仍须在真正 Git checkout 与远端分支比较后提交，不以本清单代替 git diff。

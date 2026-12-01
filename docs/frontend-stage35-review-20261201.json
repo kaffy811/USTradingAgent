@@ -1,0 +1,126 @@
+{
+  "verified_at": "2026-12-01T15:59:11.093727+00:00",
+  "overall": "browser_and_service_acceptance_pending",
+  "build": {
+    "command": "npm run build --prefix frontend",
+    "passed": true,
+    "log": "artifacts/frontend-stage35/build-review.log"
+  },
+  "syntax": {
+    "frontend/tests/browser-regression.cjs": "passed",
+    "frontend/tests/run-browser.cjs": "passed"
+  },
+  "protected": {
+    "checked": 124,
+    "changed": []
+  },
+  "stage3_lifecycle_preserved": {
+    "frontend/src/api.js": true,
+    "frontend/src/stores/auth.js": true,
+    "frontend/src/composables/useAnalysisRun.js": true,
+    "frontend/src/lib/content.js": true,
+    "frontend/src/lib/markdown.js": true,
+    "frontend/src/lib/research.js": true,
+    "frontend/src/main.js": true
+  },
+  "theme_contrast": [
+    {
+      "foreground": "--text",
+      "background": "--surface",
+      "ratio": 14.4345,
+      "passed": true
+    },
+    {
+      "foreground": "--secondary",
+      "background": "--surface",
+      "ratio": 9.0367,
+      "passed": true
+    },
+    {
+      "foreground": "--muted",
+      "background": "--surface-raised",
+      "ratio": 4.7472,
+      "passed": true
+    },
+    {
+      "foreground": "--link",
+      "background": "--surface",
+      "ratio": 7.8351,
+      "passed": true
+    },
+    {
+      "foreground": "--accent-ink",
+      "background": "--accent",
+      "ratio": 4.9004,
+      "passed": true
+    },
+    {
+      "foreground": "--positive",
+      "background": "--surface",
+      "ratio": 8.0361,
+      "passed": true
+    },
+    {
+      "foreground": "--negative",
+      "background": "--surface",
+      "ratio": 4.8427,
+      "passed": true
+    },
+    {
+      "foreground": "--warning",
+      "background": "--surface",
+      "ratio": 9.4772,
+      "passed": true
+    }
+  ],
+  "stage3_checkpoint_sha256_verified": true,
+  "source_stable_during_build": true,
+  "source_sha256": {
+    "frontend/src/App.vue": "59c22bc890813e95c6581e8dc204e6931463a352c0992ac8695f8398ce3462d9",
+    "frontend/src/main.js": "1e613a1ead0d93f76aa3061e9f6a723b86bc7a4909e065f51df6aa6d67a521a0",
+    "frontend/src/style.css": "e9a1299776d1972105582859319ba67f3845ddc8ad1ef9d7828fa12466b22631",
+    "frontend/src/api.js": "d07f1c5f54a975d109ca47b56ee7eb40126fa32de157d4e6b562e112ee9ce0d9",
+    "frontend/src/composables/useAnalysisRun.js": "27da89d1bba3feaac28f8b4289b1b8ae2e5ecfccd2cb1fc52858c1488c01020d",
+    "frontend/src/stores/auth.js": "bb8c21afb214bec2c4f9c825ccaeb4dfe01fd0f8798fa5fa8f869e642a390578",
+    "frontend/src/styles/tokens.css": "28504288844d9f9f1a63f9487980bc303ea3369a3cad6d164ff2272117e30ae4",
+    "frontend/src/styles/motion.css": "a46b2e41b5cab54d822aafa91ebb75fa370ed45495227c29a7f3d8e5bb14081e",
+    "frontend/src/components/PriceChart.vue": "5a7e1699e683994847ab5451b3112cf3b496ffd485aa8fcd16e64f5269140884",
+    "frontend/src/components/DisclaimerDialog.vue": "562788f16f1a8eb06aba6ecdfd86ae776c55498f2caaf245aea28ccc940ec76d",
+    "frontend/src/components/BaseDialog.vue": "918b550857d9d606e32a36b816886df2082aed2c17cf51ca481c0806a8017ab0",
+    "frontend/src/components/FinancialMetrics.vue": "62885f34d7b16d953d62b48a8326390761208d71c5913b801148388eb768637f",
+    "frontend/src/components/PageSkeleton.vue": "f4bb37c95b3c93903d6447473bd78e1c0adcd1a4f73cc4fbad76855e1ada1640",
+    "frontend/src/components/StatusBadge.vue": "64cacd605161b5c4321132eeb4e60d0bbba780758c0017a71b4ec8d6e8880694",
+    "frontend/src/components/StateNotice.vue": "012cf9d18806fec0649d3517660e07734b8da4b1cbb9bc2e25234dfa72df0ad2",
+    "frontend/src/components/EvidenceLinks.vue": "fb54f01c88049f237cdc62d325bbd0e5027d16c00b59e90e3e31456862e6d775",
+    "frontend/src/components/EmailLoginDialog.vue": "3b01e2725de0ec1e743bd3ccfb84d0b5d13a73fadaf062f9609c90d8b835f236",
+    "frontend/src/components/DataGapNotice.vue": "a918a4a248a9a5c91a8d9f4dcd0f7b407a16f4bd492f2d95fc9e842036a4958f",
+    "frontend/src/components/ResearchSummary.vue": "036b1d18ca5abfabdec28439d99faf78b331998ccb8e92e7386801aabe20455c",
+    "frontend/src/lib/research.js": "cfb6ebc75a3f52e910eefd54809095d5ef601e6b954048b222b5411dd61d1e17",
+    "frontend/src/lib/content.js": "8a455d0ffd85feecd524af1ff641c0f617d3b67e260a73558c0bdddfb1ecc285",
+    "frontend/src/lib/markdown.js": "b49138c67bdf6eed2d25fe519d7e556941e4100685b2d65a3b9cb88ce13405ee",
+    "frontend/src/pages/Home.vue": "ab593499eedce598d9cfda732c749435d83988820c8688af15017512ff709aca",
+    "frontend/src/pages/History.vue": "103a2fb546190873157ec84015db53f84673b6cef5619706f5ea70b7cacc7459",
+    "frontend/src/pages/Analysis.vue": "68ab6bcb67c8e7e4e3afca4fe0dc8cb3a34304609f6c40ab0d6d361dba46a64c",
+    "frontend/index.html": "3c84c7c7042cf592f21e5434b8d1d8a7da20a6c59d97b05eb66112e563054434",
+    "frontend/tests/browser-regression.cjs": "7667d743b4947ecd591a8315ca01d36418ae500a3cdde36a641dbc941ad876ca",
+    "frontend/tests/run-browser.cjs": "cb8e894fcbf2ec03293d1811c014ae85cbaf759a3a8b5db74ea3fa40b20654d5"
+  },
+  "render_markup_evidence": "artifacts/frontend-stage35/render-check.json",
+  "browser": {
+    "status": "blocked",
+    "reason": "Chrome launch failed with SIGABRT; browser connection tool reported unusable CODEX_CLI_PATH",
+    "passed": null,
+    "planned_full_checks": 38
+  },
+  "service_integration": {
+    "status": "blocked",
+    "reason": "Docker API socket permission denied"
+  },
+  "git": {
+    "local_metadata": false,
+    "committed_by_this_review": false,
+    "remote_ci_verified": false
+  },
+  "production_deployed": false,
+  "financial_or_llm_calls": 0
+}

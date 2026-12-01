@@ -1,0 +1,126 @@
+{
+  "verified_at": "2026-12-01T15:59:16.347254+00:00",
+  "scope": "Stage 3.5 local source continuation; incomplete runtime acceptance",
+  "status": "blocked_runtime_acceptance",
+  "baseline": "docs/frontend-stage35-baseline.json",
+  "build": {
+    "status": "passed",
+    "modules": 55,
+    "evidence": "artifacts/frontend-stage35/build.log"
+  },
+  "script_syntax": {
+    "status": "passed",
+    "files": [
+      "frontend/tests/run-browser.cjs",
+      "frontend/tests/browser-regression.cjs"
+    ]
+  },
+  "theme_contrast": {
+    "status": "passed",
+    "minimum_required": 4.5,
+    "pairs": [
+      {
+        "foreground": "--text",
+        "background": "--surface",
+        "ratio": 14.435
+      },
+      {
+        "foreground": "--secondary",
+        "background": "--surface",
+        "ratio": 9.037
+      },
+      {
+        "foreground": "--muted",
+        "background": "--surface-raised",
+        "ratio": 4.747
+      },
+      {
+        "foreground": "--link",
+        "background": "--surface",
+        "ratio": 7.835
+      },
+      {
+        "foreground": "--accent-ink",
+        "background": "--accent",
+        "ratio": 4.9
+      },
+      {
+        "foreground": "--positive",
+        "background": "--surface",
+        "ratio": 8.036
+      },
+      {
+        "foreground": "--negative",
+        "background": "--surface",
+        "ratio": 4.843
+      },
+      {
+        "foreground": "--warning",
+        "background": "--surface",
+        "ratio": 9.477
+      }
+    ],
+    "limitation": "Declared tokens only; no browser visual verification"
+  },
+  "ohlcv_ssr": {
+    "status": "passed",
+    "scope": "PriceChart server rendering only; no canvas, hover, layout or service integration",
+    "checks": [
+      "Five original OHLCV fields",
+      "Fractional prices preserved",
+      "Zero volume preserved",
+      "Missing bars notice and reason",
+      "No readout for missing bars"
+    ],
+    "completed_at": "2026-12-01T15:58:44.050Z"
+  },
+  "browser": {
+    "status": "blocked",
+    "executed_checks": 0,
+    "reason": "Chrome launch aborted and local preview listener denied",
+    "evidence": "artifacts/frontend-stage35/blocked-browser.json",
+    "expected_full_checks": 38
+  },
+  "service_integration": {
+    "status": "not_run",
+    "reason": "Docker socket access denied"
+  },
+  "schema_tests": {
+    "status": "not_run",
+    "reason": "jsonschema not installed in current Python"
+  },
+  "unchanged_fingerprints": [
+    "API_CONTRACT.md",
+    "report.schema.json",
+    "frontend/src/stores/auth.js",
+    "frontend/src/api.js",
+    "frontend/src/composables/useAnalysisRun.js",
+    "backend/app/us_research/report.schema.json"
+  ],
+  "source_sha256": {
+    "frontend/index.html": "3c84c7c7042cf592f21e5434b8d1d8a7da20a6c59d97b05eb66112e563054434",
+    "frontend/src/components/PriceChart.vue": "5a7e1699e683994847ab5451b3112cf3b496ffd485aa8fcd16e64f5269140884",
+    "frontend/src/pages/Analysis.vue": "68ab6bcb67c8e7e4e3afca4fe0dc8cb3a34304609f6c40ab0d6d361dba46a64c",
+    "frontend/src/style.css": "e9a1299776d1972105582859319ba67f3845ddc8ad1ef9d7828fa12466b22631",
+    "frontend/src/styles/motion.css": "a46b2e41b5cab54d822aafa91ebb75fa370ed45495227c29a7f3d8e5bb14081e",
+    "frontend/src/styles/tokens.css": "28504288844d9f9f1a63f9487980bc303ea3369a3cad6d164ff2272117e30ae4",
+    "frontend/tests/browser-regression.cjs": "7667d743b4947ecd591a8315ca01d36418ae500a3cdde36a641dbc941ad876ca",
+    "frontend/tests/run-browser.cjs": "cb8e894fcbf2ec03293d1811c014ae85cbaf759a3a8b5db74ea3fa40b20654d5"
+  },
+  "changed_source_files": [
+    "frontend/index.html",
+    "frontend/src/components/PriceChart.vue",
+    "frontend/src/pages/Analysis.vue",
+    "frontend/src/style.css",
+    "frontend/src/styles/motion.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/tests/browser-regression.cjs",
+    "frontend/tests/run-browser.cjs"
+  ],
+  "local_commit": null,
+  "remote_ci_run": false,
+  "production_deployed": false,
+  "remote_access": "GitHub DNS unavailable; browser runtime unavailable",
+  "real_financial_or_llm_calls": 0,
+  "previous_acceptance": "Stage 3 records retained; no reuse as Stage 3.5 pass"
+}
