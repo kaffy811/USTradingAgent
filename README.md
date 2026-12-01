@@ -1,10 +1,10 @@
 # USTradingAgent
 
-美股证券研究 MVP。Step 3 的临时 PostgreSQL、Redis、浏览器和容器验收已通过，源码已展开为可直接克隆和构建的正常目录。根目录 ZIP 是保留的 Step 2 原始交付附件，后续修复以源码目录和 Git 提交为准。
+美股证券研究 MVP。Stage 3.5 暗黑界面已部署到 [公网演示站](https://us.aastock.cloud)，main CI 已通过 311 项后端和 38 项浏览器回归，源码可直接克隆构建。根目录 ZIP 是保留的 Step 2 原始交付附件，后续修复以源码目录和 Git 提交为准。
 
 技术栈：Vue 3、Vite、FastAPI、SQLAlchemy AsyncSession、asyncpg、Alembic、PostgreSQL、Redis。认证沿用原工程的邮箱验证码与 Bearer access/refresh token，不新增 Cookie 认证，不使用 psycopg。
 
-默认 `RESEARCH_MODE=demo`：所有报价和财务数字均为固定模拟样本，分析截止时间固定为 2026-11-20；生成时间另行显示，不能把样本称为当前行情。演示不调用金融 API 或模型，不发送真实邮件。
+默认 `RESEARCH_MODE=demo`：所有报价和财务数字均为固定模拟样本，分析截止时间固定为 2026-11-20；生成时间另行显示，不能把样本称为当前行情。演示不调用金融 API 或模型。隔离测试使用假邮件，公网 Demo 使用 Brevo 发送登录验证码。
 
 ## 已实现
 
@@ -48,7 +48,7 @@ docker compose -f compose.test.yaml down
 
 ## 隔离浏览器与容器验收
 
-`.github/workflows/isolated-acceptance.yml` 仅手动触发，仓库 token 权限为只读，不注入生产凭据。工作流依次运行真实数据库测试、前端构建、Chromium 浏览器交互与服务故障恢复，以及 Compose 镜像构建和 Caddy 路由检查。
+`.github/workflows/isolated-acceptance.yml` 支持 main push、PR 和手动触发，仓库 token 权限为只读，不注入生产凭据。工作流依次运行真实数据库测试、前端构建、Chromium 浏览器交互与服务故障恢复，以及 Compose 镜像构建和 Caddy 路由检查。
 
 `backend/acceptance/` 只供 CI：邮箱仍走原验证码流程，邮件写入临时私有测试文件供浏览器输入；该文件不上传。Worker 的测试延迟用于在任务执行中制造中断，不进入生产应用。工作流附件包括测试 XML、三页截图和恢复结果 JSON，不包含登录 token、验证码或真实供应商响应。
 
@@ -68,7 +68,7 @@ docker compose -f compose.test.yaml down
 
 见 [部署与恢复操作说明](docs/demo-deployment.md)。`compose.demo.yaml` 提供 API、Worker、PostgreSQL、Redis 和 Caddy 前端，固定关闭真实行情和模型；公网启动前要求真实邮件服务。`deploy/` 包含 HTTPS、私有配置模板、加密异机备份和恢复工具。真实秘密不在仓库中。
 
-服务器、DNS 和发信服务尚未开通。代码和隔离测试准备完成不等于 `us.aastock.cloud` 已上线；外部 HTTPS、真实邮箱投递及异机恢复需要资源就绪后实际验收。Step 5 再处理真实数据许可、凭据和费率。
+公网 HTTPS、真实邮件与暗黑版本已部署；独立 S3 加密备份、第二台 Lightsail 空库恢复、每日备份和系统重启验收均通过。恢复密码独立保管、新版登录后报告/历史复验仍待人工收口。见 [恢复证据](docs/b4-offhost-restore-20261201.md) 和 [阶段 5 准备清单](docs/stage5-readiness-20261201.md)。
 
 ## 真实数据启用条件
 
