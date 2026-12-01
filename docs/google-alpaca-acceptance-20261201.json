@@ -1,7 +1,7 @@
 {
   "base_commit": "2485dff6b4357270f1761b3c9a0cbb89cdbb0290",
   "review_branch": "google-alpaca-private-beta-20261201",
-  "status": "local_passed_isolated_ci_pending",
+  "status": "isolated_ci_passed_review_branch_not_merged_or_deployed",
   "migration_files_changed": [],
   "new_database_columns": [],
   "reused_user_columns": [
@@ -34,10 +34,13 @@
   },
   "frozen_schema_sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
   "browser": {
-    "status": "isolated_ci_pending",
+    "status": "passed",
     "original_checks": 38,
     "new_google_checks": 4,
-    "expected_checks": 42
+    "expected_checks": 42,
+    "passed": 42,
+    "failed": 0,
+    "page_errors": 0
   },
   "candidate_file_count": 37,
   "candidate_files": [
@@ -51,7 +54,7 @@
     },
     {
       "path": "STATUS.md",
-      "sha256": "9c63379258406d45bc7472612ebdeba181c51f3b131384d7fcb6de4b6cc422f8"
+      "sha256": "8fc8b2fe69930491d9f632a4c252f4490c9be5741c3bd9eb220f312f14ed88c6"
     },
     {
       "path": "backend/app/core/config.py",
@@ -171,11 +174,11 @@
     },
     {
       "path": "docs/google-alpaca-private-beta.md",
-      "sha256": "e9f6e635e9b957ca57e77d647ad4713612b9e6293a80a504cda966718c8c8bf4"
+      "sha256": "9ffe25b3d3c0a0fc5249dd1c7cfad61804657265303bc094204e6c6142e13186"
     },
     {
       "path": "docs/google-alpaca-pending-files.md",
-      "sha256": "43234418552452394ca9d3950bd384e3115442c91dc8252b74376ea242759530"
+      "sha256": "e2cbb15ac334d11e2415c989c1c5b54d02d5b8b8fbb805505c37d232ee824e1b"
     },
     {
       "path": "docs/b4-offhost-restore-20261201.md",
@@ -187,5 +190,49 @@
     }
   ],
   "manifest_self_hash": "excluded to avoid recursive digest",
-  "ci": null
+  "ci": {
+    "run_number": 13,
+    "run_id": 46756331045,
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045",
+    "tested_commit": "0d015b0f20bbbf34396f575eaf63e91028737a6a",
+    "conclusion": "success",
+    "duration_seconds": 314,
+    "backend": {
+      "tests": 370,
+      "passed": 370,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "original_tests": 311,
+      "new_tests": 59
+    },
+    "browser": {
+      "passed": 42,
+      "failed": 0,
+      "page_errors": 0,
+      "original_checks": 38,
+      "new_checks": 4
+    },
+    "schema_checks": 54,
+    "frontend_build": "passed",
+    "container_deployment": "passed",
+    "encrypted_restore": "passed",
+    "artifact_url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045/artifacts/15544249460",
+    "artifact_sha256": "1b3c0ee91a8fa4b07ff4e936349b5b487e77e11e0321d63bcb931c6259624226",
+    "downloaded_artifact_digest_matches": true,
+    "local_evidence_directory": "artifacts/ci-google-alpaca13",
+    "real_financial_provider_calls": 0
+  },
+  "source_review": {
+    "github_comparison_file_count": 37,
+    "main_remains": "2485dff6b4357270f1761b3c9a0cbb89cdbb0290",
+    "production_changed": false,
+    "post_ci_documentation_only": [
+      "STATUS.md",
+      "docs/google-alpaca-private-beta.md",
+      "docs/google-alpaca-pending-files.md",
+      "docs/google-alpaca-acceptance-20261201.json"
+    ],
+    "candidate_digest_scope": "current files after documentation-only evidence update; executable source matches tested commit"
+  }
 }

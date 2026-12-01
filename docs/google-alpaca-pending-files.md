@@ -2,6 +2,8 @@
 
 基线为 main `2485dff6b4357270f1761b3c9a0cbb89cdbb0290`。工作目录仍没有 `.git` 元数据；本清单明确限定候选路径，不能使用 `git add .` 代替核对。审阅分支为 `google-alpaca-private-beta-20261201`，隔离测试通过不代表已合并或部署。
 
+37 个候选文件已上传到审阅分支；GitHub 与 main 的差异为 37 个文件。测试提交 `0d015b0f20bbbf34396f575eaf63e91028737a6a` 的 [CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045) 全绿：370 项后端、42 项浏览器、54 项 Schema，以及前端构建、容器部署和隔离加密恢复。CI 后仅补齐 `STATUS.md`、本清单、交接说明及验收 JSON 四份文档，未更改受测源码；候选摘要对应这些文档补齐后的当前文件。
+
 ## 功能、测试与说明
 
 ```text

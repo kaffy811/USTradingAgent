@@ -39,10 +39,13 @@
 
 ## 验证与发布边界
 
+- 审阅分支 `google-alpaca-private-beta-20261201` 的提交 `0d015b0f20bbbf34396f575eaf63e91028737a6a` 已通过 [CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045)：370 项后端（原 311 项及新增 59 项）0 失败/错误/跳过，42 项浏览器（原 38 项及新增 4 项）全绿，54 项 Schema、前端构建、容器部署与隔离加密恢复均通过。总时长 5 分 14 秒。
+- [证据包](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045/artifacts/15544249460) 已下载，其 SHA256 `1b3c0ee91a8fa4b07ff4e936349b5b487e77e11e0321d63bcb931c6259624226` 与 GitHub 发布摘要一致。本机后端为 362 passed / 8 skipped；这 8 项已在云端真实服务环境全部通过。
 - 新 Google 用例覆盖真实 RSA 签名的合成 token、错误签名/audience/issuer/过期/未验证邮箱、1 至 50 人、51 人、特批、跨渠道复用及冲突；Google HTTP 全部使用 MockTransport。
 - 新 Alpaca 用例使用供应商格式的合成数据与 MockTransport，包括完整 SEC/Alpaca 报告链路和换源保护。
 - 新 PostgreSQL 并发用例在专用测试数据库中的随机独立 schema 验证最后一个名额、同邮箱双渠道并发，不清空既有表。
 - 浏览器保留原 38 项并增加 4 项 Google 检查；Google SDK 与 credential 为隔离测试替身，不需要真实 Google 账号。
 - 当前本机 Docker socket 权限不足，真实 PostgreSQL/Redis 与浏览器服务重启回归交由原只读、无生产凭据的隔离 CI。实际结果及逐文件摘要见 [验收记录](google-alpaca-acceptance-20261201.json)，文件清单见 [待提交清单](google-alpaca-pending-files.md)。
+- CI 后仅补齐 STATUS、本文、文件清单和验收 JSON，应用、测试、迁移及部署源码保持受测版本。main 保持 `2485dff`，未合并、未部署，也未执行真实 Google、金融或模型联调。
 
 官方接口依据：[Google 服务端验签](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)、[GIS Web 设置](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)、[Alpaca Basic 与认证](https://docs.alpaca.markets/us/v1.1/docs/about-market-data-api)、[资产接口](https://docs.alpaca.markets/us/reference/get-v2-assets-symbol_or_asset_id)、[历史行情](https://docs.alpaca.markets/us/docs/historical-stock-data-1)、[新闻接口](https://docs.alpaca.markets/us/reference/news-3)。
