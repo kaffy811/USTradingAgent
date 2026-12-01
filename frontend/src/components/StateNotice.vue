@@ -1,0 +1,2 @@
+<script setup>defineProps({ title: String, tone: { type: String, default: 'neutral' }, urgent: Boolean })</script>
+<template><div class="state-notice" :class="tone" :role="urgent ? 'alert' : 'status'"><span class="notice-icon" aria-hidden="true">{{ tone === 'error' ? '!' : tone === 'success' ? '✓' : tone === 'warning' ? '△' : 'ⓘ' }}</span><div><strong v-if="title">{{ title }}</strong><slot /></div></div></template>

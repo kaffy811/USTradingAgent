@@ -1,0 +1,17 @@
+# Disposable only; extends the existing acceptance fixture with private test mail.
+services:
+  api:
+    environment:
+      CI: 'true'
+      EMAIL_LOGIN_ENABLED: 'true'
+      EMAIL_LOGIN_ADMISSION_MODE: self_service
+      US_ACCEPTANCE_OUTBOX: /tmp/frontend-private-outbox.json
+    volumes: ['./backend/acceptance:/app/acceptance:ro']
+    command: [python, -m, uvicorn, 'acceptance.web_app:app', --host, 0.0.0.0, --port, '8000', --no-access-log]
+  worker:
+    environment:
+      CI: 'true'
+    volumes: ['./backend/acceptance:/app/acceptance:ro']
+    command: [python, -m, acceptance.worker]
+  frontend:
+    ports: !override ['127.0.0.1:${FRONTEND_TEST_PORT:-4287}:80']

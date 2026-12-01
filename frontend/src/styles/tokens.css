@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+  --background: #0B0E11;
+  --surface: #14181F;
+  --surface-raised: #1B212B;
+  --text: #F1F4F8;
+  --muted: #A5B1C0;
+  --border: #2B3542;
+  --positive: #10B981;
+  --negative: #EF4444;
+  --warning: #F4BD61;
+  --missing: #A5B1C0;
+  --accent: #67E8A9;
+  --accent-ink: #082015;
+  --radius: 16px;
+  --content-width: 1200px;
+  --reading-width: 76ch;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  color: var(--text);
+  background: var(--background);
+}
