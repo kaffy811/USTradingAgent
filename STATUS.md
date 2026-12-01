@@ -27,7 +27,7 @@
 | AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
 | 前端 Stage 3.5 | PR #2 已合并；代码提交 `fa75a30`；PR CI #10：311 项后端、38 项浏览器、54 项 Schema、容器与隔离加密恢复通过；main CI #11 全绿；公网已部署，报告/历史待重新邮箱登录复验，见最新发布记录 |
-| Google / 50 人准入 / Alpaca | 本轮基于 main `2485dff` 开发；复用现有用户列及迁移，Google 默认空、真实行情/LLM 关闭；独立审阅分支隔离验收中，见 [交接说明](docs/google-alpaca-private-beta.md) |
+| Google / 50 人准入 / Alpaca | 审阅分支 `0d015b0` 的 [CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045) 全绿：370 项后端、42 项浏览器、54 项 Schema、容器与加密恢复通过；复用现有用户列及迁移，Google 默认空、真实行情/LLM 关闭，见 [交接说明](docs/google-alpaca-private-beta.md) |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -324,4 +324,6 @@ git rev-parse HEAD
 - 默认行情源配置改为 Alpaca，保留 Massive 显式选择。新增延迟分钟线、最多 120 根拆股调整日线、新闻、资产范围及 SEC CIK 核验；SEC 财报适配器实现未改。
 - 供应商认证 Header、缓存、报告复用与任务合并隔离，排队任务冻结数据源；新增 Alpaca 200 次/分钟滚动限流，模型 30 次/$2 每 UTC 日预算保持。
 - Google 和 Alpaca 测试全部使用合成凭据/数据及 MockTransport；原测试矩阵保留。精确结果及待提交文件见 [验收记录](docs/google-alpaca-acceptance-20261201.json)、[文件清单](docs/google-alpaca-pending-files.md)。
+- 审阅分支 `google-alpaca-private-beta-20261201` 的测试提交为 `0d015b0f20bbbf34396f575eaf63e91028737a6a`。[CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045) 用时 5 分 14 秒，370 项后端 0 失败/错误/跳过，42 项浏览器全部通过；54 项 Schema、前端构建、容器部署与隔离加密恢复均通过。证据包摘要 `1b3c0ee91a8fa4b07ff4e936349b5b487e77e11e0321d63bcb931c6259624226` 已与下载文件核对。
+- CI 之后仅补齐本节、交接说明、清单及验收 JSON 四份文档；没有继续修改已测试的应用、测试、迁移或部署源码。main 仍为 `2485dff`，本轮功能尚未合并或部署。
 - 当前阶段仅开发与隔离验收，未启用真实 Google 配置、真实数据或模型；后续仍需实际 Client ID/授权来源、供应商凭据、数据用途许可与受限联调。
