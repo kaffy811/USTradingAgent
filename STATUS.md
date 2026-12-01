@@ -23,7 +23,8 @@
 | Step 4 | 公网演示功能通过；异机备份及恢复待完成，阶段未完整收口 |
 | 后端适配提交 | `c9f18823b0c93034808617b74127091beb6e7996`；验收记录后续文档提交以真实历史为准，本地仍无 Git 元数据 |
 | 上轮后端隔离 CI | [#6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；70 项测试、0 失败/错误/跳过；不作为本轮 AI 改动验收 |
-| AI 本地收口 | Step 1/2/3 已完成：305 passed / 6 skipped；54 项契约检查通过；本轮隔离 CI 待执行 |
+| AI 收口验收 | Step 1/2/3 本地 305 passed / 6 skipped；主分支隔离 [CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354)：311 passed，0 失败/错误/跳过；54 项契约检查通过 |
+| AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
@@ -243,3 +244,15 @@ git rev-parse HEAD
 - 版本/数据库：公开 Schema 指纹仍为 b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6；无 DDL、ORM、迁移、REST/SSE 协议或免责声明变更；历史持久报告不重写。真实行情/LLM 默认关闭。
 - 阶段 2：AI 实现及离线验证已收口；声明再次确认流程与其他未勾选事项仍保留。阶段 5：仅完成真实路径的离线覆盖，许可、私密凭据、费率、受限真实调用与上线审批仍待完成。
 - 下一步：在真正 Git checkout 审阅候选清单与 diff，运行现有 isolated-acceptance 工作流，验证六项真实服务测试和部署兼容；完成后再单独处理提交/发布。当前阻塞仍为 B1/B3/B4/B5，不以本地通过替代生产验收。
+
+
+## AI 核心远程基线与隔离 CI（2026-11-30）
+
+- 已按用户授权将清单中的 44 个文件通过 [PR #1](https://github.com/kaffy811/USTradingAgent/pull/1) 合入 `main`。代码基线为 [`69bc5c996a34a7577800706cc714ea099ed2d9ad`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)。下载源码验证：44 个候选文件与本地已测源码逐字节一致，无清单外变更；合并后的文件树与已验证分支一致。
+- [PR 隔离 CI #7](https://github.com/kaffy811/USTradingAgent/actions/runs/46572727276) 与 [main 隔离 CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354) 均成功。main JUnit：**311 passed，0 failures / errors / skipped**；6 项真实 PostgreSQL/Redis 用例均已执行通过，54 项 Schema 检查通过。
+- 浏览器恢复、Compose 构建与迁移、Demo 部署及真实加密备份恢复验收均通过。恢复目标为 CI 隔离第二数据库，不替代阶段 4 的生产异机恢复验收。
+- [main 验收附件](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354/artifacts/15450834106) 已下载核验；SHA-256：`719d778656e9ef1eda9fd0e6248380d2882f2661fb06cb1c3b92c5b6de788168`，与 GitHub digest 一致。机器可读汇总见 [data-step3-acceptance.json](docs/data-step3-acceptance.json)。
+- 未上传 `.env` 或密钥文件；真实行情、真实 LLM 仍默认关闭，外部金融/模型调用为 0。本轮未修改数据库 DDL、前端或生产部署。
+- 本节与验收 JSON 为 CI 成功后的纯证据文档更新，使用 `[skip ci]` 提交；上述 CI 验证对象是代码基线 `69bc5c9`，不把后续文档提交描述为另一次运行验收。
+- 阶段 2 的 AI 与数据模块已完成离线及隔离服务验收；阶段 5 的真实供应商许可、费率、受限调用及对账仍待完成。前端可从上述代码基线开始改造，须继续保持接口及核心回归通过。
+- 前述 Step 1/2/3 的本地测试、跳过与“CI 待执行”描述保留为历史记录，以本节和验收 JSON 的最新远程证据为准。GitHub 网页交付已完成，本地缺少 Git 元数据和 CLI DNS 的开发环境问题仍需后续修复。
