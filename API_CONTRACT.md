@@ -499,7 +499,7 @@ data_gaps 每项为固定 2 字段 Required object：
 | module | string | enum bars, fundamentals, news, fundamentals:revenue, fundamentals:net_income, fundamentals:cash, fundamentals:liabilities, fundamentals:operating_cash_flow |
 | reason_code | string | 大写字母开头，只含 A–Z、数字、下划线；开放原因码，不是未补齐的封闭枚举；如 NO_BARS、PROVIDER_TIMEOUT |
 
-completed 必须没有 data_gaps、五个模块全部 ok，且所有已输出 metric.status=ok。partial 必须有至少一个实际缺口。新闻成功但没有文章不构成源故障，不得仅因无新闻就伪造 data_gaps 或宣称没有事件风险。
+completed 必须没有 data_gaps、五个模块全部 ok；原始财报指标必须 ok。经用户批准，派生指标 profit_margin、price_change 可因零分母或缺少上一交易日而为 missing/null，不要求伪造 fundamentals 缺口。partial 必须有至少一个实际缺口。新闻成功但没有文章不构成源故障，不得仅因无新闻就伪造 data_gaps 或宣称没有事件风险。
 
 #### summary、sections 与 LLM 边界
 
@@ -663,9 +663,34 @@ JSON Schema 使用 Draft 2020-12；必须显式启用 date、date-time、uri 的
           },
           "metrics": {
             "items": {
-              "properties": {
-                "status": {
-                  "const": "ok"
+              "if": {
+                "properties": {
+                  "metric_id": {
+                    "enum": [
+                      "revenue",
+                      "net_income",
+                      "cash",
+                      "liabilities",
+                      "operating_cash_flow"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "status": {
+                    "const": "ok"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "missing"
+                    ]
+                  }
                 }
               }
             }
@@ -1515,3 +1540,7 @@ python3 verify_report_schema.py
 - [ ] 明确是否保持 v1.0 基线，或另行批准切换为已审阅的 v1.0.1；不混合两个版本。
 
 这些缺口解决前，可以提交本文件锁定抽取结果，但不能把“文档已提交”表述为“完整线上协议已冻结”。
+
+## 数据层 Step 1 补充决定
+
+经用户确认：七种公开 metric_id 保持不变；确定性趋势仅保存在内部上下文。仅原始财报指标非 ok 时要求 fundamentals 或字段级 data_gaps；派生指标不可计算时允许 missing/null，不伪造故障。summary.headline 只允许定性概括，不含具体价格、涨跌幅或金额。此决定对 completed 指标状态约束作最小补充，schema_version 仍为 1.0，其他字段与声明保持不变。

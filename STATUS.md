@@ -15,14 +15,16 @@
 | 契约来源 | 原版 PRD v1.0，见 [API_CONTRACT.md](API_CONTRACT.md) |
 | 契约状态 | 报告 Schema 已补齐（report-20261130-01）；REST/SSE 等其余缺口仍待冻结 |
 | 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；运行时已接入完整校验，见 [后端核对记录](docs/backend-contract-audit-20261130.md) |
-| Schema 指纹 | b2bc0993bab795f2b97aefa6c05cfc961e2a8a3c9d7b8d9954b7a1438a9dd26d |
+| Schema 指纹 | b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6；用户批准的派生 null 规则补充，见文末 Step 1 |
 | 版本基线 | 本轮沿用 PRD v1.0 / 声明 2026_11_v1；v1.0.1 审阅文案不混入本轮报告契约 |
 | 演示发布提交 | `54ff2a36b1e4c500f78666b6995b87592b4afb4f` |
 | 公网演示 | 据本地验收记录，HTTPS、真实邮箱登录、三页、缓存和容器重启恢复通过；本次文档整理未重跑 |
 | 真实行情 / LLM | 均关闭 |
 | Step 4 | 公网演示功能通过；异机备份及恢复待完成，阶段未完整收口 |
 | 后端适配提交 | `c9f18823b0c93034808617b74127091beb6e7996`；验收记录后续文档提交以真实历史为准，本地仍无 Git 元数据 |
-| 本轮隔离 CI | [#6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；70 项测试、0 失败/错误/跳过；浏览器/容器/加密恢复均 passed |
+| 上轮后端隔离 CI | [#6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；70 项测试、0 失败/错误/跳过；不作为本轮 AI 改动验收 |
+| AI 本地收口 | Step 1/2/3 已完成：305 passed / 6 skipped；54 项契约检查通过；本轮隔离 CI 待执行 |
+| Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -48,9 +50,9 @@
 - [x] SSE、断线恢复及持久任务恢复已有隔离验收记录。
 - [x] Step 4 准备 CI 为 35 passed、0 skipped。
 - [x] 已复验冻结报告字段、Ticker 错误提示及现有 SSE 帧；未冻结的 REST/SSE 规则仍保留 B1。
-- [ ] 根据最终采用 PRD 版本复验标题、摘要及全部章节的内容边界。
+- [x] 按 PRD v1.0 离线复验标题、摘要与四章内容边界；见本轮 Step 3 记录。
 - [ ] 核对声明版本变更与再次确认流程。
-- [ ] 明确真实模型 Validator、提示词及结构修复验收证据。
+- [x] 真实模型客户端、Validator、提示词和定向单次修复通过 MockTransport 验证；实际供应商调用未执行。
 
 ### 阶段 3：前端体验优化
 
@@ -82,6 +84,7 @@
 
 ### 阶段 5：真实数据与模型验证
 
+- [x] 真实适配器、日历、降级、预算、模型客户端与内容门禁已完成离线验证；不替代以下真实环境验收。
 - [ ] 取得符合多用户展示、模型处理、缓存及留存用途的数据许可。
 - [ ] 按采用 PRD 确认第三方 LLM 数据提交与备份留存要求。
 - [ ] 配置实际模型费率、日预算、预留及结算规则。
@@ -192,3 +195,51 @@ git rev-parse HEAD
 - CI 恢复到第二个隔离空库，不等于生产异机恢复。机器结果见 [backend-contract-acceptance-20261130.json](docs/backend-contract-acceptance-20261130.json)。
 - 尚未完成：REST/SSE 第 6.6 节剩余产品决策及生产异机恢复；公网未部署本轮业务修改，真实行情及 LLM 仍关闭。
 - 详细核对：[docs/backend-contract-audit-20261130.md](docs/backend-contract-audit-20261130.md)。
+
+## AI 数据与计算 Step 1（本地完成，未部署）
+
+- 用户确认按数据与计算、降级与上下文、Prompt 与单次修复顺序实施，本轮仅完成第一步。
+- 新增 Massive/SEC 适配器、真实交易日历、标准标签字典、确定性指标与内部定性趋势；保留 tools.py/agent.py 原入口。
+- 明确特殊别名经权威主数据确认；核验证券、USD 与拆股调整；15 分钟延迟、25 分钟阈值、上一交易时段与最多 120 根日线。
+- SEC 应用名加联系邮箱；Redis TIME 原子滚动窗口最多五次/秒；PIT 修订选择、期间/币种隔离、8-K 仅索引及 20-F/6-K 限制。
+- analysis_as_of 在领取任务时写现有 JSONB，接管沿用截止时间和 deadline；拒绝变更截止时间的快照。不修改数据库 DDL。
+- 七种公开 metric_id 与 16 个根字段不变。按用户明确决定，completed 允许两个派生指标 missing/null，原始财务指标仍要求 ok；不得伪造 fundamentals gap。机器 Schema、打包副本及 API_CONTRACT 镜像已同步。
+- Demo 固定截止调整至 2026-11-20T21:15:00Z，使当天日线及 15 分钟延迟收盘报价同时满足时间语义；旧持久报告不重写。
+- headline 纯定性约束已接入；完整 Prompt、防注入与定向单次修复仍按后续阶段推进。
+- 本轮本地 pytest：141 passed / 6 skipped / 0 failed / 0 errors；跳过的五项原数据库/Redis测试及新增 Redis 限速实测需隔离服务。Schema 检查 54 项通过。
+- 所有外部 httpx 请求在测试中默认拒绝，真实适配器与模型请求使用 MockTransport；真实金融/LLM 外部调用 0。
+- 真实开关默认关闭；未部署、未运行新的远端 CI。Docker socket 不可用，本地无 Git 元数据，未伪造提交 SHA。
+- 证据：[data-step1-acceptance.json](docs/data-step1-acceptance.json)；说明：[data-step1.md](docs/data-step1.md)。既有 CI #6 仍是上一轮证据，不能视为本次改动已通过 CI。
+- 下一步：先在真正 Git checkout 运行更新后的隔离 CI，再经用户确认推进降级矩阵与上下文裁剪。本轮不擅自冻结 REST/SSE 剩余协议。
+
+## AI 降级、上下文与运行模式 Step 2（本地完成，未部署）
+
+- 新增 context_builder.py：统一身份/报价/财务/新闻门禁，规范模块状态与 data_gaps；无新闻空列表保持 ok，服务失败另记原因；保留已完成模块。
+- LiveTools 各模块默认 8 秒、取数总预算最多 25 秒且不超过 HTTP 剩余预算；挂起或失败的单源独立降级并取消，不抹掉其他模块结果。
+- 输入预算按完整 messages/schema UTF-8 字节加 1024 协议余量保守估算，最多 10,000；按优先级裁剪摘要、标题、旧新闻正文，保留全部指标/来源元数据及内部趋势，不发送日线全文。核心元数据仍超限时在费用预留前阻断；输出上限仍 3,000。
+- 上下文裁剪记录与可见新闻 ID 保存在原任务 JSONB；裁剪不是源故障，不伪造 data_gaps。
+- 完成缓存命中前，事务外刷新 SEC 索引及新闻签名；事务内核对签名、证券、模式、证明时效和报价新鲜度。变化/失败不能命中旧完成报告；历史 report_jsonb 不重写。
+- 元数据刷新失败后的新任务对对应模块强制重新检查，不能把旧缓存当作“无新披露”；原来失败的模块不凭轻量检查推定恢复。
+- runtime_mode.py 统一 /api/config、身份、任务、Worker、模型模式。演示或缺少任一行情/LLM密钥/模型名称时，新任务整条链路 Demo；未授权也不选 Live。任务模式冻结；Live 任务执行前配置丢失则明确失败，不改贴 Demo 标签。
+- Demo 可复用证券 ID，但不会覆盖已验证的真实证券元数据。
+- 本地 221 passed / 6 skipped / 0 failures / 0 errors；新增 80 个上下文/缓存/模式用例；54 项契约检查通过；Schema 指纹保持 Step 1 的 b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6。
+- 真实开关默认关闭；金融/模型外部 HTTP 为 0；未部署、未运行新的远端 CI/容器/浏览器验收。六项跳过依赖隔离 PostgreSQL/Redis，不能算通过。
+- 账号、鉴权、ORM/迁移、SSE 事件协议保持原实现；未擅自冻结 API_CONTRACT 6.6 的剩余协议。
+- 证据：[data-step2-acceptance.json](docs/data-step2-acceptance.json)；说明：[data-step2.md](docs/data-step2.md)。完整 Prompt 与定向单次修复待用户确认后进入 Step 3。
+
+## AI Prompt、内容门禁与定向修复 Step 3（本地完成，未部署）
+
+- 当前任务 / 负责角色：AI Scientist 三步模块收口；按用户本轮授权实施。
+- 更新时间：2026-11-30（America/New_York）；采用 PRD v1.0、现有 API_CONTRACT.md、schema_version 1.0、声明 2026_11_v1。
+- 起始状态：本地 Step 2 的 221 passed / 6 skipped 快照；既有契约提交 c9f1882 来自项目交接记录。本地无 Git 元数据，未重新核验远端 SHA、未提交或推送。
+- 本轮修改：backend/app/core/config.py；backend/app/us_research/{prompts,agent,report_validation,context_builder,demo,worker}.py；backend/tests/{test_model_policy,test_report_contract,test_massive_adapter}.py；本文件及下列 Step 3 交接文档。三步累计候选文件见 [ai-scientist-pending-files.md](docs/ai-scientist-pending-files.md)。
+- System Prompt 固定角色、只读证据、外部注入隔离、零工具/零计算、禁止交易建议及收益保证；区分拆股/总回报、无新闻/无风险、Q/YTD/FY/instant 与币种、8-K 索引/事件内容。原始 SEC 正文不进入首版结构化上下文。
+- 门禁保留 16 根字段、additionalProperties=false、唯一引用、派生完整证据、Unicode 码点、重复键、非有限数及快照一致性。补齐中英文投资指令、混合语言与常见字符伪装、中文金额/百分比标题、无引用事实、缺失模块及元数据来源越界检查。
+- 主生成最多一次，验证失败最多一次定向修复；原始输出与完整安全错误列表只在修复上下文内存中传递，不写日志、报告、任务快照或 SSE。修复仍失败为 OUTPUT_INVALID；网络未知结果、预算不足不盲重试。
+- 修复同时受剩余任务 deadline、15 秒超时、输入 10,000 和输出 3,000 限制。完整原文不能容纳时在第二次 HTTP 前失败，绝不截断原文或引用元数据。输入按解码后消息和 Schema 的 UTF-8 字节加 1024 协议余量估算，避免重复计算传输转义。
+- 完整报告校验在修复循环内完成，落库成功后才发布章节。Worker 传入冻结的 deadline；Demo 使用同一模块占位规则。Prompt 版本升至 us-v2-policy1，旧缓存不能按新默认版本复用。
+- 检查：backend 下 python -m pytest -q -p no:cacheprovider；根目录 python verify_report_schema.py。结果 305 passed / 6 skipped / 0 failures / 0 errors；新增 test_model_policy.py 的 84 个用例全部通过；54 项契约检查通过。实际环境、命令及范围见 [data-step3.md](docs/data-step3.md)。
+- 证据：[data-step3-acceptance.json](docs/data-step3-acceptance.json)。六项跳过仍依赖独立 PostgreSQL/Redis；未执行新的远端 CI、容器构建、浏览器验收、真实供应商调用或费用对账。不得引用旧 CI #6 为本轮通过证据。
+- 版本/数据库：公开 Schema 指纹仍为 b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6；无 DDL、ORM、迁移、REST/SSE 协议或免责声明变更；历史持久报告不重写。真实行情/LLM 默认关闭。
+- 阶段 2：AI 实现及离线验证已收口；声明再次确认流程与其他未勾选事项仍保留。阶段 5：仅完成真实路径的离线覆盖，许可、私密凭据、费率、受限真实调用与上线审批仍待完成。
+- 下一步：在真正 Git checkout 审阅候选清单与 diff，运行现有 isolated-acceptance 工作流，验证六项真实服务测试和部署兼容；完成后再单独处理提交/发布。当前阻塞仍为 B1/B3/B4/B5，不以本地通过替代生产验收。

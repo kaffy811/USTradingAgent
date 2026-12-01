@@ -60,7 +60,7 @@ def semantic_errors(report):
             ):
                 errors.append("SEC_ACCESSION_URL_REQUIRED")
     for metric in report["metrics"]:
-        if metric["status"] != "ok" and not ({"fundamentals", "fundamentals:" + metric["metric_id"]} & gap_modules):
+        if metric["metric_id"] not in {"profit_margin", "price_change"} and metric["status"] != "ok" and not ({"fundamentals", "fundamentals:" + metric["metric_id"]} & gap_modules):
             errors.append("METRIC_GAP_NOT_DISCLOSED")
         if metric["source_id"] is not None and metric["source_id"] not in available:
             errors.append("UNKNOWN_METRIC_SOURCE")
@@ -145,6 +145,16 @@ def main():
         {"time": "2026-11-20", "open": 99, "high": 102, "low": 98, "close": 100, "volume": 1100.5},
     ]
     check("valid_completed_and_fractional_volume", complete, True, semantic=True)
+    derived_null=copy.deepcopy(complete)
+    derived_null['metrics'].append({'metric_id':'price_change','value':None,'unit':'ratio',
+        'period':None,'as_of':None,'status':'missing','source_id':None})
+    check('completed_null_derived_without_financial_gap',derived_null,True,semantic=True)
+    referenced_null=copy.deepcopy(derived_null)
+    referenced_null['sections']['risks']['metric_refs']=['price_change']
+    check('null_derived_not_referenceable',referenced_null,False,semantic=True)
+    raw_null=copy.deepcopy(complete)
+    raw_null['metrics'][0].update(status='missing',value=None,period=None,as_of=None,source_id=None)
+    check('completed_raw_missing_still_rejected',raw_null,False,semantic=True)
 
     def mutate(name, base, fn, *, semantic=False):
         payload = copy.deepcopy(base)
