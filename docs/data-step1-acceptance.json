@@ -1,0 +1,53 @@
+{
+  "scope": "Data and computation Step 1; local validation only",
+  "status": "local_passed_isolated_services_pending",
+  "pytest": {
+    "tests": 147,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6,
+    "passed": 141
+  },
+  "schema_checks": 54,
+  "schema_sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+  "public_metric_ids_unchanged": true,
+  "public_root_fields_unchanged": true,
+  "production_deployed": false,
+  "remote_ci_run": false,
+  "database_ddl_changed": false,
+  "default_mode": "demo",
+  "default_live_data_license_confirmed": false,
+  "external_financial_or_model_http_calls": 0,
+  "offline_http_policy": "External httpx transport blocked; explicit MockTransport/ASGITransport only",
+  "skipped": [
+    {
+      "test": "test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run"
+    },
+    {
+      "test": "test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated"
+    },
+    {
+      "test": "test_real_lua_user_and_ip_limits_are_atomic",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_stream_replays_only_events_after_cursor",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_email_code_is_consumed_once_under_race",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "test_real_sec_lua_enforces_global_rolling_window",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    }
+  ],
+  "limitations": [
+    "PostgreSQL and Redis acceptance require disposable services in CI",
+    "Docker socket unavailable; runtime image build was not rerun",
+    "Local workspace has no Git metadata; no commit or push performed"
+  ]
+}
