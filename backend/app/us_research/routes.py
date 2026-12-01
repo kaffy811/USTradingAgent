@@ -18,6 +18,7 @@ from app.us_research.demo import DemoTools
 from app.us_research.repository import Repository,DONE
 from app.us_research.tools import HttpBudget,LiveTools,normalize_ticker
 from app.services.auth_rate_limit import client_ip
+from app.us_research.runtime_mode import effective_mode
 
 router=APIRouter();repo=Repository()
 class CreateRun(BaseModel):
@@ -26,7 +27,9 @@ class CreateRun(BaseModel):
     disclaimer_version:str
 
 @router.get('/api/config')
-async def config(): return {'mode':settings.research_mode,'disclaimer_version':DISCLAIMER_VERSION,'real_data_enabled':settings.research_mode=='live' and settings.research_data_license_confirmed}
+async def config():
+    mode=effective_mode()
+    return {'mode':mode,'disclaimer_version':DISCLAIMER_VERSION,'real_data_enabled':mode=='live'}
 
 @router.post('/api/analysis/runs')
 async def create_run(body:CreateRun,request:Request,user=Depends(get_current_user),idempotency_key:uuid.UUID=Header()):
@@ -37,12 +40,17 @@ async def create_run(body:CreateRun,request:Request,user=Depends(get_current_use
     fingerprint=hashlib.sha256(f'{ticker}:{body.disclaimer_version}'.encode()).hexdigest()
     run_id=await repo.replay(user.id,idempotency_key,fingerprint)
     if not run_id:
+        mode=effective_mode()
         ticker=await repo.aliases(ticker)
         async with httpx.AsyncClient() as client:
-            http=HttpBudget(client)
-            tools=DemoTools() if settings.research_mode=='demo' else LiveTools(http,RedisCache())
-            security=await repo.security(await tools.resolve_security(ticker))
-            run_id=await repo.create(user.id,idempotency_key,fingerprint,security,http.attempts)
+            from app.us_research.worker import sec_limit
+            http=HttpBudget(client,sec_limiter=sec_limit)
+            tools=DemoTools() if mode=='demo' else LiveTools(http,RedisCache())
+            security=await repo.security(await tools.resolve_security(ticker),mode=mode)
+            candidate=await repo.cache_candidate(security,mode=mode)
+            proof=await tools.refresh_evidence(security,datetime.now(timezone.utc)) if candidate else None
+            run_id=await repo.create(user.id,idempotency_key,fingerprint,security,http.attempts,
+                mode=mode,cache_proof=proof,cache_report_id=candidate)
     data=await repo.read_run(user.id,run_id)
     return JSONResponse({k:v for k,v in data.items() if k not in {'snapshot','report'}},status_code=200 if data['status'] in DONE else 202)
 

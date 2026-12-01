@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+import uuid
 from contextlib import suppress
 from datetime import datetime,timezone
 import httpx
@@ -13,6 +14,7 @@ from app.us_research.contracts import STAGES,ResearchError
 from app.us_research.demo import DemoModel,DemoTools
 from app.us_research.repository import Repository
 from app.us_research.tools import HttpBudget,LiveTools
+from app.us_research.runtime_mode import effective_mode
 
 async def publish(rid,event,data):
     # A lost event never invalidates a durable successful result.
@@ -26,14 +28,29 @@ async def publish(rid,event,data):
     except Exception:
         pass
 
-async def sec_limit():
-    redis=await require_redis()
-    script="""local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('PEXPIRE',KEYS[1],1000) end;return n"""
-    # Spaced global slots bound all processes and retries to five per second.
+SEC_WINDOW_SCRIPT="""
+local clock=redis.call('TIME')
+local now=tonumber(clock[1])*1000000+tonumber(clock[2])
+redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',now-1000000)
+if redis.call('ZCARD',KEYS[1])<5 then
+  redis.call('ZADD',KEYS[1],now,ARGV[1])
+  redis.call('PEXPIRE',KEYS[1],2000)
+  return 0
+end
+local oldest=redis.call('ZRANGE',KEYS[1],0,0,'WITHSCORES')
+return math.max(1,tonumber(oldest[2])+1000000-now)
+"""
+
+async def sec_limit(redis=None, *, sleep=asyncio.sleep):
+    redis=redis if redis is not None else await require_redis()
+    # Atomic rolling window using Redis server time, shared by all workers/retries.
     while True:
-        slot=int(time.time()*5)
-        if int(await redis.eval(script,1,f'us:sec:slot:{slot}'))==1: return
-        await asyncio.sleep(.2)
+        try:
+            wait_us=int(await redis.eval(SEC_WINDOW_SCRIPT,1,'us:sec:window:v2',str(uuid.uuid4())))
+        except Exception:
+            raise ResearchError('SEC_LIMITER_UNAVAILABLE','财报限速服务暂不可用。') from None
+        if wait_us==0:return
+        await sleep(wait_us/1000000)
 
 async def run_job(job,repo):
     rid,token=job['id'],job['token']; stop=asyncio.Event()
@@ -48,14 +65,18 @@ async def run_job(job,repo):
         try:
             async with asyncio.timeout(max(0,(job['deadline']-datetime.now(timezone.utc)).total_seconds())):
                 async with httpx.AsyncClient(follow_redirects=False) as client:
-                    demo=settings.research_mode=='demo'
+                    demo=job['mode']=='demo'
+                    if not demo and effective_mode()!='live':
+                        raise ResearchError('LIVE_MODE_UNAVAILABLE','真实模式配置已不可用，请重新创建分析。',503,False)
                     http=HttpBudget(client,sec_limiter=sec_limit,charge=lambda:repo.charge_http(rid,token))
                     http.attempts=job['attempts']
                     tools=DemoTools() if demo else LiveTools(http,RedisCache())
+                    if not demo:tools.probe_failures=job.get('probe_failures',{})
                     model=DemoModel() if demo else NativeModel(repo,rid,token)
                     await analyze(job['security'],tools,model,emit,
                         lambda report:repo.finish(rid,token,report=report),
-                        lambda snapshot,key:repo.snapshot(rid,token,snapshot,key),rid,is_demo=demo)
+                        lambda snapshot,key:repo.snapshot(rid,token,snapshot,key),rid,is_demo=demo,
+                        analysis_as_of=job['analysis_as_of'],deadline=job['deadline'])
         finally: stop.set()
     try:
         async with asyncio.TaskGroup() as group:

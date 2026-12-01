@@ -11,6 +11,8 @@ from app.models.stock_master import StockMaster
 from app.models.research import AnalysisRun, ResearchReport
 from app.us_research.contracts import DISCLAIMER_VERSION, ResearchError
 from app.us_research.report_validation import public_report,validate_report
+from app.us_research.runtime_mode import effective_mode
+from app.us_research.context_builder import cache_reusable,evidence_signature
 
 ACTIVE=('queued','fetching','analyzing','validating')
 DONE=('completed','partial','failed')
@@ -23,13 +25,18 @@ async def lock(db,value):
 class Repository:
     def __init__(self,sessions=AsyncSessionLocal): self.sessions=sessions
 
-    async def security(self,data):
+    async def security(self,data,*,mode=None):
+        mode=mode or effective_mode()
         async with self.sessions() as db, db.begin():
             await lock(db,'us:security:'+data['ticker'])
             stock=await db.scalar(select(StockMaster).where(StockMaster.market=='US',StockMaster.symbol==data['ticker']).with_for_update())
             if not stock:
-                stock=StockMaster(id=uuid.uuid4(),market='US',symbol=data['ticker'],name=data['name'],exchange=data['exchange'],asset_type='stock',status='active',source='demo' if settings.research_mode=='demo' else 'massive')
+                stock=StockMaster(id=uuid.uuid4(),market='US',symbol=data['ticker'],name=data['name'],exchange=data['exchange'],asset_type='stock',status='active',source='demo' if mode=='demo' else 'massive')
                 db.add(stock)
+            elif mode=='demo' and stock.source!='demo':
+                # A fixture may reuse the persistent security ID, never replace real metadata.
+                return {**data,'id':str(stock.id)}
+            stock.source='demo' if mode=='demo' else 'massive'
             stock.aliases=sorted(set((stock.aliases or [])+data['aliases']));stock.cik=data.get('cik');stock.security_type=data['security_type'];stock.verified_at=now()
             stock.name=data['name'];stock.exchange=data['exchange']
             await db.flush()
@@ -49,10 +56,25 @@ class Repository:
                 if run.request_fingerprint!=fingerprint: raise ResearchError('IDEMPOTENCY_CONFLICT','同一请求标识不能用于不同内容。',409,False)
                 return run.id
 
-    async def create(self,user_id,key,fingerprint,security,upstream_attempts=0):
-        t=now(); model='demo-v1' if settings.research_mode=='demo' else settings.research_llm_model
+    async def cache_candidate(self,security,*,mode=None):
+        mode=mode or effective_mode()
+        model='demo-v1' if mode=='demo' else settings.research_llm_model
+        async with self.sessions() as db:
+            row=await db.scalar(select(ResearchReport).where(
+                ResearchReport.security_id==uuid.UUID(security['id']),ResearchReport.status.in_(('completed','partial')),
+                ResearchReport.model_version==model,ResearchReport.prompt_version==settings.research_prompt_version,
+                ResearchReport.schema_version==settings.research_schema_version,ResearchReport.expires_at>now(),
+                ResearchReport.retain_until>now(),ResearchReport.report_jsonb.is_not(None))
+                .order_by(ResearchReport.expires_at.desc()).limit(1))
+            return str(row.id) if row else None
+
+    async def create(self,user_id,key,fingerprint,security,upstream_attempts=0,*,mode=None,cache_proof=None,cache_report_id=None):
+        t=now();mode=mode or effective_mode();model='demo-v1' if mode=='demo' else settings.research_llm_model
+        if mode=='demo' and cache_proof is None:
+            cache_proof={'complete':True,'signature':evidence_signature([],[]),'mode':'demo',
+                         'security_id':security['id'],'checked_at':t.isoformat(),'failures':{}}
         # Stable admission bucket only coalesces work; final key includes evidence.
-        admission=f'{settings.research_mode}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
+        admission=f'{mode}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
         async with self.sessions() as db, db.begin():
             user=await db.scalar(select(User).where(User.id==user_id).with_for_update())
             if not user or not user.is_active or user.email_verified_at is None:
@@ -68,12 +90,17 @@ class Repository:
             if own and own.ticker!=security['ticker']:
                 raise ResearchError('ANALYSIS_IN_PROGRESS','已有分析正在进行，请稍后重试。',409,True)
             await lock(db,'us:admission:'+admission)
+            t=now()
             report=await db.scalar(select(ResearchReport).where(
                 ResearchReport.security_id==uuid.UUID(security['id']),ResearchReport.status.in_(('completed','partial')),
                 ResearchReport.model_version==model,ResearchReport.prompt_version==settings.research_prompt_version,
                 ResearchReport.schema_version==settings.research_schema_version,
                 ResearchReport.expires_at>t,ResearchReport.retain_until>t,
                 ResearchReport.report_jsonb.is_not(None)).order_by(ResearchReport.expires_at.desc()).limit(1))
+            if report and ((cache_report_id is not None and str(report.id)!=str(cache_report_id))
+                           or aware(report.expires_at)<=now() or aware(report.retain_until)<=now()
+                           or not cache_reusable(report.data_snapshot_jsonb,cache_proof,security['id'],mode,now())):
+                report=None
             hit=report is not None
             if not report:
                 report=await db.scalar(select(ResearchReport).where(ResearchReport.admission_key==admission,ResearchReport.status.in_(ACTIVE)))
@@ -83,7 +110,9 @@ class Repository:
                 if count>=3: raise ResearchError('QUOTA_EXCEEDED','今日生成额度已用完，请明天再试。',429,False,int(((t+timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0)-t).total_seconds()))
                 report=ResearchReport(id=uuid.uuid4(),security_id=uuid.UUID(security['id']),admission_key=admission,
                     status='queued',model_version=model,prompt_version=settings.research_prompt_version,schema_version=settings.research_schema_version,
-                    retain_until=t+timedelta(hours=settings.research_retention_hours),data_snapshot_jsonb={'security':security},upstream_attempt_count=upstream_attempts)
+                    retain_until=t+timedelta(hours=settings.research_retention_hours),
+                    data_snapshot_jsonb={'security':security,'mode':mode,'probe_failures':(cache_proof or {}).get('failures',{})},
+                    upstream_attempt_count=upstream_attempts)
                 db.add(report);await db.flush()
             run=AnalysisRun(id=uuid.uuid4(),user_id=user_id,report_id=report.id,idempotency_key=key,request_fingerprint=fingerprint,
                 ticker=security['ticker'],company_name=security['name'],cache_hit=hit,quota_state='reserved' if payer else 'not_charged',
@@ -137,8 +166,16 @@ class Repository:
             row.status='fetching';row.attempt+=1;row.lease_token=uuid.uuid4();row.lease_until=t+timedelta(seconds=45)
             if row.started_at is None:
                 row.started_at=t;row.deadline_at=min(t+timedelta(seconds=120),aware(row.created_at)+timedelta(seconds=180))
+            snapshot=dict(row.data_snapshot_jsonb)
+            if 'analysis_as_of' not in snapshot:
+                from app.us_research.demo import DEMO_AS_OF
+                snapshot['analysis_as_of']=(DEMO_AS_OF if row.model_version=='demo-v1' else aware(row.started_at)).isoformat()
+                row.data_snapshot_jsonb=snapshot
             await db.flush()
-            return {'id':row.id,'token':row.lease_token,'deadline':aware(row.deadline_at),'security':row.data_snapshot_jsonb['security'],'attempts':row.upstream_attempt_count}
+            return {'id':row.id,'token':row.lease_token,'deadline':aware(row.deadline_at),'security':snapshot['security'],
+                    'analysis_as_of':snapshot['analysis_as_of'],'attempts':row.upstream_attempt_count,
+                    'mode':snapshot.get('mode','demo' if row.model_version=='demo-v1' else 'live'),
+                    'probe_failures':snapshot.get('probe_failures',{})}
 
     async def _current(self,db,rid,token,check_deadline=True):
         row=await db.scalar(select(ResearchReport).where(ResearchReport.id==rid).with_for_update())
@@ -164,6 +201,10 @@ class Repository:
         async with self.sessions() as db, db.begin():
             await lock(db,'us:evidence:'+key)
             row=await self._current(db,rid,token)
+            if snapshot['analysis_as_of']!=row.data_snapshot_jsonb.get('analysis_as_of'):
+                raise ResearchError('CUTOFF_CHANGED','任务分析截止时间不可变更。',503,False)
+            if bool(snapshot['is_demo'])!=(row.data_snapshot_jsonb.get('mode','demo' if row.model_version=='demo-v1' else 'live')=='demo'):
+                raise ResearchError('MODE_CHANGED','任务运行模式不可变更。',503,False)
             other=await db.scalar(select(ResearchReport).where(ResearchReport.id!=rid,ResearchReport.cache_key==key,
                 ResearchReport.retain_until>now(),(ResearchReport.status.in_(ACTIVE))|((ResearchReport.status.in_(('completed','partial')))&(ResearchReport.expires_at>now()))).limit(1))
             if other:
@@ -171,7 +212,16 @@ class Repository:
                 await db.execute(update(AnalysisRun).where(AnalysisRun.report_id==rid).values(report_id=other.id,cache_hit=other.status in ('completed','partial')))
                 row.status='failed';row.finished_at=now();row.error_code='TASK_MERGED'
                 return other.id
+            snapshot={**snapshot,'mode':row.data_snapshot_jsonb.get('mode','demo' if row.model_version=='demo-v1' else 'live'),
+                      'probe_failures':row.data_snapshot_jsonb.get('probe_failures',{})}
             row.cache_key=key;row.data_snapshot_jsonb=snapshot;row.source_status_jsonb=snapshot['source_status'];return None
+
+    async def record_context(self,rid,token,metadata):
+        async with self.sessions() as db,db.begin():
+            row=await self._current(db,rid,token)
+            snapshot=dict(row.data_snapshot_jsonb)
+            snapshot['context_budget']=[*snapshot.get('context_budget',[]),metadata]
+            row.data_snapshot_jsonb=snapshot
 
     async def _settle(self,db,rid,success):
         await db.execute(update(AnalysisRun).where(AnalysisRun.report_id==rid,AnalysisRun.quota_state=='reserved').values(quota_state='settled' if success else 'released'))
