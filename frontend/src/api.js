@@ -25,4 +25,7 @@ export const meApi = token => request('/api/v1/auth/me', { headers: { Authorizat
 export const refreshApi = refresh_token => post('/refresh', { refresh_token })
 export const verifyEmailCodeApi = (email, challenge_id, code, options) => post('/email/verify', { email, challenge_id, code }, options)
 export const challengeEmail = (email, options) => post('/email/challenge', { email }, options)
+export const googleLoginApi = (credential, options = {}) => request('/api/auth/google', {
+  ...options, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }),
+})
 export const authHeaders = token => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` })
