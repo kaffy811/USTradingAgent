@@ -38,7 +38,7 @@ from app.services.auth_rate_limit import (
     auth_error, client_ip as _get_client_ip, disabled_auth_method, enforce_auth_limit,
 )
 
-from app.services import email_login
+from app.services import email_login, google_auth
 
 # Extracted from the existing auth router: email endpoints and Bearer tokens only.
 
@@ -65,6 +65,7 @@ class SafeAuthRoute(APIRoute):
         return handler
 
 router = APIRouter(prefix='/auth', tags=['auth'], route_class=SafeAuthRoute)
+google_router = APIRouter(prefix='/api/auth', tags=['auth'], route_class=SafeAuthRoute)
 
 def _tokens(user: User, *, recent_google: bool = False) -> TokenResponse:
     bind_until = int(datetime.now(timezone.utc).timestamp()) + 600 if recent_google else None
@@ -79,6 +80,22 @@ class EmailCodeRequest(EmailChallengeRequest):
     challenge_id: str = Field(pattern=r'^[A-Za-z0-9_-]{32}$', repr=False)
     code: str = Field(pattern=r'^[0-9]{6}$', repr=False)
 
+class GoogleLoginRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    credential: str = Field(min_length=1, max_length=16384, repr=False)
+
+@google_router.post('/google', response_model=TokenResponse)
+@router.post('/google', response_model=TokenResponse)
+async def google_login(body: GoogleLoginRequest, request: Request, response: Response,
+                       db: AsyncSession = Depends(get_db)):
+    if not (settings.google_client_id or '').strip():
+        raise auth_error(404, 'GOOGLE_LOGIN_DISABLED', 'Google 登录尚未配置，请使用邮箱验证码。')
+    await enforce_auth_limit('google-login-ip', _get_client_ip(request), 30)
+    claims = await google_auth.verifier.verify(body.credential)
+    user = await google_auth.resolve_google_account(db, claims)
+    response.headers['Cache-Control'] = 'no-store'
+    return _tokens(user, recent_google=True)
+
 def _require_email_login() -> None:
     if not settings.email_login_enabled:
         raise auth_error(404, 'EMAIL_LOGIN_DISABLED', '邮箱登录暂未开放。')
@@ -86,7 +103,8 @@ def _require_email_login() -> None:
 @router.get('/email/config')
 async def email_login_config(response: Response):
     response.headers['Cache-Control'] = 'no-store'
-    return {'enabled': settings.email_login_enabled, 'admission_mode': settings.email_login_admission_mode}
+    return {'enabled': settings.email_login_enabled, 'admission_mode': 'capped_self_service',
+            'max_registered_users': settings.max_registered_users}
 
 @router.post('/email/challenge', status_code=202)
 async def request_email_login(body: EmailChallengeRequest, request: Request, response: Response):
