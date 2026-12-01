@@ -96,7 +96,7 @@ async function world(options = {}) {
   const page = await ctx.newPage(); watchErrors(page)
   if (options.clock) { await page.clock.install(); await page.clock.pauseAt(new Date()) }
   const state = {
-    posts: [], gets: [], events: [], historyGets: 0, configGets: 0,
+    posts: [], gets: [], events: [], googlePosts: [], historyGets: 0, configGets: 0,
     current: 'completed', error: null, historyError: false, moreError: false,
     cursor: null, history: [], version: '2026_11_v1', ...options,
   }
@@ -119,10 +119,16 @@ async function world(options = {}) {
   await ctx.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname
     const fulfill = (data, status = 200) => route.fulfill({ status, contentType:'application/json', body:JSON.stringify(data) })
-    if (p === '/api/config') { state.configGets++; return fulfill({mode:'demo',disclaimer_version:state.version}) }
+    if (p === '/api/config') { state.configGets++; return fulfill({mode:'demo',disclaimer_version:state.version,google_client_id:state.googleClientId || null}) }
     if (p.endsWith('/auth/me')) return fulfill({ username:'isolated test', is_admin:false })
     if (p.endsWith('/auth/email/challenge')) return fulfill({challenge_id:'private-test-challenge'},202)
     if (p.endsWith('/auth/email/verify')) return fulfill({access_token:'isolated-interception-only',refresh_token:'isolated-refresh'})
+    if (p === '/api/auth/google') {
+      state.googlePosts.push(req.postDataJSON())
+      if (state.googleGate) await state.googleGate
+      if (state.googleFull) return fulfill({detail:{error_code:'INVITE_LIMIT_REACHED',message:'内测名额已满（上限 50 人），如需开通请联系管理员'}},403)
+      return fulfill({access_token:'isolated-google-only',refresh_token:'isolated-google-refresh'})
+    }
     if (p === '/api/history') {
       state.historyGets++
       if (state.historyError || (url.searchParams.has('cursor') && state.moreError)) return fulfill({error:{code:'TEMPORARY',message:'temporary'}},503)
@@ -303,6 +309,59 @@ async function allStates() {
     await ctx.close()
   })
 }
+async function googleChecks(){
+  function fakeGoogle() {
+    let callback
+    window.google={accounts:{id:{initialize:options=>{callback=options.callback},renderButton:element=>{
+      const button=document.createElement('button');button.type='button';button.textContent='使用 Google 账号一键登录'
+      button.onclick=()=>callback({credential:'offline-ui-credential-only'});element.appendChild(button)
+    },disableAutoSelect:()=>{}}}}
+  }
+  await test('Google unconfigured keeps email fallback and makes no GIS request',async()=>{
+    const {ctx,page}=await world({auth:false});let requests=0
+    await ctx.route('https://accounts.google.com/**',route=>{requests++;return route.abort()})
+    await page.goto(base+'/?login=1');await page.getByRole('button',{name:'获取验证码',exact:true}).waitFor()
+    assert.equal(await page.locator('.google-login').count(),0);assert.equal(requests,0);await ctx.close()
+  })
+  await test('Google configured login uses backend tokens and leaves email available',async()=>{
+    const {ctx,page,state}=await world({auth:false,width:390,googleClientId:'offline-ui.apps.googleusercontent.com'})
+    await ctx.addInitScript(fakeGoogle);await page.goto(base+'/?login=1')
+    await page.getByRole('button',{name:'使用 Google 账号一键登录',exact:true}).waitFor()
+    assert.ok(await page.getByLabel('邮箱',{exact:true}).isVisible())
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.getByRole('button',{name:'使用 Google 账号一键登录',exact:true}).click()
+    await page.getByRole('dialog',{name:'邮箱登录'}).waitFor({state:'hidden'})
+    assert.equal(state.googlePosts.length,1);assert.deepEqual(state.googlePosts[0],{credential:'offline-ui-credential-only'})
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ta_token')),'isolated-google-only')
+    assert.equal(state.posts.length,0,'Sign-in alone does not consent to or create research');await ctx.close()
+  })
+  await test('Google invite cap message is exact and SDK failure falls back to email',async()=>{
+    const full=await world({auth:false,googleClientId:'offline-ui.apps.googleusercontent.com',googleFull:true})
+    await full.ctx.addInitScript(fakeGoogle);await full.page.goto(base+'/?login=1')
+    await full.page.getByRole('button',{name:'使用 Google 账号一键登录',exact:true}).click()
+    await text(full.page,'内测名额已满（上限 50 人），如需开通请联系管理员')
+    assert.equal(await full.page.evaluate(()=>localStorage.getItem('ta_token')),null)
+    assert.ok(await full.page.getByRole('button',{name:'获取验证码',exact:true}).isEnabled());await full.ctx.close()
+    const fallback=await world({auth:false,googleClientId:'offline-ui.apps.googleusercontent.com'})
+    await fallback.ctx.route('https://accounts.google.com/**',route=>route.abort())
+    await fallback.page.goto(base+'/?login=1');await text(fallback.page,'Google 登录暂不可用，请使用邮箱验证码。')
+    await fallback.page.getByLabel('邮箱',{exact:true}).fill('fallback@example.org')
+    await fallback.page.getByRole('button',{name:'获取验证码',exact:true}).click()
+    await text(fallback.page,'验证码已请求，请检查邮箱。');await fallback.ctx.close()
+  })
+  await test('Closing login aborts late Google token response without accepting a session',async()=>{
+    let release;const gate=new Promise(resolve=>release=resolve)
+    const {ctx,page,state}=await world({auth:false,googleClientId:'offline-ui.apps.googleusercontent.com',googleGate:gate})
+    await ctx.addInitScript(fakeGoogle);await page.goto(base+'/?login=1')
+    const sent=page.waitForRequest('**/api/auth/google')
+    await page.getByRole('button',{name:'使用 Google 账号一键登录',exact:true}).click()
+    await sent
+    await page.getByRole('button',{name:'关闭弹窗',exact:true}).click();release()
+    await page.getByRole('dialog',{name:'邮箱登录'}).waitFor({state:'hidden'})
+    await pause(100)
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ta_token')),null);await ctx.close()
+  })
+}
 async function motionChecks(){
   await test('P1 motion is scoped to focused search and active analysis; report reading stays still',async()=>{
     const {ctx,page}=await world({current:'fetching'});await page.goto(base);await page.getByLabel('美股代码',{exact:true}).focus()
@@ -362,7 +421,7 @@ async function terminalChecks(){
   await fs.mkdir(out,{recursive:true})
   try{
     browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})})
-    await integration();await allStates();if(process.env.CHECK_MOTION==='1')await motionChecks();if(process.env.CHECK_TERMINAL==='1')await terminalChecks();assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
+    await integration();await allStates();await googleChecks();if(process.env.CHECK_MOTION==='1')await motionChecks();if(process.env.CHECK_TERMINAL==='1')await terminalChecks();assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
   }catch(e){evidence.status='failed';evidence.error=e.stack;process.exitCode=1}
   finally{await browser?.close();evidence.passed=evidence.checks.filter(t=>t.status==='passed').length;evidence.failed=evidence.checks.filter(t=>t.status==='failed').length;evidence.completed_at=new Date().toISOString();await fs.writeFile(path.join(out,process.env.EVIDENCE_FILE || 'p0-browser.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify({status:evidence.status,passed:evidence.passed,failed:evidence.failed,error:evidence.error},null,2))}
 })()
