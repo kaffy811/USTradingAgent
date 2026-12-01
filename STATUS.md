@@ -26,7 +26,7 @@
 | AI 收口验收 | Step 1/2/3 本地 305 passed / 6 skipped；主分支隔离 [CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354)：311 passed，0 失败/错误/跳过；54 项契约检查通过 |
 | AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
-| 前端 Stage 3.5 | 深色终端源码已续接；构建、文字对比度及 OHLCV 服务端渲染检查通过；本轮浏览器/真实服务回归受环境限制，未提交、未部署，见文末记录 |
+| 前端 Stage 3.5 | PR #2 已合并；代码提交 `fa75a30`；PR CI #10：311 项后端、38 项浏览器、54 项 Schema、容器与隔离加密恢复通过；main CI #11 全绿；公网尚未更新，见最新发布记录 |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -284,3 +284,14 @@ git rev-parse HEAD
 - 当前 Python 缺少 jsonschema，本轮未重跑 54 项 Schema 检查；根目录 Schema、打包副本、API_CONTRACT.md 与基线指纹核对一致。
 - 本地仍无 Git 元数据，GitHub DNS 解析失败，浏览器连接运行时不可用；未提交、未推送、未运行本轮远端 CI、未升级公网。此前记录的 PR #2 状态本轮未能核实。
 - 证据与复现：[frontend-stage35.md](docs/frontend-stage35.md)、[frontend-stage35-acceptance.json](docs/frontend-stage35-acceptance.json)。下一步是在有 Docker 和浏览器的环境执行完整回归，再核对真实远端提交与 CI，全部通过后继续演示部署及 B4 异机恢复。
+
+## Stage 3.5 远端交付与部署续接（2026-12-01）
+
+- [PR #2](https://github.com/kaffy811/USTradingAgent/pull/2) 已合并，代码提交 `fa75a30f3708ef76762f0e4169b7af56e3d9755b`；main 的 203 个源码文件与通过 PR 验收的版本逐字节一致。
+- 修复旧 CI #9：Ubuntu 26.04 不受锁定的 Playwright 1.58.2 支持，工作流已固定为 Ubuntu 24.04。
+- [PR CI #10](https://github.com/kaffy811/USTradingAgent/actions/runs/46701752991) 成功。JUnit：311 tests、0 failures/errors/skipped；浏览器：38 passed、0 failed、0 page errors；54 项 Schema、容器部署及隔离加密恢复通过。
+- 已下载验收附件，SHA256 `f8fb284ab0e36d83c6148d5abef451056a94886cd13d6cd4d5f08223e191da2a` 与 GitHub 摘要一致；桌面与手机报告截图目视检查通过。
+- [main CI #11](https://github.com/kaffy811/USTradingAgent/actions/runs/46703166105) 全绿：311 项后端、38 项浏览器、54 项 Schema、容器及隔离加密恢复通过；已核对附件摘要 `d32688ab1df7aadbcf9cb7c9323d0439baa4c7022fda403f5b8952edc3b5ee7c`，详见 [机器记录](docs/frontend-stage35-release-20261201.json)。
+- 公网 `https://us.aastock.cloud` 当前仍为此前浅色版本，AWS 控制台会话过期，需重新登录后才能进入 Lightsail SSH 执行部署及备份检查。根域名 A 股站不属于本次部署目标。
+- B4 保留：隔离 CI 恢复不能替代生产异机恢复；未验证服务器每日备份定时器。
+- B5 保留：真实调用为 0；数据库预算逻辑限制每 UTC 日最多 30 次模型调用及 2,000,000 微美元。现有 Compose 与 demo_preflight 固定 Demo，须在许可、密钥、实际费率就绪后准备真实部署并完成受限联调。
