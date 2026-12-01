@@ -1,6 +1,6 @@
 {
-  "scope": "Step 3 and cumulative AI Scientist local closeout",
-  "status": "local_passed_ci_pending",
+  "scope": "Step 3 and cumulative AI Scientist closeout; local and isolated CI evidence",
+  "status": "local_and_isolated_ci_passed",
   "verified_at": "2026-11-30T22:21:54.333394-05:00",
   "pytest": {
     "tests": 311,
@@ -29,9 +29,9 @@
   "default_llm_key_configured": false,
   "database_ddl_changed": false,
   "rest_sse_contract_changed": false,
-  "remote_ci_run": false,
+  "remote_ci_run": true,
   "production_deployed": false,
-  "git_commit": null,
+  "git_commit": "69bc5c996a34a7577800706cc714ea099ed2d9ad",
   "skipped": [
     {
       "test": "test_empty_postgres_migrates_without_stamp_and_email_login_works",
@@ -179,9 +179,62 @@
     "verify_report_schema.py": "63bacd0411104b2819990d81243f9b988ea25d1e3eb76917fa5bff5e583c5403"
   },
   "limitations": [
-    "Six real PostgreSQL/Redis cases require isolated services",
-    "No new remote CI, container build, browser acceptance or live vendor/billing evaluation",
+    "Actual licensed vendor/LLM calls, billing reconciliation and production deployment were not performed; real switches remain closed",
+    "CI encrypted restore used an isolated second database; production offhost disaster recovery remains pending",
     "Deterministic content patterns do not prove arbitrary natural-language factual entailment or universal injection resistance",
-    "Local directory has no Git metadata; candidate manifest uses pre-Step-1 snapshots, not Git status"
-  ]
+    "Local directory has no Git metadata; GitHub UI delivered the reviewed allowlist, and downloaded source ZIPs verified content identity",
+    "Earlier Step 1/2/3 local records and skipped reasons are historical; isolated_ci records the latest complete service-backed result"
+  ],
+  "git_commit_scope": "Verified code baseline; subsequent evidence-only documentation commits do not change code",
+  "pytest_scope": "local_offline",
+  "skipped_scope": "Historical local-only skips; all six executed and passed in isolated_ci",
+  "remote_verified_at": "2026-11-30T23:16:49.938953-05:00",
+  "isolated_ci": {
+    "workflow": "Isolated MVP acceptance",
+    "run_number": 8,
+    "run_url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354",
+    "commit": "69bc5c996a34a7577800706cc714ea099ed2d9ad",
+    "status": "success",
+    "pytest": {
+      "tests": 311,
+      "passed": 311,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 50.555
+    },
+    "schema_checks": 54,
+    "service_tests_passed": [
+      "test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "test_real_lua_user_and_ip_limits_are_atomic",
+      "test_real_stream_replays_only_events_after_cursor",
+      "test_real_email_code_is_consumed_once_under_race",
+      "test_real_sec_lua_enforces_global_rolling_window"
+    ],
+    "artifact_url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354/artifacts/15450834106",
+    "artifact_sha256": "719d778656e9ef1eda9fd0e6248380d2882f2661fb06cb1c3b92c5b6de788168",
+    "artifact_digest_verified": true,
+    "browser_acceptance": "passed",
+    "deployment_acceptance": "passed",
+    "demo_encrypted_restore_acceptance": "passed",
+    "external_financial_or_model_http_calls": 0
+  },
+  "publication_verification": {
+    "repository": "kaffy811/USTradingAgent",
+    "branch": "main",
+    "pull_request": "https://github.com/kaffy811/USTradingAgent/pull/1",
+    "original_main_commit": "679331e6989c24542e71822d9bf74f435c3a0983",
+    "staging_commit": "5f2e07e3983d95a28d890a360fcc9a2c4bcf662e",
+    "code_baseline_commit": "69bc5c996a34a7577800706cc714ea099ed2d9ad",
+    "candidate_file_count": 44,
+    "all_candidate_files_byte_identical_to_tested_local_files": true,
+    "changes_outside_manifest": [],
+    "merged_tree_matches_verified_staging_tree": true,
+    "env_or_secret_files_uploaded": false,
+    "later_documentation_only_updates": [
+      "STATUS.md",
+      "docs/data-step3-acceptance.json"
+    ]
+  }
 }
