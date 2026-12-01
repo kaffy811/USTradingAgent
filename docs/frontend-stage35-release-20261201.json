@@ -56,16 +56,74 @@
   },
   "public_deployment": {
     "target": "https://us.aastock.cloud",
-    "updated": false,
-    "observed_current_ui": "previous light theme",
-    "blocker": "AWS console session expired; sign-in required before SSH deployment"
+    "updated": true,
+    "observed_current_ui": "Stage 3.5 dark terminal",
+    "blocker": null,
+    "source_commit": "a12c6810ec8ef7df3500077988323f6c8602047f",
+    "image_tag": "a12c681",
+    "status": "deployed",
+    "pre_update_database_dump": "created on server in root-only directory",
+    "pre_update_config_copy": "created on server in root-only directory",
+    "first_start_failure": "Newly checked out source inherited restrictive umask; image nonroot user could not read config.py",
+    "source_permissions_corrected": true,
+    "private_config_and_dump_permissions": "0600 root",
+    "migration_revision": "us_fresh_20261130_01",
+    "database_counts_after_update": {
+      "app_users": 1,
+      "analysis_runs": 3,
+      "research_reports": 2
+    },
+    "https_health": {
+      "status": "ok"
+    },
+    "services": {
+      "api": "healthy",
+      "postgres": "healthy",
+      "redis": "healthy",
+      "worker": "running single compose service",
+      "frontend": "healthy"
+    },
+    "runtime_mode": {
+      "mode": "demo",
+      "licensed": false,
+      "financial_key_present": false,
+      "model_key_present": false
+    },
+    "static_assets": {
+      "script": "/assets/index-FxoGDgRM.js",
+      "stylesheet": "/assets/index-DcE6KX8n.css",
+      "matches_local_build": true
+    },
+    "desktop_home": "passed on public site",
+    "mobile_home_and_login": {
+      "status": "passed",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "home_scroll_width": 375,
+      "login_scroll_width": 390
+    },
+    "authenticated_report_and_history": "pending renewed email login; prior token expired"
   },
   "B4": {
     "closed": false,
     "off_host_restore_verified": false,
-    "daily_backup_enabled": null,
+    "daily_backup_enabled": false,
     "note": "CI encrypted restore is on one runner and does not close production off-host recovery",
-    "daily_backup_status": "not verified on server"
+    "daily_backup_status": "not installed on server",
+    "bucket": "ustradingagent-demo-backups-20261201-f7a29c",
+    "region": "us-east-1",
+    "bucket_created": true,
+    "public_access": "blocked",
+    "default_encryption": "SSE-S3",
+    "restic_encrypted_upload_verified": false,
+    "pending": [
+      "Action-time confirmation required before creating the bucket-scoped IAM backup principal and persistent key",
+      "Independent temporary restore host",
+      "Encrypted off-host upload and actual restore verification before enabling timer"
+    ],
+    "policy_file": "deploy/s3-backup-policy-20261201.json"
   },
   "B5": {
     "closed": false,
