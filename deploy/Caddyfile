@@ -5,7 +5,7 @@
     encode zstd gzip
     header {
         X-Content-Type-Options nosniff
-        Referrer-Policy same-origin
+        Referrer-Policy strict-origin-when-cross-origin
     }
     handle /api/* {
         header Cache-Control no-store
