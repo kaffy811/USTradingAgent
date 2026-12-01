@@ -23,12 +23,12 @@ PLACEHOLDERS = {
 EMPTY_NEWS = NEWS_EMPTY
 
 
-async def collect_modules(jobs, *, module_timeout=8, total_timeout=25):
+async def collect_modules(jobs, *, module_timeout=8, total_timeout=25, market_provider='Massive'):
     """Factories return independent ToolResults; timeout never erases completed work."""
     if total_timeout<=0:
-        return {name:result('failed','SEC' if name=='fundamentals' else 'Massive',reason='FETCH_BUDGET_EXHAUSTED') for name in jobs}
+        return {name:result('failed','SEC' if name=='fundamentals' else market_provider,reason='FETCH_BUDGET_EXHAUSTED') for name in jobs}
     async def run(name, factory):
-        provider = 'SEC' if name == 'fundamentals' else 'Massive'
+        provider = 'SEC' if name == 'fundamentals' else market_provider
         try:
             async with asyncio.timeout(module_timeout):
                 value = await factory()
@@ -50,7 +50,7 @@ async def collect_modules(jobs, *, module_timeout=8, total_timeout=25):
         await asyncio.gather(*pending, return_exceptions=True)
         for name, task in tasks.items():
             if task in pending:
-                output[name] = result('failed', 'SEC' if name == 'fundamentals' else 'Massive',
+                output[name] = result('failed', 'SEC' if name == 'fundamentals' else market_provider,
                                       reason='FETCH_BUDGET_EXHAUSTED')
         return output
     finally:
@@ -116,7 +116,7 @@ def normalize_modules(security, modules, cutoff, *, is_demo=False):
     schedule = sessions(cutoff)
     clean = {}
     for name in MODULES:
-        provider = 'Demo' if is_demo else 'SEC' if name == 'fundamentals' else 'Massive'
+        provider = 'Demo' if is_demo else 'SEC' if name == 'fundamentals' else ('Alpaca' if security.get('market_data_provider')=='alpaca' else 'Massive')
         try:
             item = ToolResult.model_validate(modules[name]).model_copy(deep=True)
             if item.provider != provider:
@@ -152,22 +152,26 @@ def normalize_modules(security, modules, cutoff, *, is_demo=False):
     news = clean['news']
     if news.status == 'ok':
         try:
+            news_cutoff = cutoff-timedelta(minutes=15) if not is_demo and security.get('market_data_provider')=='alpaca' else cutoff
             if not isinstance(news.data, list):
                 raise ValueError('Invalid news container')
             check_strings(news.data)
             ids, urls, articles = set(), set(), []
             for article in news.data:
-                if (not safe_url(article.get('url')) or not cutoff-timedelta(days=7) <= utc(article['published_at']) <= cutoff
+                if (not safe_url(article.get('url')) or not news_cutoff-timedelta(days=7) <= utc(article['published_at']) <= news_cutoff
                         or not isinstance(article.get('title'),str) or not article['title'].strip()
                         or not isinstance(article.get('description',''),str) or not isinstance(article.get('publisher',''),str)
                         or not re.fullmatch(r'[A-Za-z0-9_.:-]+',article['id'])
                         or article['id'] in {'quote','bars'}):
                     raise ValueError('Invalid news evidence')
+                if security.get('market_data_provider')=='alpaca' and utc(article.get('updated_at',article['published_at']))>news_cutoff:
+                    raise ValueError('News update is after cutoff')
                 if article['id'] not in ids and article['url'] not in urls:
-                    ids.add(article['id']); urls.add(article['url']); articles.append(article)
+                    ids.add(article['id']); urls.add(article['url'])
+                    articles.append({key:value for key,value in article.items() if key!='updated_at'})
             news.data = sorted(articles,key=lambda n:(n['published_at'],n['id']),reverse=True)[:10]
             news.reason_code = None if news.data else 'NO_NEWS'
-            news.as_of = cutoff
+            news.as_of = news_cutoff
         except (KeyError, ValueError, TypeError):
             clean['news'] = result('failed', news.provider, reason='INVALID_NEWS')
     fund = clean['fundamentals']
@@ -215,6 +219,7 @@ def evidence_signature(filings, news):
     """Disclosure/news content identity, independent of polling/fetch timestamps."""
     filings = [{k: row.get(k) for k in ('form','accession','filed_at','report_date','primary_document')}
                for row in filings]
+    news = [{key:value for key,value in row.items() if key!='updated_at'} for row in news]
     return {'filings_hash':evidence_hash(sorted(filings,key=lambda row:(row['filed_at'],row['accession']))),
             'news_hash':evidence_hash(sorted(news,key=lambda row:(row['published_at'],row['id'])))}
 
@@ -226,6 +231,9 @@ def snapshot_signature(snapshot):
 
 def cache_reusable(snapshot,proof,security_id,mode,now):
     try:
+        if (mode=='live' and proof and proof.get('market_data_provider','massive') !=
+                snapshot.get('security',{}).get('market_data_provider','massive')):
+            return False
         if (not proof or not proof.get('complete') or proof['mode']!=mode or proof['security_id']!=security_id
                 or bool(snapshot['is_demo'])!=(mode=='demo')
                 or not timedelta(0)<=utc(now)-utc(proof['checked_at'])<=timedelta(seconds=25)
