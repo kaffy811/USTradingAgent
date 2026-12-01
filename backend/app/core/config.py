@@ -7,7 +7,9 @@ GOOGLE_MAIL_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     app_env: str = "development"
-    google_client_id: str = ""
+    google_client_id: str | None = None
+    max_registered_users: int = Field(default=50, gt=0, le=10000)
+    extra_allowed_emails: str = ""
     auth_refresh_ip_per_minute: int = Field(default=30, gt=0, le=10000)
     auth_refresh_user_per_minute: int = Field(default=20, gt=0, le=10000)
     database_url: str = Field(..., description="postgresql+asyncpg://...")
@@ -53,6 +55,9 @@ class Settings(BaseSettings):
 
     research_mode: Literal['demo', 'live'] = 'demo'
     research_data_license_confirmed: bool = False
+    market_data_provider: Literal['massive', 'alpaca'] = 'alpaca'
+    alpaca_api_key: str = Field(default='', repr=False)
+    alpaca_api_secret: str = Field(default='', repr=False)
     massive_api_key: str = ''
     sec_user_agent: str = ''
     research_llm_api_key: str = ''
