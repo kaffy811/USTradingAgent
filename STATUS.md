@@ -20,13 +20,14 @@
 | 演示发布提交 | `a12c6810ec8ef7df3500077988323f6c8602047f`；业务代码与全绿 `fa75a30` 一致，后续为文档提交 |
 | 公网演示 | Stage 3.5 已部署；HTTPS 健康、桌面首页、390 像素手机首页和登录弹窗通过；本轮报告/历史公网复验待重新邮箱登录 |
 | 真实行情 / LLM | 均关闭 |
-| Step 4 | 实际异机恢复、每日备份及系统重启通过；恢复密码独立保管和新版登录后页面复验待人工收口 |
+| Step 4 | 实际异机恢复、每日备份及系统重启通过；管理员已确认恢复密码独立保存；新版登录后页面复验待完成 |
 | 后端适配提交 | `c9f18823b0c93034808617b74127091beb6e7996`；验收记录后续文档提交以真实历史为准，本地仍无 Git 元数据 |
 | 上轮后端隔离 CI | [#6](https://github.com/kaffy811/USTradingAgent/actions/runs/46555671535) 全绿；70 项测试、0 失败/错误/跳过；不作为本轮 AI 改动验收 |
 | AI 收口验收 | Step 1/2/3 本地 305 passed / 6 skipped；主分支隔离 [CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354)：311 passed，0 失败/错误/跳过；54 项契约检查通过 |
 | AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
 | 前端 Stage 3.5 | PR #2 已合并；代码提交 `fa75a30`；PR CI #10：311 项后端、38 项浏览器、54 项 Schema、容器与隔离加密恢复通过；main CI #11 全绿；公网已部署，报告/历史待重新邮箱登录复验，见最新发布记录 |
+| Google / 50 人准入 / Alpaca | 本轮基于 main `2485dff` 开发；复用现有用户列及迁移，Google 默认空、真实行情/LLM 关闭；独立审阅分支隔离验收中，见 [交接说明](docs/google-alpaca-private-beta.md) |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -80,7 +81,8 @@
 - [x] 真实行情和模型保持关闭；内部服务没有发布宿主端口。
 - [x] 专用私有 S3 桶、限桶身份、root 私密凭据及 restic 加密上传/完整读取通过；临时恢复实例均已删除。
 - [x] 完成独立 Lightsail 空库恢复；账号、历史、额度/费用和报告的全部列摘要一致；服务与前端启动通过。
-- [ ] 恢复密码另存独立密码管理器并确认可取回；恢复站真实邮箱浏览器流程未执行，新版公网登录后报告/历史复验待完成。
+- [x] 管理员确认恢复密码已独立保存，依据 2026-12-01 用户回复；未读取密码或声称已测试密码管理器取回。
+- [ ] 恢复站真实邮箱浏览器流程未执行，新版公网登录后报告/历史复验待完成。
 - [x] 异机恢复成功后启用每日备份定时器；service 成功和无效目的地拒绝日志通过。
 - [x] 操作系统实际重启后，数据、容器、HTTPS、Demo 状态和备份 timer 自动恢复。
 - [ ] Step 4 完整收口。
@@ -104,7 +106,7 @@
 | B1 | REST 外层、认证/错误体与 SSE 部分协议仍未冻结 | 第 6.6 节剩余项明确并记录决策；报告 Schema 三项已补齐 | 继续补齐其余协议，不把报告 Schema 完成等同全接口完成 |
 | B2（已解除） | 报告 Schema 运行时已适配并完成隔离验收 | 70 项 CI 测试无失败/跳过，51 项 Schema 检查和浏览器/容器/加密恢复通过 | 公网已升级 a12c681；REST/SSE 完整冻结仍受 B1 阻塞 |
 | B3 | 本地目录没有 Git 元数据，CLI 远端 DNS 解析失败 | 本轮改用已登录的 GitHub 网页提交两份文档；提交记录为交付证据 | 后续本地开发仍须使用真正的 Git checkout |
-| B4（技术验收通过，人工收口待完成） | 独立 S3 恢复、每日备份、系统重启已通过 | 恢复密码独立保管确认；新版登录后浏览器复验完成 | 见 [异机恢复记录](docs/b4-offhost-restore-20261201.md) |
+| B4（技术验收通过，浏览器收口待完成） | 独立 S3 恢复、每日备份、系统重启已通过；管理员已确认恢复密码独立保存 | 新版登录后浏览器复验完成 | 见 [异机恢复记录](docs/b4-offhost-restore-20261201.md) |
 | B5 | 真实数据/模型尚未联调 | 数据许可、凭据、费率与受限调用验收完成 | 按 Step 5 逐项推进 |
 
 B3 的文档交付阻塞通过 GitHub 网页提交解除；本地 Git 环境问题仍保留。不得预填虚假 SHA，也不以重新 git init 创建无关历史的方式冒充原仓库提交。
@@ -311,5 +313,15 @@ git rev-parse HEAD
 - 三次尝试的临时实例均已确认删除；生产备份 service 实跑成功，每日 07:00 UTC 加 0 至 5 分钟随机延迟的 timer 已启用。无效本机目的地明确拒绝并保留私有失败日志；未自动删除 restic 快照。
 - 实际系统重启后 API/PostgreSQL/Redis 健康，Worker/前端运行，迁移退出 0，HTTPS 健康正常；数据摘要相等，timer active/enabled，运行模式仍为 Demo，真实密钥为空。
 - [恢复说明](docs/b4-offhost-restore-20261201.md)、[恢复机器结果](docs/b4-offhost-restore-20261201.json)、[系统重启结果](docs/b4-production-reboot-20261201.json)。
-- B4 不预先标记完整解除：恢复密码仍需管理员另存独立密码管理器，公网新版报告/历史需正常邮箱登录复验；恢复主机真实邮箱浏览器流程未执行。
+- B4 不预先标记完整解除：管理员已确认恢复密码独立保存，公网新版报告/历史仍需正常邮箱登录复验；恢复主机真实邮箱浏览器流程未执行。
 - B5 保持关闭，已准备 [具体输入与上线顺序](docs/stage5-readiness-20261201.md)。现有 Demo Compose 不是可直接启用真实模式的部署配置。
+
+## Google 登录、50 人准入与 Alpaca（2026-12-01）
+
+- 恢复 `POST /api/auth/google` 及 v1 兼容入口：Google 官方 JWKS、RS256 验签、精确 aud、issuer、exp、iat、subject 及 email_verified 校验，复用原 Bearer 会话及安全错误处理。
+- 复用 `app_users.google_sub`、`email_login_address`、`email_verified_at`；两渠道通过同一 PostgreSQL 注册事务锁执行人数检查和插入。前 50 人自动注册，第 51 人 403 / INVITE_LIMIT_REACHED，已有用户继续登录，特批邮箱可超额准入。没有新增迁移文件。
+- 现有首页弹窗顶部按公开 Client ID 渲染 Google 官方按钮；保留邮箱备用、SDK 降级和关闭弹窗取消，业务页面仍只有三个。
+- 默认行情源配置改为 Alpaca，保留 Massive 显式选择。新增延迟分钟线、最多 120 根拆股调整日线、新闻、资产范围及 SEC CIK 核验；SEC 财报适配器实现未改。
+- 供应商认证 Header、缓存、报告复用与任务合并隔离，排队任务冻结数据源；新增 Alpaca 200 次/分钟滚动限流，模型 30 次/$2 每 UTC 日预算保持。
+- Google 和 Alpaca 测试全部使用合成凭据/数据及 MockTransport；原测试矩阵保留。精确结果及待提交文件见 [验收记录](docs/google-alpaca-acceptance-20261201.json)、[文件清单](docs/google-alpaca-pending-files.md)。
+- 当前阶段仅开发与隔离验收，未启用真实 Google 配置、真实数据或模型；后续仍需实际 Client ID/授权来源、供应商凭据、数据用途许可与受限联调。

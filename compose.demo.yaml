@@ -18,6 +18,8 @@ x-app: &app
     RESEARCH_MODE: demo
     RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
     MASSIVE_API_KEY: ''
+    ALPACA_API_KEY: ''
+    ALPACA_API_SECRET: ''
     RESEARCH_LLM_API_KEY: ''
   read_only: true
   tmpfs: [/tmp]
