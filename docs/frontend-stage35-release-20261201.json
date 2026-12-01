@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-01",
+  "repository": "kaffy811/USTradingAgent",
+  "pull_request": 2,
+  "merged": true,
+  "merged_code_commit": "fa75a30f3708ef76762f0e4169b7af56e3d9755b",
+  "pr_head": "aaed6a8a4f1877883497080112bdf4659803cd9e",
+  "reviewed_files_byte_equal": 38,
+  "backend_and_contract_files_byte_equal": 122,
+  "secrets_excluded": true,
+  "runner_fix": "ubuntu-latest -> ubuntu-24.04; Playwright 1.58.2 does not support Ubuntu 26.04",
+  "pr_ci": {
+    "run_id": 46701752991,
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46701752991",
+    "status": "passed",
+    "backend": {
+      "tests": 311,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 38,
+      "failed": 0,
+      "page_errors": []
+    },
+    "schema": "passed",
+    "container_deployment": "passed",
+    "encrypted_isolated_restore": "passed",
+    "artifact_sha256": "f8fb284ab0e36d83c6148d5abef451056a94886cd13d6cd4d5f08223e191da2a"
+  },
+  "main_ci": {
+    "run_id": 46703166105,
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46703166105",
+    "status": "passed",
+    "backend": {
+      "tests": 311,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 38,
+      "failed": 0,
+      "page_errors": []
+    },
+    "schema_cases": 54,
+    "container_deployment": "passed",
+    "encrypted_isolated_restore": "passed",
+    "artifact_sha256": "d32688ab1df7aadbcf9cb7c9323d0439baa4c7022fda403f5b8952edc3b5ee7c"
+  },
+  "visual_review": {
+    "desktop_report": "passed",
+    "mobile_report": "passed",
+    "scope": "CI screenshots from isolated demo services"
+  },
+  "public_deployment": {
+    "target": "https://us.aastock.cloud",
+    "updated": false,
+    "observed_current_ui": "previous light theme",
+    "blocker": "AWS console session expired; sign-in required before SSH deployment"
+  },
+  "B4": {
+    "closed": false,
+    "off_host_restore_verified": false,
+    "daily_backup_enabled": null,
+    "note": "CI encrypted restore is on one runner and does not close production off-host recovery",
+    "daily_backup_status": "not verified on server"
+  },
+  "B5": {
+    "closed": false,
+    "mode": "demo",
+    "actual_live_calls": 0,
+    "max_model_calls_per_utc_day": 30,
+    "max_model_cost_micro_usd_per_utc_day": 2000000,
+    "pending": [
+      "Massive multiuser data license evidence",
+      "private provider credentials and actual model rates",
+      "separate live deployment configuration and preflight",
+      "restricted live source, degradation, budget-stop and cost reconciliation acceptance"
+    ]
+  },
+  "main_source_files_equal_to_passed_pr": 203
+}
