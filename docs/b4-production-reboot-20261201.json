@@ -1,0 +1,100 @@
+{
+  "status": "passed",
+  "started_at": "2026-12-01T18:32:20.069462+00:00",
+  "finished_at": "2026-12-01T18:32:29.868385+00:00",
+  "pre_restart_snapshot": "c0f93262acc76949664a8ff8a5aa7915bc2b179674aedc6496c5d6b8fb5bc59d",
+  "before_boot_id": "fcfcbbd7da0248f8b512a024a5119876",
+  "after": {
+    "boot_id": "ea7acb48-76fc-421c-a47e-86f51ae3145b",
+    "fingerprints": {
+      "app_users": {
+        "rows": 1,
+        "sha256": "c3f2ebdd171419dccadd823d4196b1ddc35121abb5c64c7d05c17d7f8d662764"
+      },
+      "stock_master": {
+        "rows": 2,
+        "sha256": "56e44b42f72dc3db1b305252da093ea2ecc85fdd7f1325e59b8b0a5c03c731ca"
+      },
+      "analysis_runs": {
+        "rows": 4,
+        "sha256": "78ab2740d9d2e5f094fdcdb45d78479834c35b66a0f83ae33ed670c3f007c57f"
+      },
+      "research_reports": {
+        "rows": 3,
+        "sha256": "435827810268a5f17d8e2148ae6dd75cc45675cd52997454bb6ebae0718eda1c"
+      },
+      "alembic_version": {
+        "rows": 1,
+        "sha256": "bbba2d8876a81144acf31e2013da70aeedb8357702c4a2c2bca5ab5aef22abe8"
+      }
+    },
+    "commit": "a12c6810ec8ef7df3500077988323f6c8602047f",
+    "containers": {
+      "api": {
+        "state": "running",
+        "health": "healthy",
+        "exit_code": 0
+      },
+      "worker": {
+        "state": "running",
+        "health": null,
+        "exit_code": 0
+      },
+      "frontend": {
+        "state": "running",
+        "health": null,
+        "exit_code": 0
+      },
+      "postgres": {
+        "state": "running",
+        "health": "healthy",
+        "exit_code": 0
+      },
+      "redis": {
+        "state": "running",
+        "health": "healthy",
+        "exit_code": 0
+      },
+      "migrate": {
+        "state": "exited",
+        "health": null,
+        "exit_code": 0
+      }
+    },
+    "timer": [
+      "NextElapseUSecRealtime=Wed 2026-12-02 07:00:02 UTC",
+      "ActiveState=active",
+      "UnitFileState=enabled"
+    ],
+    "runtime": {
+      "mode": "demo",
+      "licensed": false,
+      "financial_key_present": false,
+      "model_key_present": false
+    }
+  },
+  "fingerprints_equal": true,
+  "public_https_health": {
+    "status": "ok"
+  },
+  "public_frontend": "passed",
+  "private_history_unauthenticated_status": 401,
+  "authenticated_browser_flow": "pending_normal_email_login",
+  "certificate_validation": "normal",
+  "boot_history": [
+    {
+      "index": -1,
+      "boot_id": "fcfcbbd7da0248f8b512a024a5119876",
+      "first_entry": 1796053144077803,
+      "last_entry": 1796149785681909
+    },
+    {
+      "index": 0,
+      "boot_id": "ea7acb4876fc421ca47e86f51ae3145b",
+      "first_entry": 1796149791054011,
+      "last_entry": 1796149941839008
+    }
+  ],
+  "verification": "after existing recorded restart",
+  "fingerprint_baseline_snapshot": "15f7e2e89a097279e9e08aa2b67bc1d2a06c1e5cc84af395a7bd5d2c0e27a8ba"
+}

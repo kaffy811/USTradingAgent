@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-01",
+  "status": "technical_restore_and_schedule_passed_manual_escrow_and_browser_pending",
+  "user_approval": {
+    "bucket_scoped_iam_and_key": true,
+    "temporary_restore_instance_budget_usd": 1,
+    "disposable_instance_cleanup": true
+  },
+  "bucket": "ustradingagent-demo-backups-20261201-f7a29c",
+  "region": "us-east-1",
+  "backup_identity": "ustradingagent-demo-backup-20261201",
+  "iam_policy": "deploy/s3-backup-policy-20261201.json",
+  "credential_storage": "server root-only configuration; values excluded from records",
+  "encrypted_upload_verified": true,
+  "restic_read_all_data_check": "passed",
+  "source_counts": {
+    "app_users": 1,
+    "stock_master": 2,
+    "analysis_runs": 4,
+    "research_reports": 3,
+    "alembic_version": 1
+  },
+  "attempts": [
+    {
+      "instance": "us-restore-drill-20261201-148313",
+      "snapshot": "580ad576acbea6d8f8f6c0a6e919d076d819e761636fa22efbb8ce34a63db291",
+      "status": "failed_before_app_start",
+      "reason": "Docker engines represented imported image IDs differently; source ID was unavailable after import",
+      "temporary_instance_deleted": true
+    },
+    {
+      "instance": "us-restore-drill-20261201-148843",
+      "snapshot": "0715963c80ac9a8462d2c30aa5cdbcf65b3713f3292fc90fad8be463398ec9d1",
+      "status": "failed_ssh_certificate_authentication",
+      "verification": "portable transfer tags, exact filesystem layers and startup configuration",
+      "temporary_instance_deleted": true
+    },
+    {
+      "instance": "us-restore-drill-20261201-149385",
+      "snapshot": "15f7e2e89a097279e9e08aa2b67bc1d2a06c1e5cc84af395a7bd5d2c0e27a8ba",
+      "status": "passed",
+      "temporary_instance_deleted": true
+    }
+  ],
+  "off_host_restore_verified": true,
+  "daily_backup_enabled": true,
+  "operator_source_sha256": "0c7b1012f2c86fcbd2e9b76daaf3ebb35baa3c6d0a8806fd40157ffb464525da",
+  "result": {
+    "bucket": "ustradingagent-demo-backups-20261201-f7a29c",
+    "region": "us-east-1",
+    "backup_user": "ustradingagent-demo-backup-20261201",
+    "started_at": "2026-12-01T18:22:51.669502+00:00",
+    "cost_cap_usd": 1,
+    "temporary_bundle": "micro_3_0",
+    "monthly_bundle_price_usd": 7.0,
+    "off_host_restore_verified": true,
+    "daily_backup_enabled": true,
+    "metadata": {
+      "commit": "a12c6810ec8ef7df3500077988323f6c8602047f",
+      "images": {
+        "api": {
+          "id": "sha256:d1354d211a4c74d6f3a63ce14e33edbd55b0b1e48751be86764ca4b73d26a5ce",
+          "tag": "ustradingagent-demo-api:a12c681",
+          "layers": [
+            "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
+            "sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857",
+            "sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6",
+            "sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8",
+            "sha256:ba35a31b1ffee063d8ffc5e871e081ee1d19714253964704b3000ed90964f4a8",
+            "sha256:bb12676637d35cad8ed50f78c92fce6ffc00f9d966c0b51630d77e9477538717",
+            "sha256:cf745cef397b45ecc97143a03097f482cf731731115e1937779f592588162ef1",
+            "sha256:1555b85a84597f11a3644b63c4669c54af14a9a88ba27bec7d2441d587b2d2c0",
+            "sha256:1f009fd6e7910304c9b2bd2e00e658421b5347cb0b78e147bd464d875daedf96",
+            "sha256:e25d1328ad508b5f15e968b0e29b898c9770f0a266078216878cd45be78d80eb",
+            "sha256:8a8f37c32b5322c086172ba7f8c695b99808949a039d89e1754f3a0798de64b7",
+            "sha256:dda5993b136ac7b0f73a746e296930c4fe99c33bffa5e443442fd53db8457eff"
+          ],
+          "config": {
+            "User": "10001:10001",
+            "Entrypoint": null,
+            "Cmd": [
+              "uvicorn",
+              "app.main:app",
+              "--host",
+              "0.0.0.0",
+              "--port",
+              "8000",
+              "--no-proxy-headers",
+              "--no-access-log"
+            ],
+            "WorkingDir": "/app"
+          },
+          "transfer_tag": "ustradingagent-b4-export-api:149385"
+        },
+        "web": {
+          "id": "sha256:9a2af6be2c2ac079d551f1167335b40e62fa6ab62da45f329b1220ae66a2834a",
+          "tag": "ustradingagent-demo-web:a12c681",
+          "layers": [
+            "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+            "sha256:538b20aafc64550968e8f6c8219c50aed66e5af56082b44de65e11f3e6a79ce1",
+            "sha256:5f471d241d8de1309a6b818322285801ae6dc9860c1f8979b34121ca861832b4",
+            "sha256:9967a2865cff91c5c642d08363efa666854a7f6d7d3b27b589cc1a1484dcfa49",
+            "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+            "sha256:642f01e8a58460d882d05c3a6e6e366c9ce9c81814d5c59cf3d9f396d029b051",
+            "sha256:40425d6879258a29c58790d01f1f0129b8eb1fcb3503191267aa26258372e488"
+          ],
+          "config": {
+            "User": null,
+            "Entrypoint": null,
+            "Cmd": [
+              "caddy",
+              "run",
+              "--config",
+              "/etc/caddy/Caddyfile",
+              "--adapter",
+              "caddyfile"
+            ],
+            "WorkingDir": "/srv"
+          },
+          "transfer_tag": "ustradingagent-b4-export-web:149385"
+        },
+        "postgres": {
+          "id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+          "tag": "postgres:17",
+          "layers": [
+            "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
+            "sha256:c075fe327b538f131e3589ae86b9796c425af0bdaada321a86932983fce207ce",
+            "sha256:c1f3288e3b5adddc4784a8550645c006ba01c7739e29ca7d8b0a903fa0104314",
+            "sha256:715351b8f7f9a34d3f5ee4e321788d2a024248a01d5a551042fa67f0c1db76a2",
+            "sha256:6c853912bc9664cc70495f81e50bcac5d6d4d8927cb030acf610149710ffc33e",
+            "sha256:57b9a3494236c1968a87a951db475d79451d3b6ac78b3ef4ec2b67dae77e63e8",
+            "sha256:ed3f7aabd7f6b09df89f70a9226750a4075dba929e5f71ecbd5f5c1e7f145cd1",
+            "sha256:5597d3979cfe7c5c4aa1825a5cf9e13172a4d9cc3afac6570a1b711865b636ee",
+            "sha256:81ed41669c63283023adfefde3e3c9617cf59c8add183459cf0dab7c064fb94f",
+            "sha256:b226160f1f6389d411975105e9c2eb57e5a4079cb77a606485d55d20164f82c5",
+            "sha256:c9301c6b738f833c8fe79db75e7a44c7f757a6ee130a4132f9cec991df53e6c7",
+            "sha256:4f42e2a35c1a1c16429538bc94c109131c0583dc913e8000e55e2031b77ea63e",
+            "sha256:bbe88b181357d7e9fc2bc18a7a2694c877f978369d74cdbfb94b1a4415eb4d5c"
+          ],
+          "config": {
+            "User": null,
+            "Entrypoint": [
+              "docker-entrypoint.sh"
+            ],
+            "Cmd": [
+              "postgres"
+            ],
+            "WorkingDir": null
+          },
+          "transfer_tag": "ustradingagent-b4-export-postgres:149385"
+        },
+        "redis": {
+          "id": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+          "tag": "redis:7-alpine",
+          "layers": [
+            "sha256:fdc5834cb53a4bde074c41b5baf85f9d5cece29df379fecafea8c396ba8c29d9",
+            "sha256:b8e109153b2f53c41944da1aec4aab197dc43034ce5cd0b301cd3c6d2b24f02b",
+            "sha256:41e3919d346001d4238c77daae4fb2dcdcb9ca0dc8eeeddfaa53e46234371dfc",
+            "sha256:13fc045c0068bc0d5e18cb1c7d9935e8ae45079e3bde40fb189109ee23aed952",
+            "sha256:75e0551a2133bba6c6c1ab72a93aefb46028cc4ca43056de0e3d7ed35f6c55dd",
+            "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+            "sha256:b9a554fbbd68afa59d5177b417a22d4ee161d965f5a1dc6bd500793046f0e2d1"
+          ],
+          "config": {
+            "User": null,
+            "Entrypoint": [
+              "docker-entrypoint.sh"
+            ],
+            "Cmd": [
+              "redis-server"
+            ],
+            "WorkingDir": "/data"
+          },
+          "transfer_tag": "ustradingagent-b4-export-redis:149385"
+        }
+      },
+      "config_sha256": "f7de9949c1c1613cd2e9d7abe43d434706b2a74ddf57091408e0b928bcecf16c",
+      "backup_config_exists": true
+    },
+    "backup": {
+      "snapshot": "15f7e2e89a097279e9e08aa2b67bc1d2a06c1e5cc84af395a7bd5d2c0e27a8ba",
+      "snapshot_time": "2026-12-01T18:22:58.873815119Z",
+      "fingerprints": {
+        "app_users": {
+          "rows": 1,
+          "sha256": "c3f2ebdd171419dccadd823d4196b1ddc35121abb5c64c7d05c17d7f8d662764"
+        },
+        "stock_master": {
+          "rows": 2,
+          "sha256": "56e44b42f72dc3db1b305252da093ea2ecc85fdd7f1325e59b8b0a5c03c731ca"
+        },
+        "analysis_runs": {
+          "rows": 4,
+          "sha256": "78ab2740d9d2e5f094fdcdb45d78479834c35b66a0f83ae33ed670c3f007c57f"
+        },
+        "research_reports": {
+          "rows": 3,
+          "sha256": "435827810268a5f17d8e2148ae6dd75cc45675cd52997454bb6ebae0718eda1c"
+        },
+        "alembic_version": {
+          "rows": 1,
+          "sha256": "bbba2d8876a81144acf31e2013da70aeedb8357702c4a2c2bca5ab5aef22abe8"
+        }
+      },
+      "restic_full_read_check": "passed"
+    },
+    "restore_instance": "us-restore-drill-20261201-149385",
+    "cleanup_deadline_epoch": 1796152985.833715,
+    "restore_result": {
+      "status": "passed",
+      "restored_fingerprints": {
+        "app_users": {
+          "rows": 1,
+          "sha256": "c3f2ebdd171419dccadd823d4196b1ddc35121abb5c64c7d05c17d7f8d662764"
+        },
+        "stock_master": {
+          "rows": 2,
+          "sha256": "56e44b42f72dc3db1b305252da093ea2ecc85fdd7f1325e59b8b0a5c03c731ca"
+        },
+        "analysis_runs": {
+          "rows": 4,
+          "sha256": "78ab2740d9d2e5f094fdcdb45d78479834c35b66a0f83ae33ed670c3f007c57f"
+        },
+        "research_reports": {
+          "rows": 3,
+          "sha256": "435827810268a5f17d8e2148ae6dd75cc45675cd52997454bb6ebae0718eda1c"
+        },
+        "alembic_version": {
+          "rows": 1,
+          "sha256": "bbba2d8876a81144acf31e2013da70aeedb8357702c4a2c2bca5ab5aef22abe8"
+        }
+      },
+      "config_digest_equal": true,
+      "health": {
+        "status": "ok"
+      },
+      "frontend": "passed",
+      "private_history_unauthenticated_status": 401,
+      "restored_source_commit": "a12c6810ec8ef7df3500077988323f6c8602047f",
+      "runtime_layers_and_entrypoints_equal": true,
+      "bind": "127.0.0.1:4180",
+      "financial_calls": 0,
+      "model_calls": 0
+    },
+    "restore_ip": "3.239.242.75",
+    "temporary_instance_deleted": true,
+    "deleted_at": "2026-12-01T18:25:53.871518+00:00",
+    "schedule": {
+      "service": "success",
+      "exit_status": 0,
+      "timer": [
+        "NextElapseUSecRealtime=Wed 2026-12-02 07:01:17 UTC",
+        "ActiveState=active"
+      ],
+      "expected_failure_exit_status": 1,
+      "expected_failure_log": "private server log",
+      "credential_permissions": "0o600",
+      "password_permissions": "0o600",
+      "snapshots": 4
+    },
+    "finished_at": "2026-12-01T18:25:59.937349+00:00"
+  },
+  "recovery_password_independent_escrow_confirmed": false,
+  "authenticated_browser_on_restored_host": "not_performed",
+  "public_post_deployment_authenticated_browser": "pending_normal_email_login",
+  "production_os_restart_verified": true,
+  "production_os_restart_evidence": "docs/b4-production-reboot-20261201.json",
+  "next_backup_after_reboot": "2026-12-02T07:00:02Z",
+  "reboot_verifier_sha256": "337b5784579802a115411950aee556cbf8f02ee87544f9acfedd8e1b36ec9f15"
+}

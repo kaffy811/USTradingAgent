@@ -1,6 +1,6 @@
 # Step 4：独立美股演示站部署
 
-当前状态（2026-11-30）：[公网演示站](https://us.aastock.cloud)已上线，发布代码固定为 `54ff2a36b1e4c500f78666b6995b87592b4afb4f`。HTTPS、Brevo 真实验证码登录、报告、缓存、历史及容器重启恢复已验证；真正异机备份与恢复尚未配置，Step 4 尚未完整收口。Step 5 真实行情与模型保持关闭。详见 [verification.md](verification.md) 与 [公网验收记录](live-demo-acceptance-20261130.json)。
+当前状态（2026-12-01）：[公网演示站](https://us.aastock.cloud)已更新 Stage 3.5，发布代码固定为 `a12c6810ec8ef7df3500077988323f6c8602047f`，业务代码对应全绿 `fa75a30`。独立 S3 加密上传、第二台 Lightsail 空库恢复、每日备份及系统重启验收已通过。恢复密码独立保管和新版正常邮箱登录后的报告/历史复验待人工收口，Step 4 不预先标记完整完成；Step 5 仍关闭。见 [恢复证据](b4-offhost-restore-20261201.md) 与 [真实模式准备](stage5-readiness-20261201.md)。
 
 ## 资源与费用清单
 
@@ -10,7 +10,7 @@
 | 域名 | 现有 aastock.cloud 的 us 子域名 | 只增加 us 的 A 记录，不迁移根域名、不改旧站记录 |
 | HTTPS | Caddy 自动证书与续期 | DNS 指向静态 IP，开放 80/443，持久化 Caddy /data |
 | 邮件 | 沿用 Brevo SMTP；已验证发件域 mail.aastock.cloud | 使用独立 SMTP Key；复制控制台的 SMTP Login；隐式 TLS 端口 465；授权新服务器出口 IP；套餐额度另以账号为准 |
-| 异机备份 | 私有 Cloudflare R2 Standard + restic 客户端加密 | 当前免费额度含 10 GB-month；仍需开通 R2 订阅并核对账单；仅备份专用 bucket，另存恢复密码 |
+| 异机备份 | 已批准的私有 AWS S3 us-east-1 专用桶 + restic 客户端加密 | 按实际存储及请求计费；不自动删除仓库对象；恢复密码须另存独立密码管理器 |
 
 官方资料：[Lightsail 套餐](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)、[Caddy HTTPS](https://caddyserver.com/docs/automatic-https)、[Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP)、[Brevo IP 授权](https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security)、[R2 价格](https://developers.cloudflare.com/r2/pricing/)、[R2 开通](https://developers.cloudflare.com/r2/get-started/)。不把免费额度解释为无限免费，不在本轮擅自创建额外付费资源。域名沿用现有域名，不需要购买新域名。
 
@@ -45,7 +45,7 @@ path.chmod(0o600)
 PYKEYS
 ```
 
-5. 仓库环境模板以 Resend 为示例，实际演示站选择 SMTP：管理员在 `deploy/demo.env` 设置 `EMAIL_PROVIDER=smtp`、`EMAIL_API_KEY=`、`EMAIL_SMTP_HOST=smtp-relay.brevo.com`、`EMAIL_SMTP_PORT=465`，并私密填写控制台 SMTP Login 与 SMTP Key。`EMAIL_FROM` 使用已验证地址 `noreply@mail.aastock.cloud`；`ACME_EMAIL` 为管理员联系邮箱，与发件地址和 SMTP Login 不同。用密码管理器保存配置，不把密钥发到聊天或提交到 Git。`DEMO_IMAGE_TAG=54ff2a3` 对应当前已构建发布镜像。配置已存在时保留数据库密码和签名密钥，不能重跑初始化覆盖。
+5. 仓库环境模板以 Resend 为示例，实际演示站选择 SMTP：管理员在 `deploy/demo.env` 设置 `EMAIL_PROVIDER=smtp`、`EMAIL_API_KEY=`、`EMAIL_SMTP_HOST=smtp-relay.brevo.com`、`EMAIL_SMTP_PORT=465`，并私密填写控制台 SMTP Login 与 SMTP Key。`EMAIL_FROM` 使用已验证地址 `noreply@mail.aastock.cloud`；`ACME_EMAIL` 为管理员联系邮箱，与发件地址和 SMTP Login 不同。用密码管理器保存配置，不把密钥发到聊天或提交到 Git。`DEMO_IMAGE_TAG=a12c681` 对应当前已构建发布镜像。配置已存在时保留数据库密码和签名密钥，不能重跑初始化覆盖。
 6. 在现有 DNS 提供商增加 `us.aastock.cloud A <静态IPv4>`，不要添加无效 AAAA。当前已复用验证成功的 Brevo 发信域及 DKIM/DMARC，无需覆盖旧站 DNS。Brevo 启用 SMTP IP 限制时，将核实后的新服务器出口 IP 加入授权列表，保留旧站条目；发件人必须是已验证地址，SMTP 登录账号必须复制控制台 Login。
 7. 确认 Docker 子网 172.30.88.0/24 与该独立主机上其他网络不冲突。前端代理固定 172.30.88.10，API 仅信任该内部代理；API、PostgreSQL、Redis 都不发布主机端口。
 8. 启动：
@@ -61,7 +61,7 @@ Compose 在数据库健康后执行真实空库迁移，再启动 API、Worker �
 
 ## 异机备份
 
-在 R2 创建专用私有 bucket，生成仅对此 bucket 的 S3 访问凭据；没有公开读权限。将 `deploy/backup.env.example` 的内容保存到 `/etc/ustradingagent/backup.env`，权限 600；独立生成 `/etc/ustradingagent/restic.password`，另存密码管理器。不要把恢复密码放进同一备份。
+当前已使用 AWS S3 专用私有桶，策略见 `deploy/s3-backup-policy-20261201.json`；没有公开读权限。使用 S3 时按 `deploy/backup.s3.env.example` 配置；R2 模板仅作为可选迁移方案。将配置保存到 `/etc/ustradingagent/backup.env`，权限 600；恢复密码保存在 `/etc/ustradingagent/restic.password`，另存独立密码管理器。不要把恢复密码放进同一备份。已运行的服务器不能重新初始化覆盖现有密码或备份配置。
 
 初始化仓库只做一次：
 
