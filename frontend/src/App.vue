@@ -1,14 +1,19 @@
 <script setup>
-import {ref,onMounted} from 'vue'
-import {request} from './api.js'
-import {useAuthStore} from './stores/auth.js'
-const auth=useAuthStore();const mode=ref('loading')
-onMounted(async()=>{try{mode.value=(await request('/api/config')).mode}catch{mode.value='unavailable'}})
+import { onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from './stores/auth.js'
+import { research, loadConfig, clearQuota } from './lib/research.js'
+import { FOOTER } from './lib/content.js'
+const auth = useAuthStore(), route = useRoute(), router = useRouter()
+function logout() { auth.logout(); router.push('/') }
+watch(() => auth.token, clearQuota)
+onMounted(() => { loadConfig().catch(() => {}) })
 </script>
 <template>
-  <header><RouterLink to="/" class="brand">US Stock Research</RouterLink><nav><RouterLink to="/">研究</RouterLink><RouterLink to="/history">历史</RouterLink><button v-if="auth.isAuthenticated" @click="auth.logout()">退出登录</button></nav></header>
-  <aside v-if="mode==='demo'" class="demo">演示数据 · 固定模拟样本，不代表当前行情或真实财务表现</aside>
-  <aside v-else-if="mode==='unavailable'" class="warning">服务连接暂不可用</aside>
-  <main><RouterView/></main>
-  <footer>仅供研究与教育参考，不构成投资建议（Not Financial Advice）。AI 内容可能有误，市场数据可能延迟；投资可能损失本金。</footer>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="app-header"><RouterLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">↗</span> US Stock Research</RouterLink><nav aria-label="主导航"><RouterLink to="/">研究</RouterLink><RouterLink to="/history">历史</RouterLink><button v-if="auth.isAuthenticated" class="secondary" @click="logout">退出登录</button><RouterLink v-else class="button secondary" :to="{path:'/',query:{login:'1', ...(route.path !== '/' ? {returnTo:route.fullPath} : {})}}">邮箱登录</RouterLink></nav></header>
+  <aside v-if="research.mode === 'demo'" class="demo-banner"><span aria-hidden="true">ⓘ</span> <strong>演示数据</strong> · 固定模拟样本，不代表当前行情或真实财务表现 · 非投资建议</aside>
+  <aside v-else-if="research.mode === 'unavailable'" class="demo-banner warning">△ 服务连接暂不可用，数据模式暂无数据 <button class="text-button" @click="loadConfig().catch(() => {})">重新读取配置</button></aside>
+  <main id="main"><RouterView /></main>
+  <footer>{{ FOOTER }}</footer>
 </template>

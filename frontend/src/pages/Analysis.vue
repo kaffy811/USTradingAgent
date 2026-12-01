@@ -1,79 +1,66 @@
 <script setup>
-import {ref,onMounted,onBeforeUnmount,watch,computed,nextTick} from 'vue'
-import {useRoute} from 'vue-router'
-import {marked} from 'marked'
-import DOMPurify from 'dompurify'
-import {createChart} from 'lightweight-charts'
-import {request,authHeaders} from '../api.js'
-import {useAuthStore} from '../stores/auth.js'
-const route=useRoute(),auth=useAuthStore(),data=ref(null),error=ref(''),chartEl=ref(null)
-const connection=ref(''),lastId=ref('0-0');let controller,alive=true,chart,observer
-const stages=['queued','fetching','analyzing','validating'];const labels={queued:'等待分析',fetching:'获取行情、财报和新闻',analyzing:'综合分析',validating:'核对来源',completed:'分析完成',partial:'部分数据暂不可用',failed:'分析未完成'}
-const names={revenue:'收入',net_income:'净利润',cash:'现金',liabilities:'负债',operating_cash_flow:'经营现金流',profit_margin:'利润率',price_change:'价格变化'}
-const sections={price_context:'价格背景',fundamentals:'财务表现',catalysts:'近期事件',risks:'风险'}
-const report=computed(()=>data.value?.report)
-const cards=computed(()=>report.value?.metrics||data.value?.snapshot?.metrics||[])
-const html=text=>DOMPurify.sanitize(marked.parse(text||''),{FORBID_TAGS:['a','img','svg','math','script','style','iframe','form','input'],FORBID_ATTR:['style']})
-const safeURL=url=>{try{const u=new URL(url);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
-async function load(){data.value=await request(`/api/analysis/runs/${route.params.runId}`,{headers:authHeaders(auth.token)})}
-async function renderChart(){
-  await nextTick();const bars=report.value?.price_bars
-  if(!chartEl.value||!bars?.length||chart)return
-  chart=createChart(chartEl.value,{height:280,width:chartEl.value.clientWidth,layout:{background:{color:'#ffffff'},textColor:'#334155'}})
-  chart.addCandlestickSeries().setData(bars);chart.timeScale().fitContent()
-  observer=new ResizeObserver(()=>chart?.applyOptions({width:chartEl.value.clientWidth}));observer.observe(chartEl.value)
-}
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-function disconnected(){connection.value='连接中断，后台分析仍在进行';controller?.abort()}
-async function reconnected(){if(alive)try{await load();error.value=''}catch(e){error.value=e.message}}
-async function connect(){
-  for(const delay of [0,1000,2000,5000]){
-    if(!alive||['completed','partial','failed'].includes(data.value?.status))return
-    if(delay)await wait(delay)
-    try{
-      controller=new AbortController()
-      const res=await fetch(`/api/analysis/runs/${route.params.runId}/events?after_event_id=${encodeURIComponent(lastId.value)}`,{headers:authHeaders(auth.token),signal:controller.signal})
-      if(!res.ok)throw new Error('连接失败')
-      const reader=res.body.getReader(),decoder=new TextDecoder(),abort=controller;let buffer='',lastChunk=Date.now()
-      // A transport can stay open silently after an offline/service transition.
-      // Server heartbeats arrive every 15s; reconnect a silent stream after 35s.
-      const watchdog=setInterval(()=>{if(Date.now()-lastChunk>35000)abort.abort()},5000)
-      try{while(alive){const {done,value}=await reader.read();if(done)break;lastChunk=Date.now();buffer+=decoder.decode(value,{stream:true});let boundary
-        while((boundary=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2)
-          const id=frame.split('\n').find(l=>l.startsWith('id: '));if(id)lastId.value=id.slice(4)
-          if(frame.includes('event: ')){await load();connection.value='';if(['completed','partial','failed'].includes(data.value.status)){await reader.cancel();return}}
-        }
-      }}finally{clearInterval(watchdog)}
-    }catch(e){if(!alive)return}
-  }
-  connection.value='连接中断，后台分析仍在进行'
-  while(alive&&!['completed','partial','failed'].includes(data.value?.status)){await wait(5000);if(alive)try{await load()}catch(e){error.value=e.message}}
-}
-onMounted(async()=>{window.addEventListener('offline',disconnected);window.addEventListener('online',reconnected);try{await load();await connect()}catch(e){error.value=e.message}})
-watch(report,renderChart)
-onBeforeUnmount(()=>{alive=false;window.removeEventListener('offline',disconnected);window.removeEventListener('online',reconnected);controller?.abort();observer?.disconnect();chart?.remove()})
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useAuthStore } from '../stores/auth.js'
+import { useAnalysisRun } from '../composables/useAnalysisRun.js'
+import { DISCLAIMER, STAGES, STATUS_NAMES, CHAPTERS, formatTime, formatValue, errorText } from '../lib/content.js'
+import { renderMarkdown, safeURL } from '../lib/markdown.js'
+import StatusBadge from '../components/StatusBadge.vue'
+import StateNotice from '../components/StateNotice.vue'
+import PageSkeleton from '../components/PageSkeleton.vue'
+import ResearchSummary from '../components/ResearchSummary.vue'
+import FinancialMetrics from '../components/FinancialMetrics.vue'
+import PriceChart from '../components/PriceChart.vue'
+import EvidenceLinks from '../components/EvidenceLinks.vue'
+import DataGapNotice from '../components/DataGapNotice.vue'
+const route = useRoute(), auth = useAuthStore()
+const { data, report, error, loading, connection, transport, loginTo, reload } = useAnalysisRun(route, auth)
+const snapshot = computed(() => report.value || data.value?.snapshot || {})
+const statuses = computed(() => report.value?.source_status || data.value?.snapshot?.source_status || data.value?.module_status || {})
+const gaps = computed(() => snapshot.value.data_gaps || [])
+const priceChange = computed(() => snapshot.value.metrics?.find(metric => metric.metric_id === 'price_change'))
+const changeTone = computed(() => typeof priceChange.value?.value !== 'number' ? 'neutral' : priceChange.value.value > 0 ? 'positive' : priceChange.value.value < 0 ? 'negative' : 'neutral')
+const active = computed(() => ['queued','fetching','analyzing','validating'].includes(data.value?.status))
+const inaccessible = computed(() => [403,404].includes(error.value?.status))
+const expired = computed(() => data.value?.expired || error.value?.status === 410)
+const stages = ['queued','fetching','analyzing','validating']
+const barReason = computed(() => gaps.value.find(g => g.module === 'bars')?.reason_code)
+const retryTo = computed(() => ({ path: '/', query: { ticker: data.value?.ticker, research: '1' } }))
 </script>
-<template><section>
-  <p v-if="error" role="alert">{{error}} <RouterLink to="/">返回首页</RouterLink></p>
-  <p v-else-if="!data" role="status">正在读取分析记录……</p>
-  <template v-else><div class="row"><h1>{{data.ticker}} <small>{{data.company_name}}</small></h1><span class="badge">{{labels[data.status]}}</span></div>
-    <aside class="warning">本报告由 AI 生成，仅供一般研究与教育参考，不构成针对你的投资建议或买卖指令。数据可能延迟、缺失或出错，估算与分析不保证准确或未来表现。请核对原始资料并独立判断；投资可能损失本金。<br><strong>Not Financial Advice</strong></aside>
-    <p v-if="data.is_demo" class="demo">演示数据 · 以下数值均为固定模拟样本</p>
-    <p v-if="data.expired">记录已过期。<RouterLink to="/">返回首页重新研究</RouterLink></p>
+<template><section class="report-page">
+  <PageSkeleton v-if="loading" />
+  <StateNotice v-else-if="!data" tone="error" urgent :title="inaccessible ? '记录不存在或无权访问' : expired ? '记录已过期' : error?.status === 401 ? '登录已失效，请重新登录' : '报告暂时无法读取'"><p v-if="!inaccessible && !expired && error?.status !== 401">{{ errorText(error) }}</p><RouterLink v-if="error?.status === 401" class="button" :to="loginTo">返回首页登录</RouterLink><button v-else-if="!inaccessible && !expired" @click="reload">重新读取</button><RouterLink class="button secondary" to="/">返回首页</RouterLink></StateNotice>
+  <template v-else>
+    <div class="report-heading">
+      <div><p class="eyebrow">美股证券研究 · US EQUITY RESEARCH</p><h1>{{ data.ticker }} <span>{{ data.company_name || '公司名称暂无数据' }}</span></h1></div>
+      <section v-if="!expired" class="quote-anchor" aria-label="延迟报价">
+        <p class="eyebrow">分钟收盘价 · 延迟快照</p>
+        <strong class="quote-value">{{ formatValue(snapshot.quote?.price) }} <small>{{ snapshot.security?.currency || '—' }}</small></strong>
+        <p class="quote-change"><strong :class="changeTone" data-testid="quote-change"><span aria-hidden="true">{{ priceChange?.value > 0 ? '↑ ' : priceChange?.value < 0 ? '↓ ' : '' }}</span>{{ formatValue(priceChange?.value, 'ratio') }}</strong><span class="change-label">价格变化<template v-if="priceChange?.status === 'stale'"> · 过期快照</template></span></p>
+      </section>
+      <StatusBadge :status="data.status" :expired="!!expired" />
+    </div>
+    <aside class="report-disclaimer"><strong>研究参考 · 非投资建议</strong><p>{{ DISCLAIMER }}</p><span lang="en">Not Financial Advice</span></aside>
+    <p v-if="data.is_demo" class="report-demo"><span aria-hidden="true">ⓘ</span> <strong>演示数据</strong> · 以下数值均为固定模拟样本，非真实行情与投资建议</p>
+    <div class="report-metadata"><p><span>行情时间</span>{{ formatTime(snapshot.quote?.as_of) }}</p><p><span>报告生成时间</span>{{ formatTime(report?.generated_at) }}</p><p><span>分析截止</span>{{ formatTime(snapshot.analysis_as_of) }}</p><p><span>数据属性</span>{{ data.is_demo ? '演示固定快照' : data.snapshot?.quote?.session_label || '交易时段标识暂无数据' }}<template v-if="snapshot.quote?.delay_seconds != null"> · 授权延迟 {{ snapshot.quote.delay_seconds }} 秒</template></p></div>
+    <DataGapNotice :gaps="gaps" :statuses="statuses" :partial="data.status === 'partial'" />
+    <StateNotice v-if="expired" tone="warning" title="记录已过期"><p>历史信息仍可查看；报告内容不会自动重新生成。</p><RouterLink class="button secondary" :to="{path:'/',query:{ticker:data.ticker}}">返回首页重新研究</RouterLink></StateNotice>
     <template v-else>
-      <ol v-if="stages.includes(data.status)" class="stages"><li v-for="s in stages" :key="s" :aria-current="s===data.status?'step':undefined">{{s===data.status?'进行中：':''}}{{labels[s]}}</li></ol>
-      <p role="status">{{connection}}</p><p v-if="data.cache_hit">已复用有效缓存，不占用新生成额度。</p>
-      <p v-if="data.status==='failed'" role="alert">分析未完成：{{data.error_code}}。<RouterLink to="/">返回首页重试</RouterLink></p>
-      <template v-if="report"><h2>{{report.summary.headline}}</h2><p>生成时间 {{report.generated_at}} UTC</p><p>分析截止 {{report.analysis_as_of}} UTC</p>
-        <p v-if="report.quote">分钟收盘价 {{report.quote.price}} {{report.security.currency}} · 行情时间 {{report.quote.as_of}} · {{data.snapshot?.quote?.session_label}} · 授权延迟 {{report.quote.delay_seconds}} 秒</p>
-        <ul v-if="report.data_gaps.length" class="warning"><li v-for="gap in report.data_gaps" :key="gap.module">{{gap.module}}：{{gap.reason_code}}</li></ul>
-        <section v-if="report.price_bars.length"><div ref="chartEl"></div><p class="muted">拆股调整，不含分红总回报。</p></section>
-        <p v-else>历史行情不足，已跳过价格趋势分析。</p>
+      <StateNotice v-if="connection" tone="warning" :title="connection"><p>{{ transport === 'polling' ? '正在每 5 秒读取原任务状态。' : '正在尝试恢复原任务连接。' }}</p><button class="secondary" @click="reload">重新读取原任务</button></StateNotice>
+      <StateNotice v-if="error" tone="error" urgent :title="inaccessible ? '记录不存在或无权访问' : error.status === 401 ? '登录已失效，请重新登录' : '状态更新暂不可用'"><p v-if="!inaccessible">{{ errorText(error) }}</p><RouterLink v-if="error.status === 401" class="button" :to="loginTo">返回首页登录</RouterLink><button v-else-if="!inaccessible" class="secondary" @click="reload">重新读取</button></StateNotice>
+      <StateNotice v-if="data.cache_hit" tone="success">已复用有效缓存，不占用新生成额度。</StateNotice>
+      <section v-if="active" class="progress-panel" aria-label="分析进度"><div class="section-heading"><h2>正在整理证据</h2><StatusBadge :status="data.status" /></div><p role="status" class="stage-message">{{ STAGES[data.status] }}</p><ol class="stages"><li v-for="(stage, i) in stages" :key="stage" :aria-current="stage === data.status ? 'step' : undefined" :class="{passed:stages.indexOf(data.status)>i}"><span aria-hidden="true">{{ stages.indexOf(data.status)>i ? '✓' : '○' }}</span>{{ STATUS_NAMES[stage] }}</li></ol><p class="muted">阶段由后台真实任务更新，离开页面不会取消分析。</p></section>
+      <StateNotice v-if="data.status === 'failed'" tone="error" urgent :title="STAGES.failed"><p>错误代码：{{ data.error_code || '暂无数据' }}</p><p>已获取的数据仍可查看。重试将发起新的研究请求；是否可执行由服务端判断。</p><RouterLink class="button" :to="retryTo" role="button">重试分析</RouterLink></StateNotice>
+      <StateNotice v-if="!report && !active && data.status !== 'failed'" title="暂无报告内容"><button class="secondary" @click="reload">重新读取原任务</button></StateNotice>
+      <div v-if="report || snapshot.quote || snapshot.metrics?.length" class="quantitative-grid">
+        <div class="price-column"><PriceChart :key="String(route.params.runId)" :bars="snapshot.price_bars || []" :status="statuses.bars" :reason="barReason" /></div>
+        <FinancialMetrics :metrics="snapshot.metrics || []" :sources="snapshot.sources || []" :currency="snapshot.security?.currency" />
+      </div>
+      <ResearchSummary v-if="report" :summary="report.summary" :sources="report.sources" />
+      <template v-if="report"><nav class="chapter-nav" aria-label="报告章节"><a v-for="(title,key) in CHAPTERS" :key="key" :href="`#chapter-${key}`">{{ title }}</a><a href="#report-sources">数据来源</a></nav>
+        <div class="chapter-grid"><article v-for="(title,key,index) in CHAPTERS" :id="`chapter-${key}`" :key="key" class="chapter"><p class="eyebrow">第 {{ index+1 }} 章</p><h2>{{ title }}</h2><div class="markdown" v-html="renderMarkdown(report.sections[key].markdown)"></div><EvidenceLinks :ids="report.sections[key].evidence_ids" :sources="report.sources" /></article></div>
       </template>
-      <div class="cards"><article v-for="m in cards" :key="m.metric_id" class="panel"><h3>{{names[m.metric_id]||m.metric_id}}</h3><strong>{{m.value??'暂无数据'}} {{m.unit}}</strong><p>{{m.period?.start}} 至 {{m.period?.end}} {{m.period?.basis}}</p><p>披露时间 {{m.as_of||'未知'}}</p><p>来源 {{m.source_id||'缺失'}}</p></article></div>
-      <template v-if="report"><article v-for="(title,key) in sections" :key="key" class="chapter"><h2>{{title}}</h2><div v-html="html(report.sections[key].markdown)"></div><p class="muted">证据 {{report.sections[key].evidence_ids.join('、')||'该模块未取得有效证据'}}</p></article>
-        <h2>数据来源</h2><ul><li v-for="s in report.sources" :key="s.id"><a v-if="safeURL(s.url)" :href="safeURL(s.url)" target="_blank" rel="noopener noreferrer">{{s.provider}} · {{s.id}}</a><span v-else>{{s.provider}} · {{s.id}}</span> · {{s.as_of}}</li></ul>
-      </template>
+      <section v-if="snapshot.sources?.length" id="report-sources" class="sources"><h2>可核对来源</h2><p class="muted">核对披露期间、发布时间与原始资料；来源不代表对 AI 结论的认可。</p><ul><li v-for="source in snapshot.sources" :id="`source-${source.id}`" :key="source.id"><a v-if="safeURL(source.url)" :href="safeURL(source.url)" target="_blank" rel="noopener noreferrer">{{ source.provider }} · {{ source.id }} ↗</a><span v-else>{{ source.provider }} · {{ source.id }} · 原始链接暂无数据</span><time>{{ formatTime(source.as_of) }}</time></li></ul><DataGapNotice :gaps="gaps" :statuses="statuses" /></section>
     </template>
   </template>
 </section></template>

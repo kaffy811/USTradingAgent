@@ -1,0 +1,10 @@
+<script setup>
+import { computed } from 'vue'
+import { METRICS, formatValue, formatTime, formatPeriod } from '../lib/content.js'
+import { safeURL } from '../lib/markdown.js'
+const props = defineProps({ metrics: { type: Array, default: () => [] }, sources: { type: Array, default: () => [] }, currency: String })
+const cards = computed(() => ['revenue', 'net_income', 'cash', 'liabilities', 'operating_cash_flow'].map(id => ({ id, metric: props.metrics.find(m => m.metric_id === id) })))
+const derived = computed(() => ['profit_margin', 'price_change'].map(id => ({ id, metric: props.metrics.find(m => m.metric_id === id) })))
+const source = metric => props.sources.find(s => s.id === metric?.source_id)
+</script>
+<template><section class="financial-panel" aria-label="核心财务指标"><h2>核心财务指标</h2><div class="metric-grid"><article v-for="{ id, metric } in cards" :key="id" class="metric-card" :data-metric="id"><h3>{{ METRICS[id] }}</h3><strong class="metric-value">{{ formatValue(metric?.value, metric?.unit) }}</strong><p v-if="!metric || metric.value == null" class="missing">暂无数据</p><dl><div><dt>币种 / 单位</dt><dd>{{ currency || '暂无数据' }} / {{ metric?.unit || '暂无数据' }}</dd></div><div><dt>报告期间</dt><dd>{{ formatPeriod(metric?.period) }}</dd></div><div><dt>披露时间</dt><dd>{{ formatTime(metric?.as_of) }}</dd></div><div><dt>来源</dt><dd><a v-if="safeURL(source(metric)?.url)" :href="safeURL(source(metric)?.url)" target="_blank" rel="noopener noreferrer">{{ source(metric).provider }} · {{ metric.source_id }} ↗</a><span v-else>{{ source(metric)?.provider || '暂无数据' }} · 原始链接暂无数据</span></dd></div><div v-if="metric && metric.status !== 'ok'"><dt>数据状态</dt><dd class="missing">{{ metric.status }}</dd></div></dl></article></div><div class="derived-metrics"><div v-for="{ id, metric } in derived" :key="id" :data-metric="id"><span>{{ METRICS[id] }}</span><strong>{{ formatValue(metric?.value, 'ratio') }}</strong><small v-if="metric?.value == null">暂无数据</small><small v-else>{{ formatPeriod(metric.period) }} · {{ formatTime(metric.as_of) }}<template v-if="metric.status !== 'ok'"> · {{ metric.status }}</template></small></div></div></section></template>

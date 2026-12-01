@@ -1,0 +1,98 @@
+{
+  "verified_at": "2026-12-01T01:27:50.082683-05:00",
+  "scope": "Local frontend Stage 3 P0 and P1, real isolated services and browser fault injection",
+  "baseline_reference": "69bc5c996a34a7577800706cc714ea099ed2d9ad (existing project record; no local Git metadata)",
+  "local_commit": null,
+  "remote_ci_run": false,
+  "production_deployed": false,
+  "prd_version": "1.0",
+  "disclaimer_version": "2026_11_v1",
+  "build": {
+    "command": "npm run build --prefix frontend",
+    "status": "passed",
+    "modules": 55
+  },
+  "backend_pytest": {
+    "tests": 311,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 311,
+    "services": [
+      "isolated PostgreSQL 17",
+      "isolated Redis 7"
+    ]
+  },
+  "schema_checks": {
+    "passed": 54,
+    "sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6"
+  },
+  "browser": {
+    "passed": 34,
+    "failed": 0,
+    "page_errors": 0,
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 1000
+      },
+      {
+        "width": 390,
+        "height": 1000
+      }
+    ],
+    "evidence": "artifacts/frontend-stage3/final-browser.json",
+    "scope": "Two real-service integration checks plus 32 frontend state/security/layout/motion checks"
+  },
+  "protected_files": {
+    "checked": 124,
+    "changed": [],
+    "scope": "Entire backend source/test tree, API_CONTRACT.md, report.schema.json"
+  },
+  "external_financial_or_llm_calls": 0,
+  "email": "Fake provider with private container outbox; no real email sent",
+  "p0_before_p1": [
+    "artifacts/frontend-stage3/p0-browser.json",
+    "artifacts/frontend-stage3/p0-browser-current.json"
+  ],
+  "source_sha256": {
+    ".github/workflows/isolated-acceptance.yml": "705bc38f0f2ff88efad7c20cdafa840f9b1862598d18923832ca639a6c4dcf32",
+    "frontend/package.json": "090966abbe08ae9535a677e3d39ea8c5ed87fc089b81b32b0a7e09e78f05f8e7",
+    "frontend/package-lock.json": "71437b6200ff1d6311cb1f8d7c1f56790692849e5603b022687bd224f93be85d",
+    "frontend/src/App.vue": "59c22bc890813e95c6581e8dc204e6931463a352c0992ac8695f8398ce3462d9",
+    "frontend/src/api.js": "d07f1c5f54a975d109ca47b56ee7eb40126fa32de157d4e6b562e112ee9ce0d9",
+    "frontend/src/components/BaseDialog.vue": "918b550857d9d606e32a36b816886df2082aed2c17cf51ca481c0806a8017ab0",
+    "frontend/src/components/DataGapNotice.vue": "a918a4a248a9a5c91a8d9f4dcd0f7b407a16f4bd492f2d95fc9e842036a4958f",
+    "frontend/src/components/DisclaimerDialog.vue": "562788f16f1a8eb06aba6ecdfd86ae776c55498f2caaf245aea28ccc940ec76d",
+    "frontend/src/components/EmailLoginDialog.vue": "3b01e2725de0ec1e743bd3ccfb84d0b5d13a73fadaf062f9609c90d8b835f236",
+    "frontend/src/components/EvidenceLinks.vue": "fb54f01c88049f237cdc62d325bbd0e5027d16c00b59e90e3e31456862e6d775",
+    "frontend/src/components/FinancialMetrics.vue": "62885f34d7b16d953d62b48a8326390761208d71c5913b801148388eb768637f",
+    "frontend/src/components/PageSkeleton.vue": "f4bb37c95b3c93903d6447473bd78e1c0adcd1a4f73cc4fbad76855e1ada1640",
+    "frontend/src/components/PriceChart.vue": "9f83a8ec3629c208e6309d5ccfa77702ff031266fdacdf96c863bc9041c4087b",
+    "frontend/src/components/ResearchSummary.vue": "036b1d18ca5abfabdec28439d99faf78b331998ccb8e92e7386801aabe20455c",
+    "frontend/src/components/StateNotice.vue": "012cf9d18806fec0649d3517660e07734b8da4b1cbb9bc2e25234dfa72df0ad2",
+    "frontend/src/components/StatusBadge.vue": "64cacd605161b5c4321132eeb4e60d0bbba780758c0017a71b4ec8d6e8880694",
+    "frontend/src/composables/useAnalysisRun.js": "27da89d1bba3feaac28f8b4289b1b8ae2e5ecfccd2cb1fc52858c1488c01020d",
+    "frontend/src/lib/content.js": "8a455d0ffd85feecd524af1ff641c0f617d3b67e260a73558c0bdddfb1ecc285",
+    "frontend/src/lib/markdown.js": "b49138c67bdf6eed2d25fe519d7e556941e4100685b2d65a3b9cb88ce13405ee",
+    "frontend/src/lib/research.js": "cfb6ebc75a3f52e910eefd54809095d5ef601e6b954048b222b5411dd61d1e17",
+    "frontend/src/main.js": "1e613a1ead0d93f76aa3061e9f6a723b86bc7a4909e065f51df6aa6d67a521a0",
+    "frontend/src/pages/Analysis.vue": "d41a75b0362140fb90d056af902bad0948b3d1148eb405411ed8e03e240a9cda",
+    "frontend/src/pages/History.vue": "103a2fb546190873157ec84015db53f84673b6cef5619706f5ea70b7cacc7459",
+    "frontend/src/pages/Home.vue": "ab593499eedce598d9cfda732c749435d83988820c8688af15017512ff709aca",
+    "frontend/src/stores/auth.js": "bb8c21afb214bec2c4f9c825ccaeb4dfe01fd0f8798fa5fa8f869e642a390578",
+    "frontend/src/style.css": "38985b6892d82519d4e9c27aef197eea0d4740f4a577a304765c5b00955abd0c",
+    "frontend/src/styles/motion.css": "f5d9f3e3281d0b28c5ae2da437fc602b15054a3647a306620e4fe19ac71c8d6f",
+    "frontend/src/styles/tokens.css": "1484a14ce25a7e1a7908f2ed20b3341c8a415aba4e12790009fe65d2dc5eb650",
+    "frontend/tests/browser-regression.cjs": "c7853af8d9dae04adf56b920d6ae5134d57f61e35c82e7c5edcbd613d036e477",
+    "frontend/tests/compose.browser.yaml": "a57c6a772aaf78ebe1e557e62d7d63bd9db770e2cd3742396085e88c6ee48a55",
+    "frontend/tests/run-browser.cjs": "20dae0b9a649c745152901242227c5276522b5f991a896a041042766138877f4"
+  },
+  "limitations": [
+    "Homepage quota unavailable for accounts with no history; shown as unknown",
+    "History has created_at only; labeled analysis initiation time",
+    "Persisted task errors have error_code without complete retry metadata",
+    "Source URL may be null; no invented links",
+    "Local verification is not a new GitHub CI result or deployment"
+  ]
+}
