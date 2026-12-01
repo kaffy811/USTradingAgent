@@ -57,7 +57,7 @@ async def perform(tools=None,model=None,persist_error=False):
 @pytest.mark.asyncio
 async def test_fixed_demo_and_publish_only_after_commit():
     report,events,saved=await perform()
-    assert report['is_demo'] and report['quote']['price']==100
+    assert 'is_demo' not in report and report['quote']['price']==100
     assert events.index('persisted')<events.index('section_ready')<events.index('report_ready')
     assert report['analysis_as_of']==DEMO_AS_OF.isoformat()
 

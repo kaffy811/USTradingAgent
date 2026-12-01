@@ -14,7 +14,7 @@
 | MVP 栈 | Vue 3 / FastAPI / PostgreSQL / Redis / 单机 Docker Compose / Caddy |
 | 契约来源 | 原版 PRD v1.0，见 [API_CONTRACT.md](API_CONTRACT.md) |
 | 契约状态 | 报告 Schema 已补齐（report-20261130-01）；REST/SSE 等其余缺口仍待冻结 |
-| 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；51 项离线契约检查通过 |
+| 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；运行时已接入完整校验，见 [后端核对记录](docs/backend-contract-audit-20261130.md) |
 | Schema 指纹 | b2bc0993bab795f2b97aefa6c05cfc961e2a8a3c9d7b8d9954b7a1438a9dd26d |
 | 版本基线 | 本轮沿用 PRD v1.0 / 声明 2026_11_v1；v1.0.1 审阅文案不混入本轮报告契约 |
 | 演示发布提交 | `54ff2a36b1e4c500f78666b6995b87592b4afb4f` |
@@ -35,7 +35,7 @@
 - [ ] 补齐 API_CONTRACT.md 第 6.6 节全部协议缺口。
 - [x] 本轮版本基线为 PRD v1.0 / 声明 2026_11_v1。
 - [x] 报告字段、空值、枚举、price_bars、Unicode 计数和严格 Schema 已补齐并通过 51 项离线契约检查。
-- [ ] 新报告契约集成到 API/Worker 并完成实际前后端联调。
+- [x] 新报告契约集成到 API/Worker；已完成离线 HTTP/SSE 回归及前端字段适配，完整隔离 CI 待本轮运行确认。
 - [ ] 完整冻结请求/响应 Required、Optional、nullable、枚举及长度规则。
 - [ ] 前端、后端与 AI 实现逐项核对已冻结契约。
 - [x] 契约与状态文档在同一次 GitHub 提交中保存；真实 SHA 见本文件提交历史。
@@ -95,7 +95,7 @@
 | 编号 | 阻塞 | 解除条件 | 下一步 |
 | --- | --- | --- | --- |
 | B1 | REST 外层、认证/错误体与 SSE 部分协议仍未冻结 | 第 6.6 节剩余项明确并记录决策；报告 Schema 三项已补齐 | 继续补齐其余协议，不把报告 Schema 完成等同全接口完成 |
-| B2 | 新报告 Schema 尚未集成运行时 | 保持 v1.0 / 2026_11_v1；公开报告投影、identity 状态与完整发布前校验适配完成 | 按 API_CONTRACT.md 第 5.4 节处理兼容差异，再联调验收 |
+| B2 | 报告 Schema 运行时已适配，完整隔离 CI 待运行 | 保持 v1.0 / 2026_11_v1；65 项离线后端回归及 51 项 Schema 检查通过 | 核验本轮真实 PostgreSQL/Redis、浏览器、容器及恢复 CI |
 | B3 | 本地目录没有 Git 元数据，CLI 远端 DNS 解析失败 | 本轮改用已登录的 GitHub 网页提交两份文档；提交记录为交付证据 | 后续本地开发仍须使用真正的 Git checkout |
 | B4 | 异机备份/恢复未完成 | 有独立存储及实际恢复证据 | 完成 Step 4 剩余项 |
 | B5 | 真实数据/模型尚未联调 | 数据许可、凭据、费率与受限调用验收完成 | 按 Step 5 逐项推进 |
@@ -178,3 +178,14 @@ git rev-parse HEAD
 | 日期 | 任务 | 改动文件 | 验证及证据 | 未通过 / 阻塞 | 提交 SHA |
 | --- | --- | --- | --- | --- | --- |
 | YYYY-MM-DD | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
+
+## 后端契约适配记录（2026-11-30）
+
+- 采用文档：当前 API_CONTRACT.md / report-20261130-01；远端起始提交 `14d8b9d`，本地无 Git 元数据，未伪造本地提交。
+- 已完成：公开报告 16 字段投影、identity 状态、内部缓存元数据隔离、完整报告发布/持久化/读取校验；旧报告只读投影，不重写历史内容。
+- 模型校验：唯一引用、有效指标与完整派生来源、Unicode 码点及 surrogate、非有限数、重复 JSON 键；最多一次结构修复。
+- SSE：保留未冻结的现有线协议，验证事件帧、阶段文案、固定章节顺序、提交后发布和游标回放；不擅自新增 stage_update/ping/task_failed 约定。
+- 数据库：不修改表、主键、外键或迁移链；app_users / stock_master 原有数据边界保持；本轮真实数据库验证以隔离 CI 为准，不操作生产库。
+- 本地：65 passed / 5 skipped / 0 failed；跳过的 5 项依赖真实 PostgreSQL/Redis。51 项 Schema 检查与前端构建通过。Docker socket 被拒绝，CLI 无法解析 GitHub，使用已登录 GitHub 网页交付。
+- 尚未完成：完整隔离 CI、REST/SSE 第 6.6 节剩余产品决策；公网未部署本轮业务修改，真实行情及 LLM 仍关闭。
+- 详细核对：[docs/backend-contract-audit-20261130.md](docs/backend-contract-audit-20261130.md)。

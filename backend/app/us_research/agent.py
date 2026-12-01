@@ -4,19 +4,22 @@ import re
 from datetime import datetime,timedelta,timezone
 import httpx
 from pydantic import ValidationError
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from app.core.config import settings
 from app.us_research.contracts import DISCLAIMER, DISCLAIMER_VERSION, ModelReport, ResearchError
 from app.us_research.demo import DEMO_AS_OF
 from app.us_research.tools import compute_metrics,evidence_hash
+from app.us_research.report_validation import CHAPTERS,project_report,strict_json_loads,validate_model_shape,validate_report
 
 def validate_model(payload,snapshot):
+    validate_model_shape(payload)
     model=ModelReport.model_validate(payload)
-    allowed={s['id'] for s in snapshot['sources']};metrics={m['metric_id']:m for m in snapshot['metrics'] if m['value'] is not None}
+    allowed={s['id'] for s in snapshot['sources']};metrics={m['metric_id']:m for m in snapshot['metrics'] if m['status']=='ok' and m['value'] is not None}
     texts=[model.summary.headline]
     for p in [*model.summary.key_points,*model.sections.model_dump().values()]:
         d=p.model_dump() if hasattr(p,'model_dump') else p
         if not set(d['evidence_ids'])<=allowed or not set(d['metric_refs'])<=metrics.keys(): raise ValueError('unknown evidence or metric')
-        if any(metrics[m]['source_id'] not in d['evidence_ids'] for m in d['metric_refs']): raise ValueError('metric lacks evidence')
+        if any(not set(metrics[m].get('evidence_ids') or [metrics[m]['source_id']])<=set(d['evidence_ids']) for m in d['metric_refs']): raise ValueError('metric lacks evidence')
         texts.append(d.get('markdown',d.get('text','')))
     for text in texts:
         if re.search(r'[0-9%％]|买入|卖出|止盈|止损|目标价|保证收益|必涨|必跌|\b(?:buy|sell|guaranteed|target price)\b',text,re.I): raise ValueError('unsupported numeric or trading statement')
@@ -54,7 +57,7 @@ class NativeModel:
         usage=raw.get('usage',{})
         if isinstance(usage.get('prompt_tokens'),int) and isinstance(usage.get('completion_tokens'),int):
             await self.repo.settle_model(self.rid,self.token,call_id,usage['prompt_tokens'],usage['completion_tokens'])
-        try: return json.loads(raw['choices'][0]['message']['content'])
+        try: return strict_json_loads(raw['choices'][0]['message']['content'])
         except (ValueError,KeyError,IndexError,TypeError): return {} # counts as first invalid output
 
 async def analyze(security,tools,model,emit,persist,save_snapshot,report_id,*,is_demo=False):
@@ -63,7 +66,7 @@ async def analyze(security,tools,model,emit,persist,save_snapshot,report_id,*,is
     try:
         async with asyncio.timeout(25): modules=await tools.fetch(security,as_of)
     except TimeoutError: raise ResearchError('FETCH_TIMEOUT','数据获取超时，请稍后重试。') from None
-    statuses={k:v.status for k,v in modules.items()}
+    statuses={'identity':'ok',**{k:v.status for k,v in modules.items()}}
     await emit('fetching',statuses)
     quote=modules['quote'];fund=modules['fundamentals'];news=modules['news'];bars=modules['bars']
     metrics=(fund.data or {}).get('metrics',[])
@@ -71,15 +74,18 @@ async def analyze(security,tools,model,emit,persist,save_snapshot,report_id,*,is
     if bars.status=='ok': sources.append({'id':'bars','provider':bars.provider,'url':bars.source_url,'as_of':bars.as_of.isoformat() if bars.as_of else None})
     sources+=(fund.data or {}).get('sources',[])
     sources +=[{'id':n['id'],'provider':news.provider,'url':n['url'],'as_of':n['published_at']} for n in (news.data or [])]
-    snapshot={'security':security,'analysis_as_of':as_of.isoformat(),'quote':quote.data,'price_bars':bars.data or [],
-        'metrics':compute_metrics(metrics,quote.data,bars.data or []),'news':news.data or [],'sources':sources,
+    valid_bars=bars.data if bars.status=='ok' else []
+    snapshot={'security':security,'analysis_as_of':as_of.isoformat(),'quote':quote.data,'price_bars':valid_bars,
+        'metrics':compute_metrics(metrics,quote.data,valid_bars),'news':news.data if news.status=='ok' else [],'sources':sources,
         'source_status':statuses,'data_gaps':[{'module':k,'reason_code':v.reason_code} for k,v in modules.items() if v.status!='ok'],
         'tool_results':{k:v.model_dump(mode='json') for k,v in modules.items()},'is_demo':is_demo}
     for metric in metrics:
-        if metric['value'] is None:
+        if metric['status']!='ok':
             snapshot['data_gaps'].append({'module':'fundamentals:'+metric['metric_id'],'reason_code':'NO_STANDARD_TAG'})
+    snapshot['cache_valid_until']=min(v.fetched_at+timedelta(seconds={'quote':300,'bars':3600,'fundamentals':900,'news':900}[k]) for k,v in modules.items()).isoformat()
     session=(quote.data or {}).get('session','none')
-    key=f'report:v1:{security["id"]}:{session}:{int(as_of.timestamp())//900}:{evidence_hash(snapshot)}:{"demo-v1" if is_demo else settings.research_llm_model}:{settings.research_prompt_version}:{settings.research_schema_version}'
+    evidence={k:v for k,v in snapshot.items() if k!='cache_valid_until'}
+    key=f'report:v1:{security["id"]}:{session}:{int(as_of.timestamp())//900}:{evidence_hash(evidence)}:{"demo-v1" if is_demo else settings.research_llm_model}:{settings.research_prompt_version}:{settings.research_schema_version}'
     merged=await save_snapshot(snapshot,key)
     if merged: return {'merged_into':str(merged)}
     if quote.status!='ok' or not quote.data: raise ResearchError('QUOTE_UNAVAILABLE','行情暂不可用，无法生成新的研究报告。可查看历史快照。')
@@ -92,20 +98,20 @@ async def analyze(security,tools,model,emit,persist,save_snapshot,report_id,*,is
             await emit('validating',statuses)
             output=validate_model(payload,snapshot)
             break
-        except (ValidationError,ValueError):
+        except (ValidationError,SchemaValidationError,ValueError):
             if attempt: raise ResearchError('OUTPUT_INVALID','AI 分析暂未完成，已获取的数据仍可查看。') from None
         except TimeoutError: raise ResearchError('MODEL_TIMEOUT','AI 分析暂未完成，已获取的数据仍可查看。') from None
     if bars.status!='ok': output['sections']['price_context']={'markdown':'历史行情不足，已跳过价格趋势分析。','evidence_ids':[],'metric_refs':[]}
     if fund.status!='ok': output['sections']['fundamentals']={'markdown':'财务数据暂不可用，已跳过财务分析。','evidence_ids':[],'metric_refs':[]}
     if news.status!='ok': output['sections']['catalysts']={'markdown':'新闻服务暂不可用，近期事件可能不完整。','evidence_ids':[],'metric_refs':[]}
-    elif not news.data: output['sections']['catalysts']={'markdown':'最近七天未从当前数据源获取相关新闻，不代表没有相关事件。','evidence_ids':[],'metric_refs':[]}
-    cache_valid_until=min(v.fetched_at+timedelta(seconds={'quote':300,'bars':3600,'fundamentals':900,'news':900}[k]) for k,v in modules.items())
-    report={**snapshot,**output,'schema_version':settings.research_schema_version,'report_id':str(report_id),
-        'cache_valid_until':cache_valid_until.isoformat(),
+    elif not news.data: output['sections']['catalysts']={'markdown':'最近 7 天未从当前数据源获取相关新闻，不代表没有相关事件。','evidence_ids':[],'metric_refs':[]}
+    report=project_report({**snapshot,**output,'schema_version':settings.research_schema_version,'report_id':str(report_id),
         'generated_at':datetime.now(timezone.utc).isoformat(),'status':'partial' if snapshot['data_gaps'] else 'completed',
-        'disclaimer_version':DISCLAIMER_VERSION,'disclaimer_text':DISCLAIMER}
-    report.pop('tool_results');report.pop('news')
+        'disclaimer_version':DISCLAIMER_VERSION,'disclaimer_text':DISCLAIMER})
+    try: validate_report(report,snapshot)
+    except (SchemaValidationError,ValueError,KeyError,TypeError):
+        raise ResearchError('OUTPUT_INVALID','AI 分析暂未完成，已获取的数据仍可查看。') from None
     await persist(report) # must commit before publishing any validated chapter
-    for chapter,value in output['sections'].items(): await emit('section_ready',{'chapter':chapter,**value})
+    for chapter in CHAPTERS: await emit('section_ready',{'chapter':chapter,**output['sections'][chapter]})
     await emit('report_ready',{'report_id':str(report_id),'status':report['status']})
     return report

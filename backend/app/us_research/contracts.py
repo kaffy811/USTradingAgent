@@ -21,7 +21,7 @@ class ResearchError(Exception):
         super().__init__(code)
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
 
 class ToolResult(Strict):
     status: Literal['ok','missing','stale','failed']
@@ -33,16 +33,16 @@ class ToolResult(Strict):
     data: Any
 
 class Point(Strict):
-    text: str = Field(max_length=200)
+    text: str = Field(min_length=1,max_length=200)
     evidence_ids: list[str]
     metric_refs: list[str]
 
 class Summary(Strict):
-    headline: str = Field(max_length=120)
+    headline: str = Field(min_length=1,max_length=120)
     key_points: list[Point] = Field(max_length=3)
 
 class Section(Strict):
-    markdown: str = Field(max_length=500)
+    markdown: str = Field(min_length=1,max_length=500)
     evidence_ids: list[str]
     metric_refs: list[str]
 

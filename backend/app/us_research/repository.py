@@ -3,12 +3,14 @@ import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, func, null, or_, select, update
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from app.core.database import AsyncSessionLocal
 from app.core.config import settings
 from app.models.user import User
 from app.models.stock_master import StockMaster
 from app.models.research import AnalysisRun, ResearchReport
 from app.us_research.contracts import DISCLAIMER_VERSION, ResearchError
+from app.us_research.report_validation import public_report,validate_report
 
 ACTIVE=('queued','fetching','analyzing','validating')
 DONE=('completed','partial','failed')
@@ -94,13 +96,18 @@ class Repository:
             if not row: raise ResearchError('NOT_FOUND','记录不存在或无权访问。',404,False)
             run,report=row; count=await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.quota_date==now().date(),AnalysisRun.quota_state.in_(('reserved','settled'))))
             expired=aware(report.retain_until)<=now() or (report.status in ('completed','partial') and report.report_jsonb is None)
+            output=None
+            if not expired and report.report_jsonb is not None:
+                try: output=public_report(report.report_jsonb,report.data_snapshot_jsonb)
+                except (SchemaValidationError,ValueError,KeyError,TypeError):
+                    raise ResearchError('REPORT_INVALID','报告未通过数据校验，请稍后重试。',503,False) from None
             return {'run_id':str(run.id),'report_id':str(report.id),'status':report.status,'cache_hit':run.cache_hit,
                     'ticker':run.ticker,'company_name':run.company_name,'created_at':run.created_at.isoformat(),
                     'quota_remaining':max(0,3-count),'quota_reset_at':(now()+timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0).isoformat(),
                     'module_status':report.source_status_jsonb or {},'error_code':report.error_code,
                     'expired':expired,'is_demo':report.model_version=='demo-v1',
                     'snapshot':None if expired else report.data_snapshot_jsonb,
-                    'report':None if expired else report.report_jsonb}
+                    'report':output}
 
     async def history(self,user_id,cursor=None,limit=20):
         async with self.sessions() as db:
@@ -172,10 +179,13 @@ class Repository:
     async def finish(self,rid,token,report=None,error=None):
         async with self.sessions() as db, db.begin():
             row=await self._current(db,rid,token,check_deadline=report is not None)
+            if report is not None:
+                validate_report(report,row.data_snapshot_jsonb)
+                if report['report_id']!=str(row.id): raise ValueError('Report identity mismatch')
             row.status=report['status'] if report else 'failed';row.finished_at=now();row.error_code=error
             if report:
                 row.report_jsonb=report
-                row.expires_at=min(now()+timedelta(seconds=300),aware(row.retain_until),datetime.fromisoformat(report['cache_valid_until']))
+                row.expires_at=min(now()+timedelta(seconds=300),aware(row.retain_until),datetime.fromisoformat(row.data_snapshot_jsonb['cache_valid_until']))
             await self._settle(db,rid,report is not None)
 
     async def reserve_model(self,rid,token,input_tokens=10000,output_tokens=3000):

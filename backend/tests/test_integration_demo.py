@@ -102,7 +102,7 @@ async def test_real_email_bearer_contract_search_report_history(integrated):
     replay=await client.post('/api/analysis/runs',headers=headers,json=body);assert replay.json()['run_id']==run['run_id']
     job=await repo.claim();await run_job(job,repo)
     r=await client.get('/api/analysis/runs/'+run['run_id'],headers=headers);assert r.json()['status']=='completed',r.text
-    report=r.json()['report'];assert report['is_demo'] and report['quote']['price']==100
+    report=r.json()['report'];assert r.json()['is_demo'] and report['quote']['price']==100
     history=(await client.get('/api/history',headers=headers)).json();assert history['items'][0]['run_id']==run['run_id']
     event=(await client.get('/api/analysis/runs/'+run['run_id']+'/events',headers=headers)).text
     assert 'event: report_ready' in event

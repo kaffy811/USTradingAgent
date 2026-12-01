@@ -2,6 +2,9 @@ name: Isolated MVP acceptance
 
 on:
   workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -76,8 +79,13 @@ jobs:
       - name: Create the separate empty database
         run: docker exec '${{ job.services.postgres.id }}' createdb -U us_test us_fresh_test
       - name: Test real PostgreSQL migration, concurrency and real Redis
+        # Root schema remains canonical; the backend image ships a checked copy.
         working-directory: backend
         run: python -m pytest -q -p no:cacheprovider --junitxml=../artifacts/pytest.xml
+      - name: Verify the frozen report schema and packaged runtime copy
+        run: |
+          python verify_report_schema.py
+          cmp report.schema.json backend/app/us_research/report.schema.json
       - name: Build the standalone three-page frontend
         working-directory: frontend
         run: |

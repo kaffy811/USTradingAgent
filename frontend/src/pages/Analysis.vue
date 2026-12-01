@@ -65,7 +65,7 @@ onBeforeUnmount(()=>{alive=false;window.removeEventListener('offline',disconnect
       <p role="status">{{connection}}</p><p v-if="data.cache_hit">已复用有效缓存，不占用新生成额度。</p>
       <p v-if="data.status==='failed'" role="alert">分析未完成：{{data.error_code}}。<RouterLink to="/">返回首页重试</RouterLink></p>
       <template v-if="report"><h2>{{report.summary.headline}}</h2><p>生成时间 {{report.generated_at}} UTC</p><p>分析截止 {{report.analysis_as_of}} UTC</p>
-        <p v-if="report.quote">分钟收盘价 {{report.quote.price}} {{report.quote.currency}} · 行情时间 {{report.quote.as_of}} · {{report.quote.session_label}} · 授权延迟 {{report.quote.delay_seconds}} 秒</p>
+        <p v-if="report.quote">分钟收盘价 {{report.quote.price}} {{report.security.currency}} · 行情时间 {{report.quote.as_of}} · {{data.snapshot?.quote?.session_label}} · 授权延迟 {{report.quote.delay_seconds}} 秒</p>
         <ul v-if="report.data_gaps.length" class="warning"><li v-for="gap in report.data_gaps" :key="gap.module">{{gap.module}}：{{gap.reason_code}}</li></ul>
         <section v-if="report.price_bars.length"><div ref="chartEl"></div><p class="muted">拆股调整，不含分红总回报。</p></section>
         <p v-else>历史行情不足，已跳过价格趋势分析。</p>

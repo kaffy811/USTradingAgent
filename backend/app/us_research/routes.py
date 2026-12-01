@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime,timezone
 from fastapi import APIRouter,Depends,Header,Query,Request,Response
 from fastapi.responses import JSONResponse,StreamingResponse
-from pydantic import BaseModel,ConfigDict,Field
+from pydantic import BaseModel,ConfigDict
 import httpx
 from app.core.config import settings
 from app.dependencies import get_current_user
@@ -22,7 +22,7 @@ from app.services.auth_rate_limit import client_ip
 router=APIRouter();repo=Repository()
 class CreateRun(BaseModel):
     model_config=ConfigDict(extra='forbid')
-    ticker:str=Field(max_length=128)
+    ticker:str
     disclaimer_version:str
 
 @router.get('/api/config')
