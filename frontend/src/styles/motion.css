@@ -1,24 +1,27 @@
-/* P1: only focused search and active analysis get a moving border. */
+/* Moving borders remain confined to focused search and active analysis. */
 .search-shell,.progress-panel{position:relative;isolation:isolate}
 .search-shell:focus-within::before,.progress-panel::before{
   content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(110deg,transparent 15%,var(--accent) 45%,transparent 75%);
-  background-size:250% 100%;opacity:.65;
+  background-size:250% 100%;opacity:.8;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
 }
-.app-header{background:#0B0E11E8;backdrop-filter:blur(12px)}
+.app-header{background:#0B0E11ED;backdrop-filter:blur(12px)}
 button,.button,.history-row{transition:background-color .16s ease,box-shadow .16s ease}
-button:not(:disabled):hover,.button:hover{box-shadow:0 0 0 1px #67E8A944}
+button:not(:disabled):hover,.button:hover{box-shadow:0 0 0 1px var(--accent)}
 .history-row:hover{background:var(--surface-raised)}
 @media(prefers-reduced-motion:no-preference){
   .search-shell:focus-within::before,.progress-panel::before{animation:border-drift 3.2s linear infinite}
   .stages [aria-current=step]>span{animation:stage-breathe 2s ease-in-out infinite}
+  .status-badge:is(.queued,.fetching,.analyzing,.validating)>span{animation:stage-breathe 2s ease-in-out infinite}
+  .skeleton-line,.skeleton-block{animation:skeleton-breathe 1.8s ease-in-out infinite}
 }
 @media(prefers-reduced-motion:reduce){
-  .search-shell:focus-within::before,.progress-panel::before{animation:none;background:var(--accent);opacity:.45}
-  .stages [aria-current=step]>span{animation:none}
+  .search-shell:focus-within::before,.progress-panel::before{animation:none;background:var(--accent);opacity:.6}
+  .stages [aria-current=step]>span,.status-badge>span,.skeleton-line,.skeleton-block{animation:none}
   button,.button,.history-row{transition:none}
 }
 @keyframes border-drift{from{background-position:200% 0}to{background-position:-50% 0}}
 @keyframes stage-breathe{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes skeleton-breathe{0%,100%{background:var(--surface-raised)}50%{background:var(--border)}}
