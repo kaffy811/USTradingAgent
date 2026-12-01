@@ -17,7 +17,7 @@ from app.services import email_login
 from app.services.email_sender import FakeEmailSender
 from app.us_research import cache
 from app.us_research.contracts import ResearchError
-from app.us_research.worker import publish
+from app.us_research.worker import publish,sec_limit
 
 
 @pytest_asyncio.fixture
@@ -91,3 +91,13 @@ async def test_real_email_code_is_consumed_once_under_race(real_redis, monkeypat
     )
     assert sum(r is None for r in results) == 1
     assert sum(isinstance(r, HTTPException) and r.status_code == 401 for r in results) == 1
+
+
+async def test_real_sec_lua_enforces_global_rolling_window(real_redis):
+    import time
+    await real_redis.delete('us:sec:window:v2')
+    started=time.monotonic()
+    await asyncio.gather(*(sec_limit(real_redis) for _ in range(8)))
+    assert time.monotonic()-started>=0.9
+    assert await real_redis.zcard('us:sec:window:v2')<=5
+    assert 0<await real_redis.pttl('us:sec:window:v2')<=2000

@@ -22,6 +22,8 @@ async def exercise_lifecycle(repo, user_id, security, monkeypatch):
     await repo.recover()  # Resumed work must not hit the first-queue 60s limit.
     second = await repo.claim()
     assert second and second['id'] == first['id'] and second['token'] != first['token']
+    assert second['analysis_as_of'] == first['analysis_as_of']
+    assert second['deadline'] == first['deadline']
     with pytest.raises(ResearchError, match='LEASE_LOST'):
         await repo.finish(first['id'], first['token'], error='STALE_WORKER')
     await run_job(second, repo)

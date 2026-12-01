@@ -89,7 +89,8 @@ async def test_derived_metric_requires_all_underlying_evidence():
     model = await DemoModel().generate({})
     model['summary']['key_points'] = []
     for part in model['sections'].values():
-        part.update(evidence_ids=[], metric_refs=[])
+        part.update(markdown='资料不足，无法判断。',evidence_ids=[], metric_refs=[])
+    model['sections']['fundamentals']['markdown']='可依据已披露指标观察盈利结构。'
     model['sections']['fundamentals'].update(evidence_ids=['one'], metric_refs=['profit_margin'])
     with pytest.raises(ValueError, match='lacks evidence'):
         validate_model(model, snapshot)
@@ -126,7 +127,8 @@ async def test_stale_bars_are_removed_before_computation():
             return value
     value, _, _ = await perform(tools=StaleBars(), model=AvailableEvidenceModel())
     assert value['status'] == 'partial' and value['price_bars'] == []
-    assert not any(m['metric_id'] == 'price_change' for m in value['metrics'])
+    change=next(m for m in value['metrics'] if m['metric_id']=='price_change')
+    assert change['value'] is None and change['status']=='missing'
 
 
 async def test_full_validation_failure_never_publishes_or_settles(integrated, monkeypatch):
