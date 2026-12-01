@@ -1,6 +1,6 @@
 {
   "date": "2026-12-01",
-  "status": "technical_restore_and_schedule_passed_manual_escrow_and_browser_pending",
+  "status": "technical_restore_schedule_and_user_confirmed_escrow_passed_browser_pending",
   "user_approval": {
     "bucket_scoped_iam_and_key": true,
     "temporary_restore_instance_budget_usd": 1,
@@ -260,7 +260,8 @@
     },
     "finished_at": "2026-12-01T18:25:59.937349+00:00"
   },
-  "recovery_password_independent_escrow_confirmed": false,
+  "recovery_password_independent_escrow_confirmed": true,
+  "recovery_password_escrow_confirmation_basis": "user confirmed independently saved on 2026-12-01; secret not requested or inspected",
   "authenticated_browser_on_restored_host": "not_performed",
   "public_post_deployment_authenticated_browser": "pending_normal_email_login",
   "production_os_restart_verified": true,

@@ -1,0 +1,191 @@
+{
+  "base_commit": "2485dff6b4357270f1761b3c9a0cbb89cdbb0290",
+  "review_branch": "google-alpaca-private-beta-20261201",
+  "status": "local_passed_isolated_ci_pending",
+  "migration_files_changed": [],
+  "new_database_columns": [],
+  "reused_user_columns": [
+    "google_sub",
+    "email_login_address",
+    "email_verified_at"
+  ],
+  "spa_routes": [
+    "/",
+    "/analysis/{run_id}",
+    "/history"
+  ],
+  "google_default_client_id": null,
+  "market_data_provider_default": "alpaca",
+  "default_mode": "demo",
+  "real_financial_calls": 0,
+  "real_model_calls": 0,
+  "local_backend": {
+    "tests": 370,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 8,
+    "passed": 362,
+    "original_real_service_cases_skipped": 6,
+    "new_real_pg_registration_cases_skipped": 2
+  },
+  "frontend_build": {
+    "status": "passed",
+    "modules": 58
+  },
+  "frozen_schema_sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+  "browser": {
+    "status": "isolated_ci_pending",
+    "original_checks": 38,
+    "new_google_checks": 4,
+    "expected_checks": 42
+  },
+  "candidate_file_count": 37,
+  "candidate_files": [
+    {
+      "path": ".env.example",
+      "sha256": "d1872ba4291fbcf9af9258088a9253b7f252726e5df1d637d4496e476885bcde"
+    },
+    {
+      "path": "compose.demo.yaml",
+      "sha256": "7d3ed9c3e6bfec0752e35b12e6254feb98fb76a50ac537357db789dcaf8aca33"
+    },
+    {
+      "path": "STATUS.md",
+      "sha256": "9c63379258406d45bc7472612ebdeba181c51f3b131384d7fcb6de4b6cc422f8"
+    },
+    {
+      "path": "backend/app/core/config.py",
+      "sha256": "08d36a93232674f23e3c5a61db2311e73d37320da1cc00d84b10bb2ec8e2044a"
+    },
+    {
+      "path": "backend/app/main.py",
+      "sha256": "622364ad7e32aa081363243e79691969b53d2ee8fbe4e6a9ea22b4ef4e7a0278"
+    },
+    {
+      "path": "backend/app/demo_preflight.py",
+      "sha256": "396ce8358033d668a216736d4569ce80494e40dc003f8f454c4ffafae9342f7e"
+    },
+    {
+      "path": "backend/app/routers/auth.py",
+      "sha256": "4180f964ded6927bd9f2f0660c174eb4f36fb0aa7f761efd548acb5f6e60c8c6"
+    },
+    {
+      "path": "backend/app/services/account_admission.py",
+      "sha256": "ced7670736f08bdc429466fe2b5ff53775532b255ef17904e52d5afb4226a4c8"
+    },
+    {
+      "path": "backend/app/services/email_login.py",
+      "sha256": "6680b98c2d3041a42ea2bb171f144d44d6550ef0be21761390b7bd9358a41f21"
+    },
+    {
+      "path": "backend/app/services/google_auth.py",
+      "sha256": "14acbe4ae68a285abd6a5c1faea1823c532111df2a67059c86f392807e35f920"
+    },
+    {
+      "path": "backend/app/us_research/routes.py",
+      "sha256": "a9cd1b8e41188e93bce5fbae3c67786f77f00cdd356d401320c056eab6fc85f5"
+    },
+    {
+      "path": "backend/app/us_research/runtime_mode.py",
+      "sha256": "e05defda65ecf88e8ca0b271a8449a89d916de8f2586a055c2dca7a2675128e6"
+    },
+    {
+      "path": "backend/app/us_research/tools.py",
+      "sha256": "7417afa6fd4c1a5844347c786bf228892714ab4a288fadd33a40ec967e5c454e"
+    },
+    {
+      "path": "backend/app/us_research/cache.py",
+      "sha256": "130b16720d64f8a6855a3a9cf04959a78c32bb9c937a653c05b4b82664fb1411"
+    },
+    {
+      "path": "backend/app/us_research/context_builder.py",
+      "sha256": "add0187bd6a87c4395a90ae5e4b3b14f7b6023adf241c5e41b2405cd54acaddf"
+    },
+    {
+      "path": "backend/app/us_research/repository.py",
+      "sha256": "654afd7f68a1c2b836baae09f1b85a633c3ce416c779ec1b302ef9eb3833b65d"
+    },
+    {
+      "path": "backend/app/us_research/worker.py",
+      "sha256": "2b02e30ba6eabd6a7a6fe67957d5cb2b2e22c2fbc30532ec957756ab90c0004c"
+    },
+    {
+      "path": "backend/app/us_research/adapters/alpaca.py",
+      "sha256": "9a6709d6a84eccc8e3542211e36c4e7ecd3cf5f2521eb5240dffd68c2f14df54"
+    },
+    {
+      "path": "backend/app/us_research/adapters/massive.py",
+      "sha256": "42f93cfda8d4a5c0fff60af07897ceaa891849bd3d25b57fbafa7581a1bf49c4"
+    },
+    {
+      "path": "backend/app/us_research/adapters/common.py",
+      "sha256": "9c3af336bb4c1802d1a608bda2342990521f02e4bc6a63929b5a6d60ad0bae72"
+    },
+    {
+      "path": "backend/tests/conftest.py",
+      "sha256": "d0ec52bbb9c6bb9d3d22d60e8b31e164fc1218d19b83d833eb9e079c2bd6ca15"
+    },
+    {
+      "path": "backend/tests/test_context_builder.py",
+      "sha256": "f490cebeea52c9fe1811c410748497dbcea1023703c388fd8b0dfb30db111e9b"
+    },
+    {
+      "path": "backend/tests/test_massive_adapter.py",
+      "sha256": "e66a3b8181dc659217778cd5865fe5d9a0b9a9c3328d5ef2b3525b98082b5893"
+    },
+    {
+      "path": "backend/tests/test_google_auth_and_cap.py",
+      "sha256": "fd29899d4529edef84eef129f76191d2253162f909d8331a3fa77c8fac020c1f"
+    },
+    {
+      "path": "backend/tests/test_alpaca_adapter.py",
+      "sha256": "63b43b04a37e36934c8d4b84c6ae13476c9c54dc76faf7c7a755e4e0d3649dcc"
+    },
+    {
+      "path": "frontend/src/api.js",
+      "sha256": "b11871ab55acb716cdaad630c0f82e8a5b467a0d6c29bd5124b382f9f8c83b54"
+    },
+    {
+      "path": "frontend/src/stores/auth.js",
+      "sha256": "34d9cc07729fe9310d2d19806f729582c570fa9a8f7b83b2bbeadb6576ac6716"
+    },
+    {
+      "path": "frontend/src/components/EmailLoginDialog.vue",
+      "sha256": "73ad8dd2db48ad82c73a9fbf860559d74893cd982a5fa8d2573462dab8e412df"
+    },
+    {
+      "path": "frontend/src/lib/google.js",
+      "sha256": "f6e42a8de32a526ec72ee0830f7f00303456f0ed9079821d5669906f9a860e81"
+    },
+    {
+      "path": "frontend/tests/browser-regression.cjs",
+      "sha256": "a5759d5876d8720a18174103563c42a1ac4895c4c071b1ceb605ae9be340b3d6"
+    },
+    {
+      "path": "deploy/Caddyfile",
+      "sha256": "a2f18eef95a2198febab90712776f44e50bf27293ace1a878635964387fd1a8f"
+    },
+    {
+      "path": "deploy/demo.env.example",
+      "sha256": "da45460192e0ec4227676ca63352a2e8a407aa1c827730b86680ca08d83ae744"
+    },
+    {
+      "path": "docs/google-alpaca-private-beta.md",
+      "sha256": "e9f6e635e9b957ca57e77d647ad4713612b9e6293a80a504cda966718c8c8bf4"
+    },
+    {
+      "path": "docs/google-alpaca-pending-files.md",
+      "sha256": "43234418552452394ca9d3950bd384e3115442c91dc8252b74376ea242759530"
+    },
+    {
+      "path": "docs/b4-offhost-restore-20261201.md",
+      "sha256": "533bcd05ba35f616a7230771c2a677871047f52f446d2a0d90a329e3c061c820"
+    },
+    {
+      "path": "docs/b4-offhost-restore-20261201.json",
+      "sha256": "7c442e4027daf77f25bf24ed3850741de4e28d91b3d662a28f19d346e6e52e50"
+    }
+  ],
+  "manifest_self_hash": "excluded to avoid recursive digest",
+  "ci": null
+}
