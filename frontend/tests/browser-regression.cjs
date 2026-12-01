@@ -7,9 +7,13 @@ const path = require('node:path')
 const { execFile } = require('node:child_process')
 const { promisify } = require('node:util')
 const exec = promisify(execFile)
-const root = path.resolve(__dirname, '../..'), out = path.join(root, 'artifacts/frontend-stage3')
+const root = path.resolve(__dirname, '../..'), out = path.resolve(root, process.env.FRONTEND_ARTIFACT_DIR || 'artifacts/frontend-stage3')
 const base = process.env.FRONTEND_BASE || 'http://127.0.0.1:4173'
-const evidence = { scope: process.env.CHECK_MOTION === '1' ? 'Frontend P0 and P1 browser regression' : 'Frontend P0 browser regression', real_financial_provider_calls: 0, checks: [], page_errors: [], status: 'running' }
+const evidence = {
+  scope: process.env.CHECK_TERMINAL === '1' ? 'Frontend Stage 3.5 terminal browser regression' : process.env.CHECK_MOTION === '1' ? 'Frontend P0 and P1 browser regression' : 'Frontend P0 browser regression',
+  service_integration_requested: Boolean(process.env.INTEGRATION_BASE),
+  real_financial_provider_calls: 0, checks: [], page_errors: [], status: 'running',
+}
 const clone = x => structuredClone(x)
 const pause = ms => new Promise(r => setTimeout(r, ms))
 let browser, fixture
@@ -313,11 +317,52 @@ async function motionChecks(){
     await page.goto(base+'/analysis/run-a');await page.locator('.progress-panel').waitFor();assert.equal(await page.locator('.progress-panel').evaluate(e=>getComputedStyle(e,'::before').animationName),'none');assert.equal(await page.locator('.stages [aria-current] span').evaluate(e=>getComputedStyle(e).animationName),'none');await ctx.close()
   })
 }
+async function terminalChecks(){
+  await test('Stage 3.5 theme palette, tabular figures and text contrast',async()=>{
+    const {ctx,page}=await world();await page.goto(base+'/analysis/run-a');await page.locator('.summary-card').waitFor()
+    const theme=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return Object.fromEntries(['--background','--surface','--surface-raised','--border','--text','--secondary','--muted','--positive','--negative','--accent','--warning','--link','--accent-ink'].map(k=>[k,s.getPropertyValue(k).trim().toUpperCase()]))})
+    assert.equal(theme['--background'],'#0B0E11');assert.equal(theme['--surface'],'#181C23');assert.equal(theme['--accent'],'#2962FF');assert.equal(theme['--positive'],'#0ECB81');assert.equal(theme['--negative'],'#F6465D')
+    const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722}
+    for(const [fg,bg] of [['--text','--surface'],['--secondary','--surface'],['--muted','--surface-raised'],['--link','--surface'],['--accent-ink','--accent'],['--positive','--surface'],['--negative','--surface'],['--warning','--surface']]){const values=[lum(theme[fg]),lum(theme[bg])].sort((a,b)=>a-b);assert.ok((values[1]+.05)/(values[0]+.05)>=4.5,fg+' contrast')}
+    assert.equal(await page.locator('.quote-value,.metric-value,.derived-metrics strong,.report-metadata').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).fontVariantNumeric.includes('tabular-nums'))),true)
+    await ctx.close()
+  })
+  await test('Stage 3.5 quote anchor uses backend price_change and dashboard section order',async()=>{
+    const {ctx,page}=await world();await page.goto(base+'/analysis/run-a');await page.locator('.summary-card').waitFor()
+    const change=fixture.metrics.find(m=>m.metric_id==='price_change')
+    const expected=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:2}).format(change.value)
+    assert.ok((await page.getByTestId('quote-change').innerText()).includes(expected))
+    assert.equal(await page.locator('.chapter-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2)
+    assert.equal(await page.evaluate(()=>document.querySelector('.quantitative-grid').compareDocumentPosition(document.querySelector('.summary-card')) & Node.DOCUMENT_POSITION_FOLLOWING),4)
+    await ctx.close()
+    const missing=await world({nullDerived:true});await missing.page.goto(base+'/analysis/run-a');await missing.page.getByTestId('quote-change').waitFor();assert.equal((await missing.page.getByTestId('quote-change').innerText()).trim(),'—');await missing.ctx.close()
+  })
+  await test('Stage 3.5 crosshair OHLCV matches the original backend daily bar',async()=>{
+    const {ctx,page}=await world();await page.goto(base+'/analysis/run-a');await page.locator('.price-chart canvas').first().waitFor()
+    const chart=page.getByTestId('price-chart');await chart.scrollIntoViewIfNeeded();const box=await chart.boundingBox();let selected=false
+    for(const x of [.05,.15,.25,.35,.45,.55,.65,.75,.85]){
+      await page.mouse.move(box.x+box.width*x,box.y+box.height*.45);await pause(40)
+      if((await page.locator('.chart-period strong').innerText())===fixture.price_bars[0].time && (await page.locator('.chart-period small').innerText()).includes('所选交易日')){selected=true;break}
+    }
+    assert.equal(selected,true,'Hover must select the actual first backend candle')
+    for(const key of ['open','high','low','close','volume']){const shown=await page.locator(`[data-ohlcv="${key}"]`).innerText();assert.equal(Number(shown.replaceAll(',','')),fixture.price_bars[0][key])}
+    await page.screenshot({path:path.join(out,'crosshair-desktop.png'),fullPage:true});await ctx.close()
+  })
+  await test('Stage 3.5 dark skeleton, deep glass dialog and reduced-motion states',async()=>{
+    let release;const gate=new Promise(r=>release=r)
+    const {ctx,page}=await world({width:390,delayRead:()=>gate});await page.goto(base+'/analysis/run-a');await page.locator('.skeleton-block').waitFor()
+    assert.equal(await page.locator('.skeleton-block').evaluate(e=>getComputedStyle(e).animationName),'skeleton-breathe')
+    await page.screenshot({path:path.join(out,'skeleton-mobile.png'),fullPage:true})
+    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.skeleton-block').evaluate(e=>getComputedStyle(e).animationName),'none')
+    release();await page.locator('.summary-card').waitFor();assert.equal(await page.locator('.chapter-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);await ctx.close()
+    const login=await world({auth:false,width:390});await login.page.goto(base+'/?login=1');await login.page.getByRole('dialog',{name:'邮箱登录'}).waitFor();assert.ok(await login.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await login.page.screenshot({path:path.join(out,'login-mobile.png'),fullPage:true});await login.ctx.close()
+  })
+}
 ;(async()=>{
   await fs.mkdir(out,{recursive:true})
   try{
     browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})})
-    await integration();await allStates();if(process.env.CHECK_MOTION==='1')await motionChecks();assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
+    await integration();await allStates();if(process.env.CHECK_MOTION==='1')await motionChecks();if(process.env.CHECK_TERMINAL==='1')await terminalChecks();assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
   }catch(e){evidence.status='failed';evidence.error=e.stack;process.exitCode=1}
   finally{await browser?.close();evidence.passed=evidence.checks.filter(t=>t.status==='passed').length;evidence.failed=evidence.checks.filter(t=>t.status==='failed').length;evidence.completed_at=new Date().toISOString();await fs.writeFile(path.join(out,process.env.EVIDENCE_FILE || 'p0-browser.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify({status:evidence.status,passed:evidence.passed,failed:evidence.failed,error:evidence.error},null,2))}
 })()

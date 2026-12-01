@@ -4,7 +4,7 @@ const path = require('node:path')
 const net = require('node:net')
 const { spawn } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
-const root = path.resolve(__dirname,'../..'), out = path.join(root,'artifacts/frontend-stage3')
+const root = path.resolve(__dirname,'../..'), out = path.resolve(root, process.env.FRONTEND_ARTIFACT_DIR || 'artifacts/frontend-stage35')
 const project = `us-frontend-${Date.now()}-${randomBytes(3).toString('hex')}`
 const docker = process.env.DOCKER_BIN || 'docker'
 const compose = ['compose','--env-file','/dev/null','-p',project,'-f','compose.acceptance.yaml','-f','frontend/tests/compose.browser.yaml']
@@ -21,7 +21,7 @@ async function ready(url){for(let i=0;i<100;i++){try{if((await fetch(url)).ok)re
 ;(async()=>{
   await fs.mkdir(out,{recursive:true});log=await fs.open(path.join(out,'compose.log'),'w');browserLog=await fs.open(path.join(out,'browser.log'),'w')
   const uiPort=await freePort(), previewPort=await freePort()
-  env={...process.env,CHECK_MOTION:process.env.CHECK_MOTION || '1',EVIDENCE_FILE:process.env.EVIDENCE_FILE || 'final-browser.json',SECRET_KEY:randomBytes(32).toString('hex'),EMAIL_VERIFICATION_HMAC_SECRET:randomBytes(32).toString('hex'),FRONTEND_TEST_PORT:String(uiPort),TEST_COMPOSE_ARGS:JSON.stringify(compose),INTEGRATION_BASE:`http://127.0.0.1:${uiPort}`,FRONTEND_BASE:`http://127.0.0.1:${previewPort}`}
+  env={...process.env,FRONTEND_ARTIFACT_DIR:path.relative(root,out),CHECK_TERMINAL:process.env.CHECK_TERMINAL || '1',CHECK_MOTION:process.env.CHECK_MOTION || '1',EVIDENCE_FILE:process.env.EVIDENCE_FILE || 'final-browser.json',SECRET_KEY:randomBytes(32).toString('hex'),EMAIL_VERIFICATION_HMAC_SECRET:randomBytes(32).toString('hex'),FRONTEND_TEST_PORT:String(uiPort),TEST_COMPOSE_ARGS:JSON.stringify(compose),INTEGRATION_BASE:`http://127.0.0.1:${uiPort}`,FRONTEND_BASE:`http://127.0.0.1:${previewPort}`}
   try{
     await fs.access(path.join(root,'frontend/dist/index.html'))
     await run(docker,[...compose,'up','--build','-d'],['ignore',log.fd,log.fd])
