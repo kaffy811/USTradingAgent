@@ -26,6 +26,7 @@
 | AI 收口验收 | Step 1/2/3 本地 305 passed / 6 skipped；主分支隔离 [CI #8](https://github.com/kaffy811/USTradingAgent/actions/runs/46573445354)：311 passed，0 失败/错误/跳过；54 项契约检查通过 |
 | AI 代码基线 | [`69bc5c9`](https://github.com/kaffy811/USTradingAgent/commit/69bc5c996a34a7577800706cc714ea099ed2d9ad)；44 个候选文件经字节比对后通过 PR #1 合入 main |
 | Prompt 版本 | us-v2-policy1；新缓存键隔离旧 Prompt，公开 Schema 与声明版本不变 |
+| 前端 Stage 3.5 | 深色终端源码已续接；构建、文字对比度及 OHLCV 服务端渲染检查通过；本轮浏览器/真实服务回归受环境限制，未提交、未部署，见文末记录 |
 
 初始勾选依据：[docs/verification.md](docs/verification.md)、[公网验收记录](docs/live-demo-acceptance-20261130.json) 及本轮文档检查。详细运行事实以证据文件为准，不以此表替代。
 
@@ -273,3 +274,13 @@ git rev-parse HEAD
 - CI 工作流已切换到新的前端浏览器脚本，保留后端测试、Schema、容器与加密恢复步骤。尚未提交/推送，也未运行新的远端 CI；不能把本地结果写成 GitHub 已变绿。既有 CI #8 仍只对应原代码基线。
 - 保护核对：124 个后端及冻结契约文件 SHA-256 全部一致；无数据库 DDL/迁移变更，无生产部署，真实行情/LLM 仍关闭。B1 的 REST/SSE 待定项保持原状。
 - 下一步：在真实 Git checkout 审阅明确清单，提交前端及测试改动并运行更新后的隔离 CI；公网部署另行处理。本地无 Git 元数据，未伪造提交 SHA。
+
+## 前端 Stage 3.5 续接（2026-12-01）
+
+- 续接已有深色终端改动：报告页头延迟报价及后端 price_change、日线十字准星 OHLCV、紧凑财务矩阵、双列章节、深色骨架和弹层；三个路由及认证/SSE 逻辑保持原样。
+- 本轮修正 OHLCV 明细的两位小数舍入，按后端原始数值显示；补充浏览器证据的 Stage 3.5 范围及真实服务集成请求标记。没有修改后端、报告 Schema 或 API 契约。
+- 本轮构建通过；8 组主题文字对比度均达到 4.5:1；OHLCV 服务端渲染核对通过，包含五个原始字段、小数精度、零成交量和缺失日线降级。两个浏览器脚本语法检查通过。
+- 浏览器实际启动失败、预览端口监听被拒、Docker socket 访问被拒，因此本轮完整浏览器与真实服务回归未执行通过。新增 4 项终端浏览器检查已接入默认回归入口；预期完整检查为原 34 项加 4 项，不能把旧 34 项通过记录算成本轮通过。
+- 当前 Python 缺少 jsonschema，本轮未重跑 54 项 Schema 检查；根目录 Schema、打包副本、API_CONTRACT.md 与基线指纹核对一致。
+- 本地仍无 Git 元数据，GitHub DNS 解析失败，浏览器连接运行时不可用；未提交、未推送、未运行本轮远端 CI、未升级公网。此前记录的 PR #2 状态本轮未能核实。
+- 证据与复现：[frontend-stage35.md](docs/frontend-stage35.md)、[frontend-stage35-acceptance.json](docs/frontend-stage35-acceptance.json)。下一步是在有 Docker 和浏览器的环境执行完整回归，再核对真实远端提交与 CI，全部通过后继续演示部署及 B4 异机恢复。
