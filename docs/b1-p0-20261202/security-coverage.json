@@ -1,0 +1,80 @@
+{
+  "basis": "Offline provider-shaped MockTransport fixtures, not current supplier exports",
+  "live_calls": 0,
+  "identity_module_checks": 35,
+  "lifecycle_checks": 7,
+  "cases": [
+    {
+      "ticker": "AAPL",
+      "category": "CS",
+      "result": "accepted without type suffix in issuer name"
+    },
+    {
+      "ticker": "NVDA",
+      "category": "CS",
+      "result": "accepted without type suffix in issuer name"
+    },
+    {
+      "ticker": "BRK.B",
+      "category": "CS",
+      "result": "accepted exact share class"
+    },
+    {
+      "ticker": "BRK-B",
+      "category": "reviewed alias for BRK.B",
+      "result": "accepted after canonical metadata verification"
+    },
+    {
+      "ticker": "NTRS",
+      "category": "CS",
+      "result": "accepted despite Trust in issuer name"
+    },
+    {
+      "ticker": "SPY",
+      "category": "ETF",
+      "result": "UNSUPPORTED_SECURITY"
+    },
+    {
+      "ticker": "TSM",
+      "category": "ADRC",
+      "result": "UNSUPPORTED_SECURITY"
+    },
+    {
+      "ticker": "NTRSO",
+      "category": "PFD",
+      "result": "UNSUPPORTED_SECURITY"
+    },
+    {
+      "ticker": "PREF",
+      "category": "ADRP (synthetic symbol)",
+      "result": "UNSUPPORTED_SECURITY"
+    },
+    {
+      "ticker": "RIGHT",
+      "category": "RIGHT (synthetic symbol)",
+      "result": "UNSUPPORTED_SECURITY"
+    },
+    {
+      "ticker": "WARR",
+      "category": "WARRANT (synthetic symbol)",
+      "result": "UNSUPPORTED_SECURITY"
+    }
+  ],
+  "negative_checks": [
+    "same CIK, wrong share class",
+    "missing/invalid type",
+    "exchange/CIK mismatch",
+    "source permission failure",
+    "malformed reference rows",
+    "missing reference credentials",
+    "legacy v1 identity",
+    "stale reference cache",
+    "invalid v2 cache",
+    "old queue before model init",
+    "old cache candidate",
+    "old admission coalescing",
+    "shared 12-attempt ceiling",
+    "separate provider limiters",
+    "historical read compatibility"
+  ]
+}

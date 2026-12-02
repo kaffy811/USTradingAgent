@@ -1,0 +1,277 @@
+{
+  "status": "passed",
+  "case_count": 54,
+  "schema_sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+  "cases": [
+    {
+      "name": "original_prd_example_structure",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "original_generic_sec_url_not_production_provenance",
+      "passed": true,
+      "layer": "consistency"
+    },
+    {
+      "name": "valid_partial_payload",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "valid_completed_and_fractional_volume",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "completed_null_derived_without_financial_gap",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "null_derived_not_referenceable",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "completed_raw_missing_still_rejected",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "missing_required_root",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "unknown_root_field",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "unknown_nested_field",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "non_terminal_report",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "wrong_disclaimer_version",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "modified_disclaimer_text",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "unknown_metric_id",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "missing_metric_is_not_zero",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "valid_null_missing_metric",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "ok_metric_cannot_be_null",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "missing_nested_reference_array",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "completed_cannot_have_gaps",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "partial_requires_gap",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "missing_bars_cannot_have_candles",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "bar_wrong_encoding",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "bar_missing_volume",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "bar_negative_volume",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "invalid_calendar_date",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "bar_is_not_epoch_timestamp",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "too_many_bars",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "non_utc_timestamp",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "invalid_utc_calendar_timestamp",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "url_rejects_script",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "more_than_three_key_points",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "headline_over_120",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "key_point_over_200",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "exactly_500_astral_code_points",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "501_astral_code_points",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "mixed_text_newline_counts",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "valid_instant_metric",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "instant_must_not_have_start",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "duration_requires_start",
+      "passed": true,
+      "layer": "schema"
+    },
+    {
+      "name": "duplicate_metric_id",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "duplicate_source_id",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "reversed_bar_order",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "duplicate_bar_date",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "invalid_ohlc_relationship",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "unknown_evidence_id",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "unknown_metric_reference",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "metric_reference_without_source_evidence",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "future_quote",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "reversed_financial_period",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "unpaired_surrogate",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "nan_is_not_a_json_number",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "missing_module_gap",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "source_url_contains_credential",
+      "passed": true,
+      "layer": "schema+consistency"
+    },
+    {
+      "name": "all_business_objects_closed_and_required",
+      "passed": true,
+      "layer": "schema-definition"
+    }
+  ]
+}

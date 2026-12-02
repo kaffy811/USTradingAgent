@@ -1,8 +1,8 @@
 """Fixed Alpaca Basic historical SIP endpoints, delayed at least 15 minutes.
 
-us_equity alone includes ETFs. Admit only assets positively named as common
-stock/ordinary shares, and map the exact share class through SEC's ticker index.
-Unknown or ambiguous types fail closed instead of being labelled ordinary stock.
+us_equity alone includes ETFs. Verify type with the existing licensed Massive
+reference adapter, then agree on exact ticker, exchange and CIK with SEC.
+Issuer names never establish security type. Market data stays on Alpaca.
 """
 import re
 from datetime import datetime, timedelta
@@ -11,7 +11,7 @@ from urllib.parse import quote
 from app.core.config import settings
 from app.us_research.adapters.calendar import quote_session, select_quote
 from app.us_research.adapters.common import ET, UTC, finite_number, result, safe_url, utc
-from app.us_research.adapters.massive import ALIASES
+from app.us_research.adapters.massive import ALIASES, MassiveAdapter
 from app.us_research.contracts import ResearchError
 
 ASSETS = 'https://paper-api.alpaca.markets/v2/assets/'
@@ -28,15 +28,23 @@ class AlpacaAdapter:
         self.http, self.cache = http, cache
 
     async def resolve_security(self, ticker):
-        if not settings.research_data_license_confirmed or not settings.alpaca_api_key or not settings.alpaca_api_secret:
+        if (not settings.research_data_license_confirmed or not settings.alpaca_api_key
+                or not settings.alpaca_api_secret or not settings.massive_api_key):
             raise ResearchError('DATA_ACCESS_NOT_CONFIGURED', '真实数据接入尚未配置。', 503, False)
         canonical = ALIASES.get(ticker, ticker)
-        key = 'identity:alpaca:v1:' + canonical
+        # Do not trust v1 identities that were classified from display names.
+        key = 'identity:alpaca:v2:massive-cs:' + canonical
         cached = await self.cache.get(key)
         if cached:
-            if (cached.get('ticker') != canonical or cached.get('market_data_provider') != 'alpaca'
+            if (not isinstance(cached, dict)
+                    or not all(isinstance(cached.get(field), str) and cached[field].strip()
+                               for field in ('ticker', 'name', 'exchange', 'cik'))
+                    or cached.get('ticker') != canonical or cached.get('market_data_provider') != 'alpaca'
                     or cached.get('security_type') != 'CS' or cached.get('active') is not True
-                    or cached.get('currency') != 'USD' or not re.fullmatch(r'[0-9]{10}', cached.get('cik', ''))):
+                    or cached.get('security_type_source') != 'massive'
+                    or cached.get('exchange') not in EXCHANGES.values()
+                    or cached.get('aliases') != sorted(alias for alias, target in ALIASES.items() if target == canonical)
+                    or cached.get('currency') != 'USD' or not re.fullmatch(r'[0-9]{10}', cached['cik'])):
                 raise ResearchError('IDENTITY_UNAVAILABLE', '股票代码校验服务暂时不可用，请稍后重试。')
             return cached
         try:
@@ -44,11 +52,16 @@ class AlpacaAdapter:
             if not isinstance(raw, dict) or raw.get('symbol') != canonical or not isinstance(raw.get('name'), str):
                 raise ValueError()
             name = raw['name'].strip()
+            if not name:
+                raise ValueError()
             if (raw.get('class') != 'us_equity' or raw.get('status') != 'active' or raw.get('tradable') is not True
-                    or raw.get('exchange') not in EXCHANGES or raw.get('currency', 'USD') != 'USD'
-                    or not re.search(r'\b(common stock|ordinary shares|common shares)\b', name, re.I)
-                    or re.search(r'\b(etf|etn|fund|trust|preferred|depositary|depository|adr|warrants?|units?)\b', name, re.I)):
+                    or raw.get('exchange') not in EXCHANGES or raw.get('currency', 'USD') != 'USD'):
                 raise ResearchError('UNSUPPORTED_SECURITY', '该证券暂不支持分析。首版仅支持活跃挂牌普通股。', 422, False)
+            from app.us_research.cache import massive_limit
+            # Fresh reference evidence on each Alpaca identity-cache miss avoids
+            # extending the life of an older Massive cache entry by another day.
+            reference = await MassiveAdapter(self.http, self.cache).resolve_security(
+                canonical, force_refresh=True, provider_limiter=massive_limit)
             index = await self.cache.get('identity:sec:tickers:v1')
             if index is None:
                 index = await self.http.get(SEC_INDEX, sec=True)
@@ -69,11 +82,14 @@ class AlpacaAdapter:
                 raise ValueError()
             cik, exchange = matches[0]['cik'], EXCHANGES[raw['exchange']]
             if (isinstance(cik, bool) or not re.fullmatch(r'[0-9]{1,10}', str(cik))
-                    or SEC_EXCHANGES.get(str(matches[0]['exchange']).lower()) != exchange):
+                    or SEC_EXCHANGES.get(str(matches[0]['exchange']).lower()) != exchange
+                    or reference['ticker'] != canonical or reference['exchange'] != exchange
+                    or reference['currency'] != 'USD' or reference['cik'] != str(cik).zfill(10)):
                 raise ValueError()
             security = {'ticker': canonical, 'name': name, 'exchange': exchange, 'security_type': 'CS',
                         'cik': str(cik).zfill(10), 'active': True, 'currency': 'USD',
                         'market_data_provider': 'alpaca',
+                        'security_type_source': 'massive',
                         'aliases': sorted(alias for alias, target in ALIASES.items() if target == canonical)}
             await self.cache.set(key, security, 86400)
             return security

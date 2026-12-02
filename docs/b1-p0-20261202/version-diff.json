@@ -1,0 +1,69 @@
+{
+  "verified_at_utc": "2026-12-02T15:43:56.452852+00:00",
+  "production_commit": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "main_commit": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+  "main_tree": "6706285971dda6429de2aef9758d4d864ffa4fa0",
+  "main_identity_evidence": "User supplied git show -s --format=%H_%T output from /workspaces/USTradingAgent/kaffy811/USTradingAgent; tree exactly matches available local Git object.",
+  "equivalent_local_review_commit": "5d1eb7df52dfdbbc2e82f435a6eb2d3941c85b8c",
+  "production_tree": "732dc406d7bb065b49b29f467331d1c29da0a70c",
+  "changed_files": [
+    {
+      "path": ".github/workflows/isolated-acceptance.yml",
+      "status": "M",
+      "category": "CI",
+      "production_blob": "032255c335ba0fb905aa23b67675d7ae4d8cb846",
+      "main_blob": "699f8a54230ec3141e16779a95f678191316d4bf"
+    },
+    {
+      "path": "STATUS.md",
+      "status": "M",
+      "category": "documentation",
+      "production_blob": "050506ba6d2095ed063c6eb9195c1616810d05a2",
+      "main_blob": "d849a3ac190a25236f44ee93e52adb6824052ab5"
+    },
+    {
+      "path": "deploy/brevo_api_network.py",
+      "status": "A",
+      "category": "configuration_diagnostics",
+      "production_blob": null,
+      "main_blob": "10f9e1f20181704d8eb8b612005dbad7fe1d3e13"
+    },
+    {
+      "path": "deploy/tests/test_brevo_api_network.py",
+      "status": "A",
+      "category": "configuration_diagnostics",
+      "production_blob": null,
+      "main_blob": "3ebf62d2e22168c03a2916a36b517891f573a92e"
+    },
+    {
+      "path": "docs/email-delivery-release-20261202.json",
+      "status": "A",
+      "category": "documentation",
+      "production_blob": null,
+      "main_blob": "da64bc9acb8cbd22f1a3625172ee58fa422d8f20"
+    },
+    {
+      "path": "docs/email-delivery-reliability-20261202.md",
+      "status": "M",
+      "category": "documentation",
+      "production_blob": "514953b65a905d47c5fb434ea3fa7b21303fc411",
+      "main_blob": "b40a367265f61858b585b91450ffbfca03100706"
+    }
+  ],
+  "unchanged_scopes": {
+    "backend_business": true,
+    "frontend": true,
+    "deployment_configuration": true,
+    "migrations": true,
+    "frozen_report_schema": true,
+    "api_contract": true
+  },
+  "app_image_rebuild_required_for_main_sync": false,
+  "database_migration_required_for_main_sync": false,
+  "production_env_edit_required_for_main_sync": false,
+  "recommendation": "No application restart or image rebuild is required solely for 7f207e4 -> 40bc36d. Operator may align checkout/documentation and private Brevo setup helper separately. The new B1/identity fix is a separate unmerged change, not part of either baseline.",
+  "production_accessed_or_deployed_by_this_task": false,
+  "new_identity_fix_needs_separate_ci_and_release": true,
+  "main_commit_object_verified_locally": true,
+  "branch_base": "40bc36ddcf403034b3a23d0205d3b24728f3220d"
+}
