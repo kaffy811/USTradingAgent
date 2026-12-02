@@ -8,6 +8,7 @@
 2. main 的 B1 在本轮开始时仍未解除，不能把历史全绿 CI 当作契约已完成。本分支补齐根 API_CONTRACT.md 的兼容字段定义及检查项；保持认证原错误体、SSE 原线协议、原声明和冻结 Report。**分支完成不代表已合并或生产 B1 已解除**。
 3. Alpaca 的名称分类确有缺陷，修改前五个普通股目标案例全部误拒。本轮按用户明确选择复用已授权 Massive 的结构化类型；Alpaca 继续提供行情。没有另建数据适配器或第二套报告 Schema，也没有真实数据、交易或模型调用。
 4. 本地后端回归 **435 passed / 17 skipped / 0 failures / 0 errors**，共 452 项；原 393 项保留，本轮新增 59 项，包括在既有参数用例中新增的缺少 Massive 凭据情形。17 项依赖真实 PostgreSQL/Redis，不能算作通过。冻结 Schema **54 项通过**。远端 PR、隔离 CI 和发布状态以 evidence.json 为准。
+5. 代码已提交；实际 push 因 GitHub DNS 失败，**尚未创建远端 PR、尚未执行完整隔离 CI**。可导入提交包及 [REMOTE_HANDOFF.md](REMOTE_HANDOFF.md) 提供独立 worktree 的远端执行步骤和现成 PR 正文；本任务仍有远端验收门禁，不能报告全部完成。
 
 ## 分支、指引与基线证据
 
