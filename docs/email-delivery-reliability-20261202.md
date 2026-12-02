@@ -139,3 +139,5 @@ UTC 2026-12-02 06:04:17，私密 API Key 验证通过后，先在实际生产镜
 启用后复用现有备份服务，加密快照 `86e8c2c7` 生成于 UTC 06:15:47，服务 06:15:49 成功退出；每日 timer active/enabled，最近核对下一次 UTC 07:02:11。没有新建桶、身份或恢复实例。
 
 配置级回退：停止接收新队列任务前切 API 回 Brevo / inline，保留并检查尚未确认的任务，再停止 mailer；私密快照 `/root/ustradingagent-email-release/demo.env.before-queue`。需退回 SMTP 时使用 `demo.env.before-api-activation`，保留现有凭据，切换前核对未决发送，避免接受状态不明的任务重发。应用级回退仍为 `7e99f58`，保留数据库和 Redis 卷，不覆盖在线数据库。
+
+生产 API / queue 启用后再次以既有 Google 用户完成真实登录，AAPL 搜索→完整报告→刷新保持同一报告→历史→原报告均通过，演示标识始终可见。此次是最新 `7f207e4` 的公网复验，独立邮箱验证码登录仍待用户实际输入。
