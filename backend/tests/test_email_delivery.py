@@ -9,7 +9,7 @@ import pytest
 from app.core.config import settings
 from app.main import app
 from app.services import email_queue, email_monitor
-from app.services.email_sender import BrevoEmailSender, EmailDeliveryError
+from app.services.email_sender import BrevoEmailSender, EmailDeliveryError, SmtpEmailSender
 from app.services.email_template import verification_content
 from .test_redis_real import real_redis
 
@@ -84,6 +84,26 @@ def test_template_has_no_images_links_or_tracking_and_rejects_injection():
     assert all(value not in html.lower() for value in ['<img', '<a ', '<script', 'http:', 'https:'])
     with pytest.raises(ValueError):
         verification_content('<script>')
+
+
+async def test_smtp_compatibility_adds_both_parts_date_and_message_id(mail_settings, monkeypatch, caplog):
+    import smtplib
+    messages = []
+    class OfflineSMTP:
+        def __init__(self, *args, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def login(self, *args): pass
+        def send_message(self, message): messages.append(message)
+    monkeypatch.setattr(smtplib, 'SMTP_SSL', OfflineSMTP)
+    with caplog.at_level(logging.INFO):
+        await SmtpEmailSender().send_verification('recipient@example.org', '012345')
+    message = messages[0]
+    assert message['Date'] and message['Message-ID']
+    assert message.get_content_type() == 'multipart/alternative'
+    assert message.get_body(preferencelist=('plain',)).get_content_type() == 'text/plain'
+    assert message.get_body(preferencelist=('html',)).get_content_type() == 'text/html'
+    assert '012345' not in caplog.text and 'recipient@example.org' not in caplog.text
 
 
 async def test_real_outbox_encrypted_stream_reclaim_and_invalidated_code(real_redis, mail_settings, monkeypatch):
