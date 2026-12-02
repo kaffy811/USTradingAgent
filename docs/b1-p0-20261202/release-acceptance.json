@@ -1,0 +1,219 @@
+{
+  "status": "b1_closed_production_release_result_pending_aws_sign_in",
+  "accepted_at_utc": "2026-12-02T17:46:45.071943+00:00",
+  "original_delivery": {
+    "head": "499ab5cb864d329d028f7b81fc6ef9b603d0f9d1",
+    "base": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+    "tree": "26bc8440431b67361146eb1e389f2242e9e1f0c5",
+    "commits": [
+      "511b2607aade1d4916b6bd7f301369c16d7d6070 28aa2d264a6f986e81ada73a1b22e51a601c46c4 fix(backend): verify Alpaca identity with structured metadata and complete B1 contract",
+      "600cee71e09f828b61dee427b6997274d9b0a8eb 3b321cdab24276b6cb4d6f9e9d60dc3c18c3aa91 docs(backend): record blocked PR upload and isolated CI handoff",
+      "499ab5cb864d329d028f7b81fc6ef9b603d0f9d1 26bc8440431b67361146eb1e389f2242e9e1f0c5 fix(auth): enforce approved account revocation and verified administrator email fallback"
+    ],
+    "zip_sha256": "d1e618223aaa3ade63361f4f297e5885749b2aac384f60d19851e6116ff80ce0",
+    "bundle_sha256": "1a162106bd530feb9f28970af864b8154d0845afd49ba0725e0dee64e527a5b9",
+    "manifest_file_count": 15
+  },
+  "pr": 7,
+  "pr_url": "https://github.com/kaffy811/USTradingAgent/pull/7",
+  "merge_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+  "review_head": "b47750e3ecde3466cb5bd3d6ed4ee4eeeb437d8c",
+  "review_tree_matches_merged_tree": true,
+  "review_ci": {
+    "run": 46933210717,
+    "number": 29,
+    "sha": "b47750e3ecde3466cb5bd3d6ed4ee4eeeb437d8c",
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46933210717",
+    "backend_passed": 479,
+    "backend_skipped": 0,
+    "original_17_all_executed": true,
+    "sse_revocation_seconds": 10.06,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "diagnostics_passed": 11,
+    "containers_restore": "passed"
+  },
+  "main_ci": {
+    "run": 46933837922,
+    "number": 30,
+    "sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46933837922",
+    "backend_passed": 479,
+    "backend_skipped": 0,
+    "original_17_all_executed": true,
+    "sse_revocation_seconds": 10.129,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "diagnostics_passed": 11,
+    "containers_restore": "passed"
+  },
+  "artifact_sha256": {
+    "ci29": "46f671d8d2ad76693a13315ad01b370fd3acdbcb04198f7c64b4a2e5dfefb6c3",
+    "ci30": "a2ca5982a792cc6921bd5dcce5af086628993c93ed3f0def5dbd60b8d1701d66"
+  },
+  "original_skip_dispositions": [
+    {
+      "test": "tests.test_email_delivery.test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_retries_reuse_uuid_and_permanent_failure_only_alerts",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[hard_bounce]",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[soft_bounce]",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[blocked]",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[spam]",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[delivered]",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_cooldown_rejections_do_not_spend_ip_send_budget",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_stream_group_recreated_after_expiry_or_restore",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_fresh_database.test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "local_reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[False]",
+      "local_reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[True]",
+      "local_reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_postgres_migration.test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "local_reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_lua_user_and_ip_limits_are_atomic",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_stream_replays_only_events_after_cursor",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_email_code_is_consumed_once_under_race",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_sec_lua_enforces_global_rolling_window",
+      "local_reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated",
+      "ci29": "passed",
+      "ci30": "passed"
+    }
+  ],
+  "additional_real_revocation_test": {
+    "uses_real_pg_and_redis": true,
+    "uses_real_monotonic_time": true,
+    "uses_synthetic_email_sender": true,
+    "ci29_seconds": 10.06,
+    "ci30_seconds": 10.129,
+    "bound_seconds": 30,
+    "shared_other_user_job_completed": true
+  },
+  "contract": {
+    "revision": "b1-compat-20261202",
+    "rest_auth_sse_matches_implementation": true,
+    "disabled_new_requests_force_db": true,
+    "disabled_existing_sse_closes_within_30_seconds": true,
+    "admin_verified_binding_normal_otp": true,
+    "active_cs_only": true,
+    "new_sse_events": false,
+    "report_schema_changed": false,
+    "migrations_changed": false
+  },
+  "other_owners": {
+    "frontend_overlap": [],
+    "ai_overlap": [
+      "backend/app/us_research/repository.py",
+      "backend/app/us_research/worker.py"
+    ],
+    "other_candidates_merged": false,
+    "other_worktrees_modified": false
+  },
+  "production": {
+    "last_ssh_verified_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "target_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+    "guarded_background_deployment_started": true,
+    "result": "pending AWS reauthentication; do not equate started with succeeded",
+    "public_check_at_utc": "2026-12-02T17:45:10.044625+00:00",
+    "public_health": "ok",
+    "public_mode": "demo",
+    "public_real_data_enabled": false,
+    "public_google_configured": true,
+    "new_financial_or_model_keys_added": false,
+    "rollback_target": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "database_volumes_preserved": true
+  },
+  "live_massive_reference": {
+    "scope": "future live Alpaca only",
+    "interface": "GET https://api.massive.com/v3/reference/tickers",
+    "parameters": {
+      "ticker": "canonical symbol",
+      "market": "stocks",
+      "active": "true; false lookup only when needed",
+      "limit": 10
+    },
+    "actual_account_entitlement": "pending",
+    "actual_package_fees": "pending",
+    "product_use_and_cache_license": "pending",
+    "new_paid_services_activated": false,
+    "production_keys_added_for_demo": false
+  },
+  "b1_formally_closed": true,
+  "b4_b5_closed": false,
+  "credentials_otp_or_private_user_data_included": false
+}

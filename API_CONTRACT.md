@@ -3,7 +3,7 @@
 来源：原版《美股 AI 股票分析 Agent 系统 MVP PRD》，版本 1.0。
 来源文件：[deliverables/USTradingAgents_MVP_PRD.md](deliverables/USTradingAgents_MVP_PRD.md)。
 来源文件 SHA-256：`9d215805afb4a436e242de6a94ba10e08b10d67ab4bef7040d8e3e459026f023`。
-整理日期：2026-12-02。状态：**报告 Schema 保持冻结；REST/认证/SSE 的兼容补充定义见第 7 节，待本轮分支合入及 CI 验收**。
+整理日期：2026-12-02。状态：**报告 Schema 保持冻结；第 7 节 B1 兼容定义已随 PR #7 合并，main CI #30 完整隔离验收通过**。
 
 本文件以原版 v1.0 为基线，不合并后续 v1.0.1 的声明或输出边界修订。第 5 节明确标注本轮报告 Schema 补充决策；现有实现仅用于兼容评估，不替代原 PRD。除明确标为 P1 的事项外，以下原 PRD 要求均为 P0。
 
@@ -1535,7 +1535,7 @@ python3 verify_report_schema.py
 - [x] Google/邮箱共享准入、满额、管理员例外、停用及缓存语义：第 7.4、7.7 节。
 - [x] 报告 Required/nullable、price_bars、Unicode 码点和闭合 Schema：第 5 节；本轮不改 Schema。
 - [x] 继续 PRD v1.0 / schema 1.0 / 声明 2026_11_v1，不混入 v1.0.1。
-- [ ] 本轮 PR 合入 main，并记录对应隔离 CI、真实服务与浏览器结果；不能用旧 CI 代替。
+- [x] PR #7 合入 main `d4b3c470647b195afc815fa5d594da1744288cb3`；[main CI #30](https://github.com/kaffy811/USTradingAgent/actions/runs/46933837922) 为 479 后端零跳过、45 浏览器、54 Schema、11 配置诊断及容器/隔离加密恢复通过。原 17 项真实 PostgreSQL/Redis 检查均实际执行，见 [B1 验收记录](docs/b1-p0-20261202/release-acceptance.md)。
 
 ## 数据层 Step 1 补充决定
 
@@ -1742,7 +1742,7 @@ snapshot 根字段在 GET run 中 Required/nullable：内容过期为 null；非
 - Alpaca 仍提供价格、日线及新闻，SEC 提供财报；公开报告来源不把参考类型查询误写为 Massive 提供报价。内部 security_type_source 不进入冻结五字段 report.security。
 - 凭据与数据用途许可需覆盖两家数据源。Alpaca live 模式还需 MASSIVE_API_KEY 和 RESEARCH_MASSIVE_DAILY_LIMIT，沿用原预算/限流，不与 Alpaca 的 200 次/分钟计数混用。显式设置 live 且确认数据许可时，缺少参考 Key 或实际日上限的新分析返回原 IDENTITY_UNAVAILABLE / 503，不静默生成 Demo。现有生产显式 Demo 不需要这些凭据；公开 config 的配置完整性诊断仍沿用 effective_mode。具体身份函数缺供应商凭据时在上游请求前返回已有 DATA_ACCESS_NOT_CONFIGURED。完整费用和调用交接见 docs/b1-p0-20261202/MASSIVE_HANDOFF.md；本轮不采购或开通付费服务。
 - 参考查询与其他上游请求共用原 HttpBudget：最多 12 次尝试、25 秒取数预算和现有持久计费边界。没有自动切换行情供应商、没有真实开关启用、没有交易调用或新报告字段。
-- 本规则验证代码的传输及类型处理正确性，不替代真实供应商 entitlement/展示/缓存/模型处理许可及受限联调。用户已选择复用已授权 Massive 元数据，本轮不索取或使用真实凭据。
+- 本规则验证代码的传输及类型处理正确性，不替代真实供应商 entitlement/展示/缓存/模型处理许可及受限联调。用户已确认复用既有 Massive 参考元数据适配器的技术方向；实际账户套餐、费用及产品用途/缓存许可仍待核对。本轮不索取或使用真实凭据，不开通付费服务。
 
 ### 7.7. 已确认产品决策与兼容性
 

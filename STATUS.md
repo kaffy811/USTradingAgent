@@ -7,7 +7,18 @@
 
 本文件记录已知进度与交接项；每次交接更新日期、完成项、证据和下一步。勾选代表已有证据，不能把计划、代码存在或文档提交当作运行验收通过。
 
-## 最新 P0 核对（美国东部 2026-12-02 10:20，仍未收口）
+## 最新 B1 验收（美国东部 2026-12-02，生产发布结果待核实）
+
+- **B1 正式解除。** 技术交付 `499ab5c` 的 bundle、15 份摘要、3 个提交和最终 tree 已核对；独立审阅 worktree 合入当前 main 文档更新无冲突，PR #7 合并为 `d4b3c470647b195afc815fa5d594da1744288cb3`，合并 tree 与通过审阅的候选一致。
+- [PR CI #29](https://github.com/kaffy811/USTradingAgent/actions/runs/46933210717) 与 [main CI #30](https://github.com/kaffy811/USTradingAgent/actions/runs/46933837922) 均实际核验全绿：**479 后端、0 skipped/failed/errors；45 浏览器、54 Schema、11 配置诊断及容器/隔离加密恢复**。原本地 17 项 PostgreSQL/Redis 跳过逐项均实际通过；另外补入 1 项真实服务计时验收，SSE 撤销分别 10.060 / 10.129 秒，均小于 30 秒。
+- 第 7 节 REST/认证/SSE 兼容定义与实现一致：新请求强制查库，旧 Token/重连/回放不能绕过停用；既有 SSE 有界重验并关闭，不取消其他用户共用任务；管理员基于已验证绑定正常 OTP 登录，不新增特批；仍仅支持活跃 CS。报告 Schema、事件类型、前端和迁移未改变。
+- 生产最后 SSH 核验仍为 `7f207e4`；因本次有实际认证/SSE 修复，已启动固定 `d4b3c47` 的后台发布，含原服务备份、仅镜像标签配置变更、数据/健康核对及失败回滚。AWS 控制台随后会话到期，**发布结果与实际生产 SHA 待重新登录读取，不把启动当成功**。UTC 17:45:10 公网 health=ok、mode=demo、real_data_enabled=false、Google 已配置。回滚目标为本轮发布前的 `7f207e4`，保留 PostgreSQL/Redis 卷，不导入旧数据库。
+- Massive 参考元数据只属于未来 live Alpaca，所需接口和限流已记录；实际套餐费用、entitlement、产品用途/缓存许可仍待核对。当前 Demo 不新增生产凭据，不开通付费服务。外部提醒继续仅错误日志。
+- 前端候选与 B1 无路径重叠；AI 候选重叠 `repository.py` / `worker.py`，后续必须重新对齐，未混入本次。Gmail、真实邮箱浏览器登录、独立恢复站等 P0 项保持原状态；B1 解除不等于 B4/B5 或其他负责人的验收完成。
+
+证据：[B1 发布验收](docs/b1-p0-20261202/release-acceptance.md)、[机器结果](docs/b1-p0-20261202/release-acceptance.json)、[17 项逐项记录](docs/b1-p0-20261202/SKIPPED_TESTS.md)。下方 P0 核对为历史时点记录，以本段为当前 B1 状态。
+
+## P0 历史核对（美国东部 2026-12-02 10:20）
 
 - 核对时远端 main 为 `40bc36ddcf403034b3a23d0205d3b24728f3220d`，生产 Git/镜像为 `7f207e457c6d1f4f8709848901e01865a76ba328`。两版只有 6 个运维诊断、测试和记录文件差异；backend、frontend、Compose 与报告 Schema 完全一致。未发现已在此 main 中、却漏部署到生产的业务修复；技术开发独立确认仍待交付，不能据此关闭未提交的专项缺陷。此后仅验收记录提交以 Git 历史为准。
 - [main CI #28](https://github.com/kaffy811/USTradingAgent/actions/runs/46825686150) 已实时重查 success：393 后端零跳过、45 浏览器、54 Schema、11 配置诊断及容器/隔离加密恢复。代码未变，沿用已核验附件和原公网证据，不把引用写成新跑测试。
@@ -25,7 +36,7 @@
 | --- | --- |
 | MVP 栈 | Vue 3 / FastAPI / PostgreSQL / Redis / 单机 Docker Compose / Caddy |
 | 契约来源 | 原版 PRD v1.0，见 [API_CONTRACT.md](API_CONTRACT.md) |
-| 契约状态 | 报告 Schema 已补齐（report-20261130-01）；REST/SSE 等其余缺口仍待冻结 |
+| 契约状态 | B1 已解除；REST/认证/SSE 兼容修订 b1-compat-20261202 已合并并通过 main CI #30；报告 Schema 保持冻结 |
 | 报告 Schema | [report.schema.json](report.schema.json)，16 个根字段 Required；对象禁止额外字段；运行时已接入完整校验，见 [后端核对记录](docs/backend-contract-audit-20261130.md) |
 | Schema 指纹 | b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6；用户批准的派生 null 规则补充，见文末 Step 1 |
 | 版本基线 | 本轮沿用 PRD v1.0 / 声明 2026_11_v1；v1.0.1 审阅文案不混入本轮报告契约 |
@@ -50,11 +61,11 @@
 - [x] 原版 PRD v1.0 已保存，首版只做按需研究三页闭环。
 - [x] 技术栈与独立部署边界已明确。
 - [x] 原 PRD 交互、错误码、报告示例及声明已抽取至根目录 API_CONTRACT.md。
-- [ ] 补齐 API_CONTRACT.md 第 6.6 节全部协议缺口。
+- [x] API_CONTRACT.md 第 6.6 节的 B1 兼容协议补充已完成并合并；见第 7 节和本轮验收。
 - [x] 本轮版本基线为 PRD v1.0 / 声明 2026_11_v1。
 - [x] 报告字段、空值、枚举、price_bars、Unicode 计数和严格 Schema 已补齐并通过 51 项离线契约检查。
 - [x] 新报告契约集成到 API/Worker；HTTP/SSE 回归、前端字段兼容及完整隔离 CI 均已通过。
-- [ ] 完整冻结请求/响应 Required、Optional、nullable、枚举及长度规则。
+- [x] 冻结本 MVP 范围请求/响应 Required、Optional、nullable、枚举及长度的兼容定义，明确保留的异常分支。
 - [ ] 前端、后端与 AI 实现逐项核对已冻结契约。
 - [x] 契约与状态文档在同一次 GitHub 提交中保存；真实 SHA 见本文件提交历史。
 
@@ -64,7 +75,7 @@
 - [x] 邮箱认证、幂等、限流、缓存复用与私有历史已实现。
 - [x] SSE、断线恢复及持久任务恢复已有隔离验收记录。
 - [x] Step 4 准备 CI 为 35 passed、0 skipped。
-- [x] 已复验冻结报告字段、Ticker 错误提示及现有 SSE 帧；未冻结的 REST/SSE 规则仍保留 B1。
+- [x] 冻结报告、Ticker 错误及 REST/认证/SSE 兼容定义已完成 B1 验收；实际供应商与真实质量另按 B5 验收。
 - [x] 按 PRD v1.0 离线复验标题、摘要与四章内容边界；见本轮 Step 3 记录。
 - [ ] 核对声明版本变更与再次确认流程。
 - [x] 真实模型客户端、Validator、提示词和定向单次修复通过 MockTransport 验证；实际供应商调用未执行。
@@ -115,7 +126,7 @@
 
 | 编号 | 阻塞 | 解除条件 | 下一步 |
 | --- | --- | --- | --- |
-| B1 | REST 外层、认证/错误体与 SSE 部分协议仍未冻结 | 第 6.6 节剩余项明确并记录决策；报告 Schema 三项已补齐 | 继续补齐其余协议，不把报告 Schema 完成等同全接口完成 |
+| B1（已解除） | REST/认证/SSE 兼容定义及批准产品决定已实现 | PR #7 合并 d4b3c47；main CI #30 全绿，原 17 项真实服务检查均执行 | 生产固定发布结果待 AWS 登录复核；B4/B5 不随此解除 |
 | B2（已解除） | 报告 Schema 运行时已适配并完成隔离验收 | 70 项 CI 测试无失败/跳过，51 项 Schema 检查和浏览器/容器/加密恢复通过 | 公网已升级 a12c681；REST/SSE 完整冻结仍受 B1 阻塞 |
 | B3（已解除） | 本轮使用真实 Git clone/worktree，保留原提交链 | GitHub main 与 PR/CI 实际状态已核对；未重新 git init | 后续工作继续隔离分支和逐个 PR 审阅 |
 | B4（技术验收通过，浏览器收口待完成） | 独立 S3 恢复、每日备份、系统重启已通过；管理员已确认恢复密码独立保存 | 新版登录后浏览器复验完成 | 见 [异机恢复记录](docs/b4-offhost-restore-20261201.md) |
