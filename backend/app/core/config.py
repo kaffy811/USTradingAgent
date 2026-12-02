@@ -43,12 +43,16 @@ class Settings(BaseSettings):
     email_login_global_send_hourly_limit: int = Field(default=60, gt=0, le=10000)
     email_provider: str = "fake"
     email_from: str = "noreply@tradingagents.ai"
-    email_api_key: str | None = None
+    email_api_key: str | None = Field(default=None, repr=False)
+    email_from_name: str = "USTradingAgents"
+    email_delivery_mode: Literal['inline', 'queue'] = 'inline'
+    brevo_webhook_token: str = Field(default='', repr=False)
+    email_alert_webhook_url: str = Field(default='', repr=False)
     email_smtp_host: str = ""
     email_smtp_port: int = Field(default=465, gt=0, le=65535)
     email_smtp_username: str = ""
-    email_smtp_password: str = ""
-    email_verification_hmac_secret: str = ""
+    email_smtp_password: str = Field(default='', repr=False)
+    email_verification_hmac_secret: str = Field(default='', repr=False)
     trusted_proxy_ips: str = "127.0.0.1,::1"
     email_ip_send_hourly_limit: int = 20
     email_ip_fail_hourly_limit: int = 15

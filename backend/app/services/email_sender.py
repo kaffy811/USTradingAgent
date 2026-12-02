@@ -19,15 +19,18 @@ Never store API keys in code — they come from env/settings only.
 from __future__ import annotations
 
 import asyncio
-import logging
 import smtplib
 import ssl
+import re
+import uuid
 from abc import ABC, abstractmethod
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 
 from app.core.config import settings
+from app.services.email_template import verification_content
 
-log = logging.getLogger(__name__)
+from app.services.email_logging import log
 
 
 class EmailSender(ABC):
@@ -150,10 +153,14 @@ class SendGridEmailSender(EmailSender):
 class SmtpEmailSender(EmailSender):
     async def send_verification(self, to_email: str, code: str) -> None:
         message = EmailMessage()
-        message['Subject'] = 'TradingAgents — 邮箱验证码'
+        subject, text, html = verification_content(code)
+        message['Subject'] = subject
         message['From'] = settings.email_from
         message['To'] = to_email
-        message.set_content(f'您的邮箱验证码为：{code}。验证码 10 分钟内有效，请勿泄露给他人。')
+        message['Date'] = formatdate(localtime=False)
+        message['Message-ID'] = make_msgid(domain=parseaddr(settings.email_from)[1].rpartition('@')[2])
+        message.set_content(text)
+        message.add_alternative(html, subtype='html')
 
         def send() -> None:
             with smtplib.SMTP_SSL(settings.email_smtp_host, settings.email_smtp_port,
@@ -162,6 +169,73 @@ class SmtpEmailSender(EmailSender):
                 client.send_message(message)
 
         await asyncio.to_thread(send)
+        log.info('email_accepted provider=smtp message_id=%s', message['Message-ID'])
+
+
+class EmailDeliveryError(RuntimeError):
+    """Safe error; never include provider bodies, email addresses or credentials."""
+    def __init__(self, status: int | None = None, retry_after: int = 0):
+        self.status = status
+        self.retry_after = retry_after
+        super().__init__('Email provider did not confirm acceptance')
+
+
+class BrevoEmailSender(EmailSender):
+    """Always transactional. A 201 means accepted, not inbox delivery.
+
+    Retries belong to the durable worker and reuse its UUID idempotency key.
+    An ambiguous timeout is never retried with a fresh key or another provider.
+    """
+    def __init__(self, api_key: str, from_address: str, *, transport=None):
+        if not api_key or '\n' in from_address or '\r' in from_address:
+            raise ValueError('Valid email configuration required')
+        _, address = parseaddr(from_address)
+        if not address or '@' not in address:
+            raise ValueError('Valid sender address required')
+        self.api_key, self.address, self.transport = api_key, address, transport
+
+    async def send_verification(self, to_email: str, code: str) -> None:
+        await self.send(to_email, code, str(uuid.uuid4()))
+
+    async def send(self, to_email: str, code: str, job_id: str) -> str | None:
+        import httpx
+        uuid.UUID(job_id)
+        subject, text, html = verification_content(code)
+        payload = {
+            'sender': {'email': self.address, 'name': settings.email_from_name},
+            'to': [{'email': to_email}], 'subject': subject,
+            'textContent': text, 'htmlContent': html, 'tags': ['login-otp'],
+            'headers': {'IdempotencyKey': job_id, 'X-Mailin-custom': f'otp_job:{job_id}'},
+        }
+        try:
+            async with httpx.AsyncClient(timeout=10, transport=self.transport, follow_redirects=False, trust_env=False) as client:
+                response = await client.post('https://api.brevo.com/v3/smtp/email',
+                    headers={'api-key': self.api_key, 'Accept': 'application/json'}, json=payload)
+        except httpx.HTTPError:
+            log.warning('email_acceptance_unknown provider=brevo job_id=%s', job_id)
+            raise EmailDeliveryError() from None
+        log.info('email_response provider=brevo status=%s job_id=%s', response.status_code, job_id)
+        if response.status_code == 400:
+            try:
+                if response.json().get('code') == 'duplicate_parameter':
+                    # Prior attempt may have succeeded. Do not send again.
+                    log.warning('email_already_submitted provider=brevo job_id=%s', job_id)
+                    return None
+            except (ValueError, AttributeError):
+                pass
+        if response.status_code != 201:
+            retry = response.headers.get('Retry-After', '')
+            raise EmailDeliveryError(response.status_code, min(600, int(retry)) if retry.isdigit() else 0)
+        try:
+            message_id = response.json().get('messageId')
+        except (ValueError, AttributeError):
+            message_id = None
+        if not isinstance(message_id, str) or not re.fullmatch(r'<?[A-Za-z0-9._+@=\-]{1,250}>?', message_id):
+            # Accepted with invalid metadata: no retry (could duplicate mail).
+            log.warning('email_accepted_missing_id provider=brevo job_id=%s', job_id)
+            return None
+        log.info('email_accepted provider=brevo status=201 job_id=%s message_id=%s', job_id, message_id)
+        return message_id
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +245,9 @@ class SmtpEmailSender(EmailSender):
 def get_email_sender() -> EmailSender:
     """Return the configured EmailSender based on EMAIL_PROVIDER setting."""
     provider = getattr(settings, "email_provider", "fake").lower()
+
+    if provider == 'brevo':
+        return BrevoEmailSender(settings.email_api_key or '', settings.email_from)
 
     if provider == "smtp":
         return SmtpEmailSender()
@@ -189,5 +266,6 @@ def get_email_sender() -> EmailSender:
             raise RuntimeError("EMAIL_API_KEY must be set when EMAIL_PROVIDER=sendgrid")
         return SendGridEmailSender(api_key=api_key, from_address=from_addr)
 
-    # Default: fake — safe for dev/test; never sends real email
-    return FakeEmailSender()
+    if provider == 'fake':
+        return FakeEmailSender()
+    raise RuntimeError('Unsupported EMAIL_PROVIDER')

@@ -102,13 +102,14 @@ def _digest(key: str, challenge: str, code: str) -> str:
 
 async def send_challenge(email: str, ip: str, owner: uuid.UUID | None = None) -> str:
     email = normalize_email(email)
-    await enforce_auth_limit('email-send-ip', ip, settings.email_ip_send_hourly_limit, 3600)
     challenge = secrets.token_urlsafe(24)
     redis = _redis()
     cooldown = _key(email, owner, 'cooldown')
     if not await redis.set(cooldown, '1', nx=True, ex=RESEND_SECONDS):
         raise auth_error(429, 'AUTH_RATE_LIMITED', '验证码发送过于频繁，请稍后重试。',
                          headers={'Retry-After': str(max(1, await redis.ttl(cooldown)))})
+    # A rejected resend must not spend another send from the hourly IP budget.
+    await enforce_auth_limit('email-send-ip', ip, settings.email_ip_send_hourly_limit, 3600)
     await enforce_auth_limit('email-send-address', email, 5, 3600)
     if not admitted_address(email):
         return challenge  # Same response shape without contacting the mail provider.
@@ -116,8 +117,17 @@ async def send_challenge(email: str, ip: str, owner: uuid.UUID | None = None) ->
     code = f'{secrets.randbelow(1_000_000):06d}'
     key = _key(email, owner, 'code')
     await redis.set(key, f'{challenge}:{_digest(key, challenge, code)}:0', ex=CODE_TTL)
-    async with asyncio.timeout(12):
-        await get_email_sender().send_verification(email, code)
+    try:
+        async with asyncio.timeout(12):
+            if settings.email_delivery_mode == 'queue':
+                from app.services.email_queue import enqueue
+                await enqueue(redis, email, code, challenge, key)
+            else:
+                await get_email_sender().send_verification(email, code)
+    except Exception:
+        # Keep cooldown/limits intact; never echo provider responses or OTPs.
+        raise auth_error(503, 'EMAIL_SEND_UNAVAILABLE', '验证码暂时无法发送，请稍后重试或使用 Google 登录。',
+                         headers={'Retry-After': str(RESEND_SECONDS)}) from None
     return challenge
 
 

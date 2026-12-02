@@ -121,7 +121,11 @@ async function world(options = {}) {
     const fulfill = (data, status = 200) => route.fulfill({ status, contentType:'application/json', body:JSON.stringify(data) })
     if (p === '/api/config') { state.configGets++; return fulfill({mode:'demo',disclaimer_version:state.version,google_client_id:state.googleClientId || null}) }
     if (p.endsWith('/auth/me')) return fulfill({ username:'isolated test', is_admin:false })
-    if (p.endsWith('/auth/email/challenge')) return fulfill({challenge_id:'private-test-challenge'},202)
+    if (p.endsWith('/auth/email/challenge')) {
+      state.emailPosts = (state.emailPosts || 0) + 1
+      if (state.emailWait) return route.fulfill({status:429,contentType:'application/json',headers:{'Retry-After':String(state.emailWait)},body:JSON.stringify({detail:{error_code:'AUTH_RATE_LIMITED',message:'验证码发送过于频繁，请稍后重试。'}})})
+      return fulfill({challenge_id:'private-test-challenge',retry_after:60},202)
+    }
     if (p.endsWith('/auth/email/verify')) return fulfill({access_token:'isolated-interception-only',refresh_token:'isolated-refresh'})
     if (p === '/api/auth/google') {
       state.googlePosts.push(req.postDataJSON())
@@ -162,6 +166,41 @@ async function world(options = {}) {
 async function consent(page) { await page.getByRole('button',{name:'我已阅读并了解，继续研究',exact:true}).click() }
 async function submit(page,ticker='AAPL') { await page.getByLabel('美股代码',{exact:true}).fill(ticker); await page.getByRole('button',{name:'开始研究',exact:true}).click() }
 async function allStates() {
+  await test('Email resend is disabled for 60 seconds and automatically re-enables', async()=>{
+    const {ctx,page,state}=await world({auth:false,clock:true});await page.goto(base+'/?login=1')
+    await page.getByLabel('邮箱',{exact:true}).fill('test@example.org')
+    await page.getByRole('button',{name:'获取验证码',exact:true}).click()
+    await text(page,'验证码已请求，请检查邮箱。')
+    assert.equal(state.emailPosts,1)
+    assert.equal(await page.locator('.code-button').isEnabled(),false)
+    await page.clock.fastForward(59000)
+    assert.equal(await page.locator('.code-button').isEnabled(),false)
+    await page.clock.fastForward(1250)
+    assert.equal(await page.getByRole('button',{name:'获取验证码',exact:true}).isEnabled(),true)
+    assert.equal(state.emailPosts,1);await ctx.close()
+  })
+  await test('Email cooldown survives dialog reopen and reload without storing recipient or OTP',async()=>{
+    const {ctx,page,state}=await world({auth:false});await page.goto(base+'/?login=1')
+    await page.getByLabel('邮箱',{exact:true}).fill('test@example.org')
+    await page.getByRole('button',{name:'获取验证码',exact:true}).click();await text(page,'验证码已请求，请检查邮箱。')
+    await page.keyboard.press('Escape');await page.goto(base+'/?login=1')
+    assert.equal(await page.locator('.code-button').isEnabled(),false)
+    await page.reload();await page.locator('.code-button').waitFor()
+    assert.equal(await page.locator('.code-button').isEnabled(),false)
+    const value=await page.evaluate(()=>localStorage.getItem('ta_email_send_after'))
+    assert.match(value,/^[0-9]+$/);assert.equal(state.emailPosts,1);await ctx.close()
+  })
+  await test('Email hourly Retry-After is honored beyond the 60 second resend interval',async()=>{
+    const {ctx,page,state}=await world({auth:false,clock:true,emailWait:3600});await page.goto(base+'/?login=1')
+    await page.getByLabel('邮箱',{exact:true}).fill('test@example.org')
+    await page.getByRole('button',{name:'获取验证码',exact:true}).click()
+    await text(page,'验证码发送过于频繁，请稍后重试。')
+    await page.clock.fastForward(61000)
+    assert.equal(await page.locator('.code-button').isEnabled(),false)
+    assert.match(await page.locator('.code-button').innerText(),/35[0-9]{2} 秒后重新获取/)
+    assert.equal(state.emailPosts,1);await ctx.close()
+  })
+
   await test('search validation, ASCII normalization, unsupported market and preserved aliases',async()=>{
     const {ctx,page,state}=await world();await page.goto(base)
     for (const [input,msg] of [['','请输入美股代码，例如 AAPL 或 NVDA。'],['ß','代码格式不正确。请输入 AAPL、NVDA 或 BRK.B 这类代码。'],['0700.HK','首版仅支持美国交易所挂牌股票，请输入美股代码。']]) { await submit(page,input);await text(page,msg) }
