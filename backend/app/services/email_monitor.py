@@ -7,7 +7,7 @@ import httpx
 
 from app.core.config import settings
 
-log = logging.getLogger(__name__)
+from app.services.email_logging import log
 
 
 class _HideAlertURL(logging.Filter):

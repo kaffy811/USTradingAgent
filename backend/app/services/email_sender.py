@@ -19,7 +19,6 @@ Never store API keys in code — they come from env/settings only.
 from __future__ import annotations
 
 import asyncio
-import logging
 import smtplib
 import ssl
 import re
@@ -31,7 +30,7 @@ from email.utils import formatdate, make_msgid, parseaddr
 from app.core.config import settings
 from app.services.email_template import verification_content
 
-log = logging.getLogger(__name__)
+from app.services.email_logging import log
 
 
 class EmailSender(ABC):

@@ -22,9 +22,9 @@
 - `EMAIL_PROVIDER=brevo` 固定调用 `POST https://api.brevo.com/v3/smtp/email`，使用私密 `EMAIL_API_KEY`；SMTP Key 不能替代 API Key。请求含验证过的 sender、主题、`textContent`、`htmlContent`、`login-otp` 标签及不含个人信息的 UUID 追踪/幂等头。
 - 不伪造 SPF、DKIM、Return-Path、sender.ip 或高优先级；`X-Priority: 1` 不会获得收件箱优先权，也不解决信誉问题。不在验证码中放图片、营销链接或追踪像素。Brevo 账号级开启/点击跟踪仍需后台另行核对关闭，内容本身没有追踪。
 - SMTP 同样升级为 multipart/alternative，并补 Date、Message-ID。可在 API 尚未配置时继续工作。
-- 日志分 queued、HTTP response/status、accepted/Message-ID、receipt、failed/alert；不记录收件人、验证码、请求体、响应原文、API Key 或 webhook token。禁用 HTTP debug 日志；告警接收 URL 在 httpx INFO 日志中脱敏。
+- 使用独立 INFO 日志处理器，API 和独立 mailer 中均可见，不依赖开启全局 HTTP/SQL debug；日志分 queued、HTTP response/status、accepted/Message-ID、receipt、failed/alert；不记录收件人、验证码、请求体、响应原文、API Key 或 webhook token。禁用 HTTP debug 日志；告警接收 URL 在 httpx INFO 日志中脱敏。
 - `EMAIL_DELIVERY_MODE=queue` 使用已有 Redis Stream/AOF 和独立 mailer。队列收件人/验证码采用 Fernet 加密，派生密钥与验证码 HMAC 做域分离；600 秒到期，发送前核对挑战仍有效。完成后 ACK/XDEL，不新增明文 OTP 存储。
-- Worker 崩溃后认领 pending；每个 job 最多 3 次短暂错误重试，始终复用 UUID 与同一验证码，尊重 Retry-After，超过短重试窗口或验证码有效期则停止并告警。Brevo 幂等窗口 30 分钟，收到 duplicate_parameter 不再发送；接受状态不明时不换供应商或新幂等键重发。
+- Redis Stream 过期/恢复丢失消费组时自动重建；Worker 崩溃后认领 pending；每个 job 最多 3 次短暂错误重试，始终复用 UUID 与同一验证码，尊重 Retry-After，超过短重试窗口或验证码有效期则停止并告警。Brevo 幂等窗口 30 分钟，收到 duplicate_parameter 不再发送；接受状态不明时不换供应商或新幂等键重发。
 - 60 秒冷却从点击开始，按钮禁用并倒计时，自动恢复；关闭弹窗或刷新保留数字截止时间，不存邮箱/验证码。429 的真实 Retry-After 可以长于 60 秒。被冷却拦截的请求不再消耗 IP 小时发送额度；现有地址、IP、全站上限不提高。
 - 默认仍是 fake / inline，webhook 和外部告警默认关闭；生产必须显式配置并启动 worker 后再切 queue。Google 是独立登录兜底；Brevo SMTP 与 Brevo API 不是独立邮件供应商容灾。
 
@@ -98,4 +98,4 @@ HTML 与纯文本双模板在 `backend/app/services/email_template.py`：六位�
 
 ## 验证状态
 
-前端构建通过；原基线本地 362 passed / 8 个真实服务检查 skipped；新增发送器/模板/关闭默认/SMTP/告警检查本地 14 passed / 8 个真实 Redis 检查 skipped。首轮 CI #16 后端 389 项与 54 项 Schema 通过，浏览器在新增测试的登录前置条件失败，已修正；当前包含 22 项新增后端及 3 项新增浏览器检查。新全量检查与隔离 CI 结果随后填入发布记录，不将本地 skipped 当作通过。生产仍运行 `7e99f58` / SMTP / Demo；API Key、外部告警实际连接与三类邮箱收件验收尚未完成。
+前端构建通过；原基线本地 362 passed / 8 个真实服务检查 skipped；新增发送器/模板/关闭默认/SMTP/告警检查本地 14 passed / 9 个真实 Redis 检查 skipped。首轮 CI #16 后端 389 项与 54 项 Schema 通过，浏览器在新增测试的登录前置条件失败，已修正；当前包含 23 项新增后端及 3 项新增浏览器检查，完整预期 393 后端 / 45 浏览器。新全量检查与隔离 CI 结果随后填入发布记录，不将本地 skipped 当作通过。生产仍运行 `7e99f58` / SMTP / Demo；API Key、外部告警实际连接与三类邮箱收件验收尚未完成。

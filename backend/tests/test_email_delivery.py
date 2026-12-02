@@ -15,13 +15,17 @@ from .test_redis_real import real_redis
 
 
 @pytest.fixture
-def mail_settings(monkeypatch):
+def mail_settings(monkeypatch, caplog):
     monkeypatch.setattr(settings, 'email_provider', 'brevo')
     monkeypatch.setattr(settings, 'email_api_key', 'offline-only-key')
     monkeypatch.setattr(settings, 'email_from', 'noreply@mail.example.org')
     monkeypatch.setattr(settings, 'email_alert_webhook_url', '')
     monkeypatch.setattr(settings, 'brevo_webhook_token', 'offline-webhook-test-token-123456789')
     monkeypatch.setattr(settings, 'email_verification_hmac_secret', 'offline-queue-test-secret-1234567890')
+    from app.services.email_logging import log
+    log.addHandler(caplog.handler)
+    yield
+    log.removeHandler(caplog.handler)
 
 
 async def test_brevo_uses_transactional_endpoint_multipart_and_safe_logs(mail_settings, caplog):

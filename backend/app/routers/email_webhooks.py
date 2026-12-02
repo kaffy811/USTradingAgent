@@ -2,7 +2,6 @@
 import hashlib
 import hmac
 import json
-import logging
 import re
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -12,7 +11,7 @@ from app.core.database import get_redis
 from app.services.email_monitor import alert
 
 router = APIRouter()
-log = logging.getLogger(__name__)
+from app.services.email_logging import log
 EVENTS = {'request', 'delivered', 'deferred', 'hard_bounce', 'soft_bounce', 'blocked', 'spam', 'invalid', 'error'}
 FAILURES = EVENTS - {'request', 'delivered'}
 

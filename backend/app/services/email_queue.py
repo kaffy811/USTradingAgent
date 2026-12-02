@@ -22,7 +22,7 @@ from app.core.database import connect_redis, close_redis, get_redis
 from app.services.email_sender import BrevoEmailSender, EmailDeliveryError, get_email_sender
 from app.services.email_monitor import alert
 
-log = logging.getLogger(__name__)
+from app.services.email_logging import log
 GROUP = 'otp-mailer-v1'
 
 
