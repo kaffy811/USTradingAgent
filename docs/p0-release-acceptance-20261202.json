@@ -1,0 +1,169 @@
+{
+  "status": "partial_pending_real_email_authentication_and_restore_site",
+  "checked_at_utc": "2026-12-02T15:20:26.198294+00:00",
+  "main_sha_at_check": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+  "production_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "production_tracked_tree_clean": true,
+  "version_difference": {
+    "files": [
+      ".github/workflows/isolated-acceptance.yml",
+      "STATUS.md",
+      "deploy/brevo_api_network.py",
+      "deploy/tests/test_brevo_api_network.py",
+      "docs/email-delivery-release-20261202.json",
+      "docs/email-delivery-reliability-20261202.md"
+    ],
+    "application_paths_identical": [
+      "backend",
+      "frontend",
+      "compose.demo.yaml",
+      "report.schema.json"
+    ],
+    "necessary_business_fix_missing_from_main_in_production": false,
+    "conclusion": "No application changes between these two commits; this does not close unsubmitted specialist defects.",
+    "technical_owner_independent_confirmation": "pending; no current signed-off delivery found"
+  },
+  "deployed_setup_module_sha256": "47c0e68d73a2303abe215debf714d7de249547a96d85a322854577f2f8a0b650",
+  "ci": {
+    "run": 28,
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46825686150",
+    "tested_sha": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+    "current_status_rechecked": "success",
+    "backend_passed": 393,
+    "backend_skipped": 0,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "diagnostic_passed": 11,
+    "containers_and_isolated_restore": "passed",
+    "artifact_digest_verified_previous_round": "0c5236a81d852b5cc245afb36d77e00ea9a62ea47f936798f0886053c4d68004",
+    "reuse_reason": "application source unchanged; no new application build, restart or regression needed"
+  },
+  "production": {
+    "https_health": "ok",
+    "env_mode": "0600",
+    "services_running": [
+      "api",
+      "frontend",
+      "mailer",
+      "postgres",
+      "redis",
+      "worker"
+    ],
+    "healthchecks_passed": [
+      "api",
+      "postgres",
+      "redis"
+    ],
+    "image_tag": "7f207e4",
+    "research_mode": "demo",
+    "live_financial_keys_configured": false,
+    "google_configured": true,
+    "email_provider": "brevo",
+    "email_delivery_mode": "queue",
+    "receipt_token_configured": true,
+    "external_alert_receiver_configured": false,
+    "external_alert_policy": "logs_only_per_user",
+    "queue_pending": 0,
+    "queue_length": 0,
+    "redis_aof": "yes"
+  },
+  "mail_acceptance": {
+    "personal_gmail": {
+      "new_challenge_this_round": "not_requested; exact personal Gmail acceptance address required",
+      "provider_accepted": "not_tested_this_round",
+      "delivered": "not_tested_this_round",
+      "user_received": "not_verified",
+      "code_login": "not_verified",
+      "connected_mailbox_type": "Google Workspace; not personal Gmail"
+    },
+    "outlook": {
+      "previous_accepted_http": 201,
+      "previous_delivered_callback": true,
+      "previous_user_received": "user_confirmed_in_junk",
+      "normal_inbox_delivery": "not_verified; do not count Junk as Inbox",
+      "previous_queued_to_accepted_seconds": 0.498,
+      "previous_queued_to_delivered_callback_seconds": 7.835,
+      "current_form": "fresh code requested; waiting for website entry",
+      "code_login": "pending user entry on website",
+      "current_request": {
+        "queued_at_utc": "2026-12-02T15:28:54.047655+00:00",
+        "provider_accepted_http": 201,
+        "sent_callback": true,
+        "delivered_callback": true,
+        "queued_to_accepted_seconds": 0.396,
+        "queued_to_delivered_seconds": 26.485,
+        "user_received": "pending confirmation; previous message was in Junk",
+        "code_login": "pending user entry",
+        "anonymous_message_reference": "ff578bd124494d46545a9687"
+      }
+    },
+    "google_public_flow": "reuse unaffected 7f207e4 evidence: existing-user Google login, AAPL search, report, refresh same report, history and original report passed",
+    "sse_disabled_user_restart": "reuse unaffected prior fixed-release evidence; not repeated or claimed as new tests"
+  },
+  "browser": {
+    "chrome_connection_available_this_round": true,
+    "extension_version_read": false,
+    "extension_upgrade_claimed": false,
+    "credential_capture": false
+  },
+  "restore_site": {
+    "current_lightsail_unfiltered_instance_list": [
+      "ustradingagent-demo"
+    ],
+    "reusable_independent_restore_site_found": false,
+    "real_email_report_history": "blocked; no reusable site provided",
+    "infrastructure_recreated": false,
+    "old_technical_restore_and_ci_drill": "historical evidence retained; not a new independent browser test"
+  },
+  "backup": {
+    "snapshot_id": "e5470833",
+    "snapshot_time_utc": "2026-12-02T07:02:12.406433639Z",
+    "service_success_utc": "2026-12-02T07:02:14Z",
+    "service_result": "success",
+    "service_exit": 0,
+    "timer_active": true,
+    "timer_enabled": true,
+    "next_timer_at_check_utc": "2026-12-03T07:04:13Z",
+    "manual_backup_repeated": false
+  },
+  "rollback": {
+    "application_sha": "7e99f58940c5fbfadae311084a637831e00d037b",
+    "api_and_web_images_present": true,
+    "private_env_copies_exist": true,
+    "private_env_modes": "0600",
+    "keep_volumes": [
+      "PostgreSQL",
+      "Redis"
+    ],
+    "restore_old_database_for_application_rollback": false
+  },
+  "specialist_receipts": [
+    {
+      "owner": "technical",
+      "source": "workspace docs/b1-alpaca-audit-20261201/README.md and evidence.json",
+      "state": "local audit and contract proposal only; no repair PR or current independent delta confirmation",
+      "reported_diagnostics_passed": 15,
+      "reported_expected_failures": 5,
+      "accepted_as_fixed": false
+    },
+    {
+      "owner": "frontend",
+      "local_candidate_sha": "c8ff4e168110eca27ee86f414bba9c629b8338e9",
+      "state": "Stage 3.6 local candidate on old 7e99f58 base; no PR or new browser/screenshots/video acceptance",
+      "accepted_as_release_ready": false
+    },
+    {
+      "owner": "AI",
+      "source": "workspace docs/research-acceptance-pr.md and research-acceptance-results.json",
+      "state": "16-file uncommitted patch on older baseline; no PR or full isolated CI",
+      "reported_passed": 421,
+      "reported_skipped": 10,
+      "accepted_as_release_ready": false
+    }
+  ],
+  "open_prs_at_initial_check": [],
+  "privacy": {
+    "credentials_or_otp_recorded": false,
+    "private_recipient_or_account_identifiers_included": false
+  }
+}
