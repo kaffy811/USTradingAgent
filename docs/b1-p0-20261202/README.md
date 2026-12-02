@@ -1,6 +1,6 @@
 # B1 与 Alpaca 接入 P0 交付
 
-发布负责人已接收本交付：PR #7 合并及 main CI #30 通过，B1 正式解除；生产发布结果仍待 AWS 重新登录核实。以下是原交付窗口的本地历史记录，当前结论见 [发布验收](release-acceptance.md) 和 [机器记录](release-acceptance.json)。
+发布负责人已接收本交付：PR #7 合并及 main CI #30 通过，B1 正式解除；生产固定 `d4b3c47` 已发布，源码、镜像、配置、健康、备份与公网既有报告复验均已核实。新建研究受每日额度限制，真实邮箱及恢复站流程仍待验。以下是原交付窗口的本地历史记录，当前结论见 [发布验收](release-acceptance.md) 和 [机器记录](release-acceptance.json)。
 
 日期：2026-12-02，America/New_York。负责人：后端接口契约与 Alpaca 接入。
 

@@ -1,6 +1,6 @@
 # B1 发布负责人正式验收
 
-日期：2026-12-02，America/New_York。**B1 已正式解除；生产固定版本发布已启动，结果仍待 AWS 重新登录后核实。** B1 解除依据为合并、必要隔离 CI、实现与契约一致，不代表实际供应商、邮箱收件或 B4/B5 自动完成。
+日期：2026-12-02，America/New_York。**B1 已正式解除；生产固定 `d4b3c47` 已发布，恢复 AWS 会话后已独立核实。** B1 解除依据为合并、必要隔离 CI、实现与契约一致，不代表实际供应商、邮箱收件或 B4/B5 自动完成。
 
 ## 接收、来源与冲突
 
@@ -45,9 +45,25 @@
 
 因本次包含实际认证与 SSE 修复，已在 main CI 成功后启动固定 `d4b3c47` 的后台发布。脚本再次核对 main CI 的受测 SHA 和 success，使用既有备份服务，只改镜像标签，保留其他私密配置；配置 0600，保留旧镜像和数据库卷，失败自动回退旧源码/镜像/配置。发布脚本与记录在服务器 root 私密目录，不上传原始配置或日志。
 
-后台进程启动后 AWS 控制台会话到期，当前无法读取私密发布结果；**不得把“进程已启动”写成“生产已成功更新”**。UTC 17:45:10 独立公网检查 health=ok、mode=demo、real_data_enabled=false、Google 已配置，但这不证明实际镜像 SHA。需要重新登录后核对 root 发布记录、镜像、数据计数及公网报告/历史。
+后台进程在 SSH 会话断开后继续执行，私密原子结果为 `status=passed / phase=complete`，UTC 17:42:37 开始、17:43:59 完成。恢复 AWS 登录后，UTC 17:58:32 再次独立核实：
 
-本轮应用回滚目标为 `7f207e457c6d1f4f8709848901e01865a76ba328`，使用保留的 API/web 镜像及本次发布保存的 `demo.env.before`；保留 PostgreSQL/Redis 卷，不导入旧数据库，不执行 down --volumes。更早的 `7e99f58` 材料作为旧版本记录保留，不与本轮直接前版本混淆。
+| 项目 | 实际结果 |
+| --- | --- |
+| 源码 | Git HEAD `d4b3c470647b195afc815fa5d594da1744288cb3`，tracked tree 干净 |
+| 应用镜像 | API、Worker、Mailer 为 `ustradingagent-demo-api:d4b3c47`；frontend 为 `ustradingagent-demo-web:d4b3c47` |
+| 服务 | 6 个常驻服务 running；API/PostgreSQL/Redis healthy；迁移 exit 0 |
+| 数据 | 发布前后用户/证券/报告/任务 2/3/6/7，active jobs 0，数据保留 |
+| 配置 | 0600；与发布前副本逐项比较，只有 DEMO_IMAGE_TAG 改变；Demo、无真实行情/模型 Key、Google/Brevo queue 保留、无外部提醒接收器 |
+| 备份 | 既有服务创建加密快照 `f8fe9120`，UTC 17:42:37；17:42:39 success / exit 0 |
+| 每日定时 | UTC 17:55:42 核对 timer active/enabled，下一次 UTC 12 月 3 日 07:03:35；最近自动每日快照 `e5470833` 的原成功证据保持，发布备份不冒充定时执行 |
+
+原始日志及配置仍只留服务器 root 私密目录。此次读取发布结果，没有重新启动同一发布。当前 main 在应用发布后仅合入 PR #8 的验收文档（`359c83797b78a09a32376119c429b96dfd198401`，本轮文档 PR 的来源基线）；应用差异为空，无需再次重建。
+
+公网 Chrome 实际复验：Google 既有账号正常登录、邮箱验证码备用表单保留；历史页读取本人既有记录，打开 AAPL 固定 Demo 报告，四章、来源及演示标识完整，直接刷新后仍正常，再次进入历史可读。历史行是可点击的整行链接，末列“—”仅表示未命中缓存。当前账号每日额度已为 0，首页请求新建研究得到预期额度拦截；没有重置额度或绕过权限，故**不将本轮标为完整新生成、运行中 SSE 断线恢复或真实邮箱验证码登录通过**。新建研究及 SSE 旧证据仅作为历史记录；B1 停用/旧 Token/回放/共享任务的当前验收依据是 main CI #30 的真实 PostgreSQL/Redis 专项。
+
+没有禁用生产真实账号，没有注入 Token，没有读取或保存验证码、用户邮箱或报告 run_id。Gmail 收件与实际登录未验；Outlook 既有“垃圾邮箱收到”事实保留，实际 OTP 登录未验；独立恢复站邮箱/报告/历史继续阻塞，不重建基础设施。CI #30 已通过隔离加密恢复，但不替代恢复站浏览器业务验收。
+
+本轮应用回滚目标为 `7f207e457c6d1f4f8709848901e01865a76ba328`。已核实 API/web 的 `7f207e4` 镜像及 `/root/ustradingagent-b1-release-20261202/d4b3c47/demo.env.before` 存在，配置副本保持 0600。需要回滚时，固定 checkout 上述旧 SHA，恢复该私密配置到 `deploy/demo.env`（0600），以 `--profile email-queue` 执行 `docker compose --env-file deploy/demo.env -f compose.demo.yaml --profile email-queue up -d --no-build --wait`，再核对镜像/健康/Google/邮箱及 Demo。保留 PostgreSQL/Redis 卷，不导入旧数据库，不执行 down --volumes；本轮未实际触发回滚。更早的 `7e99f58` 材料作为旧版本记录保留，不与本轮直接前版本混淆。
 
 ## Massive 与剩余门禁
 

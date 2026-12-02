@@ -1,5 +1,5 @@
 {
-  "status": "b1_closed_production_release_result_pending_aws_sign_in",
+  "status": "b1_closed_production_fixed_sha_verified",
   "accepted_at_utc": "2026-12-02T17:46:45.071943+00:00",
   "original_delivery": {
     "head": "499ab5cb864d329d028f7b81fc6ef9b603d0f9d1",
@@ -185,17 +185,89 @@
     "other_worktrees_modified": false
   },
   "production": {
-    "last_ssh_verified_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "last_ssh_verified_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
     "target_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
-    "guarded_background_deployment_started": true,
-    "result": "pending AWS reauthentication; do not equate started with succeeded",
-    "public_check_at_utc": "2026-12-02T17:45:10.044625+00:00",
+    "previous_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "result": "passed",
+    "phase": "complete",
+    "started_at_utc": "2026-12-02T17:42:37.016452+00:00",
+    "finished_at_utc": "2026-12-02T17:43:59.991261+00:00",
+    "independent_ssh_verified_at_utc": "2026-12-02T17:58:32.186608+00:00",
+    "detached_release_restarted_for_verification": false,
+    "tracked_tree_clean": true,
+    "images": {
+      "api_worker_mailer": "ustradingagent-demo-api:d4b3c47",
+      "frontend": "ustradingagent-demo-web:d4b3c47"
+    },
+    "services_running": 6,
+    "api_postgres_redis_healthy": true,
+    "migrate_exit_code": 0,
+    "counts_before": {
+      "users": 2,
+      "securities": 3,
+      "reports": 6,
+      "runs": 7,
+      "active_jobs": 0
+    },
+    "counts_after": {
+      "users": 2,
+      "securities": 3,
+      "reports": 6,
+      "runs": 7,
+      "active_jobs": 0
+    },
+    "configuration_changed_except_image_tag": false,
+    "env_mode": "0600",
     "public_health": "ok",
     "public_mode": "demo",
     "public_real_data_enabled": false,
     "public_google_configured": true,
+    "email_provider": "brevo",
+    "email_delivery_mode": "queue",
     "new_financial_or_model_keys_added": false,
+    "external_alert_receiver_configured": false,
+    "public_browser": {
+      "existing_google_account_login": "passed",
+      "email_fallback_form": "present",
+      "existing_history_read": "passed",
+      "existing_demo_report_read": "passed",
+      "report_four_chapters_and_demo_label": "passed",
+      "direct_report_refresh": "passed",
+      "return_to_history": "passed",
+      "new_run": "blocked_by_expected_daily_quota_zero",
+      "quota_reset_or_bypass": false,
+      "new_sse_disconnect_recovery": "not_rerun",
+      "real_gmail_receipt_and_otp_login": "pending",
+      "real_outlook_receipt": "previously_confirmed_in_junk",
+      "real_outlook_otp_login": "pending",
+      "production_user_disabled_for_test": false,
+      "tokens_injected": false
+    },
+    "backup": {
+      "predeployment_snapshot": "f8fe9120",
+      "snapshot_time_utc": "2026-12-02T17:42:37.677785336Z",
+      "service_finished_at_utc": "2026-12-02T17:42:39Z",
+      "result": "success",
+      "exit_code": 0,
+      "timer_checked_at_utc": "2026-12-02T17:55:42.228068+00:00",
+      "timer_active": true,
+      "timer_enabled": true,
+      "next_at_utc": "2026-12-03T07:03:35Z",
+      "last_scheduled_snapshot": "e5470833",
+      "last_scheduled_evidence": "docs/p0-release-acceptance-20261202.json",
+      "predeployment_snapshot_claimed_as_scheduled": false
+    },
+    "restore": {
+      "isolated_ci30": "passed",
+      "independent_restore_site_browser_flow": "blocked_no_reusable_site",
+      "infrastructure_recreated": false
+    },
     "rollback_target": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "rollback_api_web_images_present": true,
+    "private_configuration_copy_present": true,
+    "rollback_configuration_mode": "0600",
+    "rollback_executed": false,
+    "rollback_compose_profile": "email-queue",
     "database_volumes_preserved": true
   },
   "live_massive_reference": {
@@ -215,5 +287,7 @@
   },
   "b1_formally_closed": true,
   "b4_b5_closed": false,
-  "credentials_otp_or_private_user_data_included": false
+  "credentials_otp_or_private_user_data_included": false,
+  "production_verification_updated_at_utc": "2026-12-02T17:58:32.186608+00:00",
+  "documentation_source_main": "359c83797b78a09a32376119c429b96dfd198401"
 }
