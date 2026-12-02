@@ -188,3 +188,40 @@ async def test_webhook_disabled_by_default_and_alert_url_fails_closed(mail_setti
         assert (await client.post('/api/webhooks/brevo', json={})).status_code == 404
     monkeypatch.setattr(settings, 'email_alert_webhook_url', 'http://invalid.example.org/')
     with pytest.raises(RuntimeError): await email_monitor.alert('blocked', 'opaque')
+
+
+async def test_real_cooldown_rejections_do_not_spend_ip_send_budget(real_redis, mail_settings, monkeypatch):
+    from fastapi import HTTPException
+    from app.services import email_login
+    from app.services.email_sender import FakeEmailSender
+    sender = FakeEmailSender()
+    monkeypatch.setattr(email_login, 'get_email_sender', lambda: sender)
+    monkeypatch.setattr(settings, 'email_ip_send_hourly_limit', 2)
+    identity = uuid.uuid4().hex
+    await email_login.send_challenge(identity + '@example.org', identity)
+    for _ in range(3):
+        with pytest.raises(HTTPException) as err:
+            await email_login.send_challenge(identity + '@example.org', identity)
+        assert err.value.status_code == 429 and int(err.value.headers['Retry-After']) <= 60
+    await email_login.send_challenge(identity + 'second@example.org', identity)
+    assert len(sender.sent) == 2
+    with pytest.raises(HTTPException) as err:
+        await email_login.send_challenge(identity + 'third@example.org', identity)
+    assert err.value.status_code == 429
+
+
+async def test_external_alert_contains_only_opaque_metadata_and_redacts_url(mail_settings, monkeypatch, caplog):
+    receiver = 'https://alerts.example.org/private-receiver-token'
+    monkeypatch.setattr(settings, 'email_alert_webhook_url', receiver)
+    calls = []
+    def respond(request):
+        calls.append(json.loads(request.content))
+        return httpx.Response(204)
+    client_class = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: client_class(transport=httpx.MockTransport(respond), **kwargs))
+    with caplog.at_level(logging.INFO):
+        await email_monitor.alert('blocked', 'opaque-message-id')
+    assert set(calls[0]) == {'service', 'event', 'reference'}
+    assert calls[0]['event'] == 'blocked'
+    assert len(calls[0]['reference']) == 24
+    assert 'private-receiver-token' not in caplog.text

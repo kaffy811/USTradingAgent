@@ -98,4 +98,4 @@ HTML 与纯文本双模板在 `backend/app/services/email_template.py`：六位�
 
 ## 验证状态
 
-前端构建通过；原基线本地 362 passed / 8 个真实服务检查 skipped；新增发送器/模板/关闭默认检查本地 12 passed / 7 个真实 Redis 检查 skipped。新全量检查与隔离 CI 结果随后填入发布记录，不将本地 skipped 当作通过。生产仍运行 `7e99f58` / SMTP / Demo；API Key、外部告警实际连接与三类邮箱收件验收尚未完成。
+前端构建通过；原基线本地 362 passed / 8 个真实服务检查 skipped；新增发送器/模板/关闭默认/SMTP/告警检查本地 14 passed / 8 个真实 Redis 检查 skipped。首轮 CI #16 后端 389 项与 54 项 Schema 通过，浏览器在新增测试的登录前置条件失败，已修正；当前包含 22 项新增后端及 3 项新增浏览器检查。新全量检查与隔离 CI 结果随后填入发布记录，不将本地 skipped 当作通过。生产仍运行 `7e99f58` / SMTP / Demo；API Key、外部告警实际连接与三类邮箱收件验收尚未完成。
