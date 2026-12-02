@@ -8,11 +8,13 @@ import time
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import httpx
+from urllib.parse import urlsplit
 from app.core.config import settings
 from app.us_research.contracts import ResearchError, ToolResult
 from app.us_research.adapters.common import result, safe_url, finite_number, evidence_hash
 from app.us_research.adapters.calendar import sessions, select_quote
 from app.us_research.adapters.massive import MassiveAdapter
+from app.us_research.adapters.alpaca import AlpacaAdapter, ASSETS
 from app.us_research.adapters.sec import SECAdapter, parse_facts, parse_filings, validate_user_agent
 from app.us_research.metrics import compute_metrics
 from app.us_research.sec_tags import TAGS
@@ -63,11 +65,18 @@ class HttpBudget:
                     raise ResearchError('UPSTREAM_BUDGET_EXHAUSTED','数据获取预算已用尽。') from None
             remaining=self.deadline-time.monotonic()
             if remaining<=0: raise ResearchError('UPSTREAM_BUDGET_EXHAUSTED','数据获取预算已用尽。')
-            headers={'User-Agent':settings.sec_user_agent} if sec else {'Authorization':f'Bearer {settings.massive_api_key}'}
+            if sec:
+                headers={'User-Agent':settings.sec_user_agent}
+            elif urlsplit(url).hostname in {'data.alpaca.markets','paper-api.alpaca.markets'}:
+                headers={'APCA-API-KEY-ID':settings.alpaca_api_key,'APCA-API-SECRET-KEY':settings.alpaca_api_secret}
+            else:
+                headers={'Authorization':f'Bearer {settings.massive_api_key}'}
             try:
                 async with asyncio.timeout(min(8,remaining)):
                     response=await self.client.get(url,params=params,headers=headers)
                 if response.status_code in (401,403): raise ResearchError('PROVIDER_PERMISSION','数据接口权限暂不可用。',503,False)
+                if response.status_code==404 and url.startswith(ASSETS):
+                    raise ResearchError('PROVIDER_NOT_FOUND','未找到该股票代码。',404,False)
                 transient=response.status_code==429 or response.status_code>=500
                 if not transient:
                     response.raise_for_status()
@@ -84,16 +93,24 @@ class HttpBudget:
 class LiveTools:
     """Compatibility facade; adapters retain internal metadata in tool snapshots."""
     def __init__(self, http, cache, calendar=sessions, *, module_timeout=8, fetch_timeout=25):
-        from app.us_research.cache import massive_limit
+        from app.us_research.cache import massive_limit, alpaca_limit
         self.http, self.cache, self.calendar = http, cache, calendar
-        self.http.provider_limiter = massive_limit
+        self.provider = settings.market_data_provider
+        self.label = 'Alpaca' if self.provider == 'alpaca' else 'Massive'
+        self.http.provider_limiter = alpaca_limit if self.provider == 'alpaca' else massive_limit
         self.massive = MassiveAdapter(http, cache)
+        self.market = AlpacaAdapter(http, cache) if self.provider == 'alpaca' else self.massive
         self.sec = SECAdapter(http, cache)
         self.module_timeout,self.fetch_timeout=module_timeout,fetch_timeout
         self.probe_failures={}
 
     async def resolve_security(self, ticker):
-        return await self.massive.resolve_security(ticker)
+        return await self.market.resolve_security(ticker)
+
+    def cache_key(self, kind, sid, bucket):
+        # Preserve the established Massive namespace; Alpaca never reads it.
+        prefix = kind+':v2:' if self.provider == 'massive' else kind+':v3:alpaca:'
+        return f'{prefix}{sid}:{bucket}'
 
     async def fetch(self, security, now):
         schedule = self.calendar(now)
@@ -110,23 +127,25 @@ class LiveTools:
                 await self.cache.set(key, value.model_dump(mode='json'), ttl)
             return value
         jobs = {
-            'quote': lambda:cached(f'quote:v2:{sid}:{minute}', 300,
-                            lambda: self.massive.fetch_price(security, now, schedule)),
-            'bars': lambda:cached(f'bars:v2:{sid}:{completed}:split', 3600,
-                           lambda: self.massive.fetch_bars(security, now, schedule)),
+            'quote': lambda:cached(self.cache_key('quote',sid,minute), 300,
+                            lambda: self.market.fetch_price(security, now, schedule)),
+            'bars': lambda:cached(self.cache_key('bars',sid,completed)+':split', 3600,
+                           lambda: self.market.fetch_bars(security, now, schedule)),
             'fundamentals': lambda:self.sec.fetch_financials(security, now,force_refresh='fundamentals' in self.probe_failures),
-            'news': lambda:cached(f'news:v2:{sid}:{int(now.timestamp())//900}', 900,
-                           lambda: self.massive.fetch_news(security, now),refresh='news' in self.probe_failures),
+            'news': lambda:cached(self.cache_key('news',sid,int((now-timedelta(minutes=15) if self.provider=='alpaca' else now).timestamp())//900), 900,
+                           lambda: self.market.fetch_news(security, now),refresh='news' in self.probe_failures),
         }
         modules=await collect_modules(jobs,module_timeout=self.module_timeout,
-            total_timeout=min(self.fetch_timeout,max(0,self.http.deadline-time.monotonic())))
+            total_timeout=min(self.fetch_timeout,max(0,self.http.deadline-time.monotonic())),market_provider=self.label)
         # A takeover can read a later snapshot from the same news cache bucket.
         news=modules['news']
         if news.status=='ok':
             from app.us_research.adapters.common import utc
+            upper=now-timedelta(minutes=15) if self.provider=='alpaca' else now
             news.data=[item for item in (news.data or [])
-                       if now-timedelta(days=7)<=utc(item['published_at'])<=now]
-            news.as_of=now
+                       if upper-timedelta(days=7)<=utc(item['published_at'])<=upper
+                       and (self.provider!='alpaca' or utc(item.get('updated_at',item['published_at']))<=upper)]
+            news.as_of=upper
             news.reason_code=None if news.data else 'NO_NEWS'
         return modules
 
@@ -145,14 +164,15 @@ class LiveTools:
             await self.cache.set(f'filings:v1:{cik}',raw,900)
             return result('ok','SEC',data,as_of=now)
         async def news():
-            value=await self.massive.fetch_news(security,now)
+            value=await self.market.fetch_news(security,now)
             if value.status=='ok':
-                await self.cache.set(f'news:v2:{security["id"]}:{int(now.timestamp())//900}',value.model_dump(mode='json'),900)
+                upper=now-timedelta(minutes=15) if self.provider=='alpaca' else now
+                await self.cache.set(self.cache_key('news',security['id'],int(upper.timestamp())//900),value.model_dump(mode='json'),900)
             return value
         checked=await collect_modules({'fundamentals':filings,'news':news},module_timeout=self.module_timeout,
-                                      total_timeout=max(0,self.http.deadline-time.monotonic()))
+                                      total_timeout=max(0,self.http.deadline-time.monotonic()),market_provider=self.label)
         failures={k:v.reason_code for k,v in checked.items() if v.status!='ok'}
         self.probe_failures=failures
         signature=evidence_signature(checked['fundamentals'].data or [],checked['news'].data or []) if not failures else None
         return {'complete':not failures,'signature':signature,'failures':failures,'mode':'live',
-                'security_id':security['id'],'checked_at':datetime.now(UTC).isoformat()}
+                'security_id':security['id'],'checked_at':datetime.now(UTC).isoformat(),'market_data_provider':self.provider}

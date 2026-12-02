@@ -22,21 +22,30 @@ def lock_key(value): return int.from_bytes(hashlib.sha256(value.encode()).digest
 async def lock(db,value):
     if db.bind.dialect.name=='postgresql': await db.execute(select(func.pg_advisory_xact_lock(lock_key(value))))
 
+def provider_clause(security, mode):
+    if mode == 'demo':
+        return True
+    provider = security.get('market_data_provider', settings.market_data_provider)
+    return func.coalesce(ResearchReport.data_snapshot_jsonb['security']['market_data_provider'].as_string(), 'massive') == provider
+
 class Repository:
     def __init__(self,sessions=AsyncSessionLocal): self.sessions=sessions
 
     async def security(self,data,*,mode=None):
         mode=mode or effective_mode()
+        if mode != 'demo':
+            data={**data,'market_data_provider':data.get('market_data_provider',settings.market_data_provider)}
+        source='demo' if mode=='demo' else data['market_data_provider']
         async with self.sessions() as db, db.begin():
             await lock(db,'us:security:'+data['ticker'])
             stock=await db.scalar(select(StockMaster).where(StockMaster.market=='US',StockMaster.symbol==data['ticker']).with_for_update())
             if not stock:
-                stock=StockMaster(id=uuid.uuid4(),market='US',symbol=data['ticker'],name=data['name'],exchange=data['exchange'],asset_type='stock',status='active',source='demo' if mode=='demo' else 'massive')
+                stock=StockMaster(id=uuid.uuid4(),market='US',symbol=data['ticker'],name=data['name'],exchange=data['exchange'],asset_type='stock',status='active',source=source)
                 db.add(stock)
             elif mode=='demo' and stock.source!='demo':
                 # A fixture may reuse the persistent security ID, never replace real metadata.
                 return {**data,'id':str(stock.id)}
-            stock.source='demo' if mode=='demo' else 'massive'
+            stock.source=source
             stock.aliases=sorted(set((stock.aliases or [])+data['aliases']));stock.cik=data.get('cik');stock.security_type=data['security_type'];stock.verified_at=now()
             stock.name=data['name'];stock.exchange=data['exchange']
             await db.flush()
@@ -64,6 +73,7 @@ class Repository:
                 ResearchReport.security_id==uuid.UUID(security['id']),ResearchReport.status.in_(('completed','partial')),
                 ResearchReport.model_version==model,ResearchReport.prompt_version==settings.research_prompt_version,
                 ResearchReport.schema_version==settings.research_schema_version,ResearchReport.expires_at>now(),
+                provider_clause(security,mode),
                 ResearchReport.retain_until>now(),ResearchReport.report_jsonb.is_not(None))
                 .order_by(ResearchReport.expires_at.desc()).limit(1))
             return str(row.id) if row else None
@@ -74,7 +84,8 @@ class Repository:
             cache_proof={'complete':True,'signature':evidence_signature([],[]),'mode':'demo',
                          'security_id':security['id'],'checked_at':t.isoformat(),'failures':{}}
         # Stable admission bucket only coalesces work; final key includes evidence.
-        admission=f'{mode}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
+        provider='demo' if mode=='demo' else security.get('market_data_provider',settings.market_data_provider)
+        admission=f'{mode}:{provider}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
         async with self.sessions() as db, db.begin():
             user=await db.scalar(select(User).where(User.id==user_id).with_for_update())
             if not user or not user.is_active or user.email_verified_at is None:
@@ -95,6 +106,7 @@ class Repository:
                 ResearchReport.security_id==uuid.UUID(security['id']),ResearchReport.status.in_(('completed','partial')),
                 ResearchReport.model_version==model,ResearchReport.prompt_version==settings.research_prompt_version,
                 ResearchReport.schema_version==settings.research_schema_version,
+                provider_clause(security,mode),
                 ResearchReport.expires_at>t,ResearchReport.retain_until>t,
                 ResearchReport.report_jsonb.is_not(None)).order_by(ResearchReport.expires_at.desc()).limit(1))
             if report and ((cache_report_id is not None and str(report.id)!=str(cache_report_id))

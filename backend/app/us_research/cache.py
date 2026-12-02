@@ -1,5 +1,6 @@
 """Redis caches are optional for reads; creation limits are always fail closed."""
 import json
+import uuid
 from datetime import datetime, timezone
 from app.core.database import get_redis
 from app.us_research.contracts import ResearchError
@@ -53,3 +54,25 @@ async def massive_limit():
     try:count=int(await redis.eval(script,1,'us:massive:daily:'+datetime.now(timezone.utc).date().isoformat()))
     except Exception:raise ResearchError('LIMITER_UNAVAILABLE','数据调用限流服务暂不可用。') from None
     if count>settings.research_massive_daily_limit:raise ResearchError('PROVIDER_BUDGET_EXHAUSTED','数据接口今日额度已用完。')
+
+
+async def alpaca_limit():
+    """Basic plan: at most 200 admitted HTTP attempts in a rolling 60 seconds.
+
+    Uses Redis server time and one atomic script across workers and retries.
+    SEC calls use their independent existing limiter.
+    """
+    redis = await require_redis()
+    script = """
+local t=redis.call('TIME');local now=t[1]*1000000+t[2]
+redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',now-60000000)
+if redis.call('ZCARD',KEYS[1])>=200 then return 0 end
+redis.call('ZADD',KEYS[1],now,ARGV[1]);redis.call('EXPIRE',KEYS[1],120)
+return 1
+"""
+    try:
+        admitted = int(await redis.eval(script, 1, 'us:alpaca:window:v1', str(uuid.uuid4())))
+    except Exception:
+        raise ResearchError('LIMITER_UNAVAILABLE', '数据调用限流服务暂不可用。') from None
+    if not admitted:
+        raise ResearchError('PROVIDER_RATE_LIMITED', '数据源请求过于频繁，请稍后重试。', 429, True, 60)

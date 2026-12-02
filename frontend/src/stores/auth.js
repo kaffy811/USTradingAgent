@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { meApi, refreshApi, verifyEmailCodeApi } from '../api.js'
+import { meApi, refreshApi, verifyEmailCodeApi, googleLoginApi } from '../api.js'
 
 export const useAuthStore = defineStore('auth', () => {
   const token        = ref(localStorage.getItem('ta_token')         || '')
@@ -36,6 +36,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function loginEmail(email, challengeId, code, options = {}) {
     const data = await verifyEmailCodeApi(email, challengeId, code, options)
+    if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
+    await acceptSession(data, '')
+  }
+
+  async function loginGoogle(credential, options = {}) {
+    const data = await googleLoginApi(credential, options)
     if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
     await acceptSession(data, '')
   }
@@ -78,6 +84,6 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     token, refreshToken, currentUser, isAdmin,
     sessionExpired, authReady, isAuthenticated,
-    loginEmail, refreshSession, fetchMe, logout,
+    loginEmail, loginGoogle, refreshSession, fetchMe, logout,
   }
 })

@@ -7,7 +7,8 @@ from app.core.config import settings
 def validate(config=settings):
     if config.research_mode != 'demo' or config.research_data_license_confirmed:
         raise RuntimeError('DEMO_ONLY_DEPLOYMENT_REQUIRED')
-    if config.massive_api_key or config.research_llm_api_key:
+    if (config.massive_api_key or config.research_llm_api_key
+            or getattr(config, 'alpaca_api_key', '') or getattr(config, 'alpaca_api_secret', '')):
         raise RuntimeError('REMOVE_REAL_DATA_KEYS_FROM_DEMO_DEPLOYMENT')
     if config.enable_create_all or config.database_connection_mode != 'direct':
         raise RuntimeError('MIGRATIONS_AND_DIRECT_DATABASE_REQUIRED')

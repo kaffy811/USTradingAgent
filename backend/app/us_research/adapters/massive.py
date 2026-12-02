@@ -86,7 +86,8 @@ class MassiveAdapter:
             raise ValueError('Invalid CIK')
         return {'ticker': ticker, 'name': name, 'exchange': exchange, 'security_type': kind,
                 'cik': str(cik).zfill(10) if cik is not None else None, 'active': True, 'currency': 'USD',
-                'aliases': sorted(alias for alias, target in ALIASES.items() if target == ticker)}
+                'aliases': sorted(alias for alias, target in ALIASES.items() if target == ticker),
+                'market_data_provider': 'massive'}
 
     async def fetch_price(self, security, cutoff, schedule):
         session = quote_session(cutoff, schedule)

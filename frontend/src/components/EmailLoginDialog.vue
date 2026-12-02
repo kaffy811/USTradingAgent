@@ -1,13 +1,39 @@
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { ref, watch, onBeforeUnmount, onMounted, nextTick } from 'vue'
 import BaseDialog from './BaseDialog.vue'
 import StateNotice from './StateNotice.vue'
 import { useAuthStore } from '../stores/auth.js'
-import { challengeEmail } from '../api.js'
+import { challengeEmail, request } from '../api.js'
+import { loadGoogleIdentity } from '../lib/google.js'
 import { errorText } from '../lib/content.js'
 const emit = defineEmits(['close', 'signed-in'])
 const auth = useAuthStore(), email = ref(''), code = ref(''), challenge = ref(''), busy = ref(false), message = ref(''), failed = ref(false), emailEl = ref(null)
 const controller = new AbortController()
+const googleId = ref(''), googleEl = ref(null), googleLoading = ref(false), googleError = ref('')
+async function googleSignIn(result) {
+  if (busy.value || controller.signal.aborted) return
+  busy.value = true; failed.value = false; message.value = ''
+  try {
+    await auth.loginGoogle(result.credential, { signal: controller.signal })
+    if (!controller.signal.aborted) emit('signed-in')
+  } catch (error) {
+    if (!controller.signal.aborted) { failed.value = true; message.value = errorText(error) }
+  } finally { busy.value = false }
+}
+onMounted(async () => {
+  try {
+    const config = await request('/api/config', { signal: controller.signal })
+    if (controller.signal.aborted || !config.google_client_id) return
+    googleId.value = config.google_client_id; googleLoading.value = true
+    await nextTick()
+    const gis = await loadGoogleIdentity()
+    if (controller.signal.aborted) return
+    gis.initialize({ client_id: googleId.value, callback: googleSignIn, auto_select: false })
+    gis.renderButton(googleEl.value, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale: 'zh_CN' })
+  } catch {
+    if (!controller.signal.aborted && googleId.value) googleError.value = 'Google 登录暂不可用，请使用邮箱验证码。'
+  } finally { googleLoading.value = false }
+})
 watch(email, () => { challenge.value = ''; code.value = ''; message.value = '' })
 async function sendCode() {
   if (busy.value || !emailEl.value.reportValidity()) return
@@ -27,4 +53,8 @@ async function signIn() {
 }
 onBeforeUnmount(() => controller.abort())
 </script>
-<template><BaseDialog title="邮箱登录" @close="emit('close')"><p class="muted">使用邮箱验证码登录，查看属于你的研究与历史记录。</p><form @submit.prevent="signIn"><label for="login-email">邮箱</label><input id="login-email" ref="emailEl" v-model="email" type="email" autocomplete="email" required :disabled="busy"><button class="secondary code-button" type="button" :disabled="busy" @click="sendCode">获取验证码</button><label for="login-code">验证码</label><input id="login-code" v-model="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required :disabled="busy"><StateNotice v-if="message" :tone="failed ? 'error' : 'neutral'">{{ message }}</StateNotice><button class="full-width" :disabled="busy || !challenge">{{ busy ? '正在处理…' : '验证并登录' }}</button></form></BaseDialog></template>
+<template><BaseDialog title="邮箱登录" @close="emit('close')"><section v-if="googleId" class="google-login" aria-label="Google 登录"><p>使用 Google 账号一键登录</p><div ref="googleEl" :class="{ 'google-busy': busy }" :aria-disabled="busy" aria-label="使用 Google 账号一键登录"></div><p v-if="googleLoading" class="muted" role="status">正在加载 Google 登录…</p><StateNotice v-if="googleError" tone="neutral">{{ googleError }}</StateNotice></section><p class="muted">使用邮箱验证码登录，查看属于你的研究与历史记录。</p><form @submit.prevent="signIn"><label for="login-email">邮箱</label><input id="login-email" ref="emailEl" v-model="email" type="email" autocomplete="email" required :disabled="busy"><button class="secondary code-button" type="button" :disabled="busy" @click="sendCode">获取验证码</button><label for="login-code">验证码</label><input id="login-code" v-model="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required :disabled="busy"><StateNotice v-if="message" :tone="failed ? 'error' : 'neutral'">{{ message }}</StateNotice><button class="full-width" :disabled="busy || !challenge">{{ busy ? '正在处理…' : '验证并登录' }}</button></form></BaseDialog></template>
+<style scoped>
+.google-login { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border, #26364b); overflow: hidden; }
+.google-busy { pointer-events: none; opacity: .65; }
+</style>

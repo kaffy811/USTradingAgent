@@ -25,7 +25,8 @@ def safe_url(value):
     try:
         parsed = urlsplit(value)
         forbidden = {'apikey', 'api_key', 'token', 'access_token', 'key', 'authorization',
-                     'password', 'secret', 'x-amz-signature', 'x-amz-credential', 'x-amz-security-token'}
+                     'password', 'secret', 'alpaca_api_key', 'alpaca_api_secret', 'apca-api-key-id',
+                     'apca-api-secret-key', 'x-amz-signature', 'x-amz-credential', 'x-amz-security-token'}
         if (parsed.scheme not in {'http', 'https'} or not parsed.hostname or parsed.username
                 or parsed.password or any(k.lower() in forbidden for k, _ in parse_qsl(parsed.query))):
             return None

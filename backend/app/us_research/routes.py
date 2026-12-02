@@ -29,7 +29,9 @@ class CreateRun(BaseModel):
 @router.get('/api/config')
 async def config():
     mode=effective_mode()
-    return {'mode':mode,'disclaimer_version':DISCLAIMER_VERSION,'real_data_enabled':mode=='live'}
+    return {'mode':mode,'disclaimer_version':DISCLAIMER_VERSION,'real_data_enabled':mode=='live',
+            'google_client_id':(settings.google_client_id or '').strip() or None,
+            'max_registered_users':settings.max_registered_users}
 
 @router.post('/api/analysis/runs')
 async def create_run(body:CreateRun,request:Request,user=Depends(get_current_user),idempotency_key:uuid.UUID=Header()):

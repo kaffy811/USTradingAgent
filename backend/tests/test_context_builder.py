@@ -25,6 +25,12 @@ from tests.data_helpers import MemoryCache,filing,submissions,ACC
 from tests.test_integration_demo import integrated,sign_in
 
 
+@pytest.fixture(autouse=True)
+def massive_provider(monkeypatch):
+    # Preserve the existing Massive evidence matrix; Alpaca has its own matrix.
+    monkeypatch.setattr(settings, 'market_data_provider', 'massive')
+
+
 async def inputs():
     security=await DemoTools().resolve_security('AAPL');security['id']=str(uuid.uuid4())
     return security,await DemoTools().fetch(security,DEMO_AS_OF)

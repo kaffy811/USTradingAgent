@@ -11,6 +11,12 @@ from app.us_research.tools import HttpBudget, LiveTools
 from tests.data_helpers import CUTOFF, SECURITY, UTC, MemoryCache, millis,companyfacts,concept,fact,filing,submissions
 
 
+@pytest.fixture(autouse=True)
+def massive_provider(monkeypatch):
+    # These regressions explicitly exercise Massive; the application default is Alpaca.
+    monkeypatch.setattr(settings, 'market_data_provider', 'massive')
+
+
 @pytest.fixture
 def licensed(monkeypatch):
     monkeypatch.setattr(settings, 'research_data_license_confirmed', True)

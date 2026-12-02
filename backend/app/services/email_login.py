@@ -23,6 +23,7 @@ from app.core.security import hash_password
 from app.models.user import User
 from app.services.auth_rate_limit import auth_error, enforce_auth_limit
 from app.services.email_sender import get_email_sender
+from app.services.account_admission import lock_registration, new_verified_user
 
 CODE_TTL = 600
 RESEND_SECONDS = 60
@@ -58,8 +59,10 @@ def allowed_addresses() -> set[str]:
 
 
 def admitted_address(email: str) -> bool:
-    mode = settings.email_login_admission_mode
-    return mode == 'self_service' or mode == 'allowlist' and email in allowed_addresses()
+    # The private beta replaces the legacy pre-registration email allowlist.
+    # Sending a challenge grants no admission; both channels decide at verified
+    # account creation under the same database lock and cap.
+    return True
 
 
 def normalize_email(email: str) -> str:
@@ -69,8 +72,6 @@ def normalize_email(email: str) -> str:
         normalized = str(_EMAIL.validate_python(email)).lower()
     except (ValidationError, ValueError):
         raise auth_error(422, 'INVALID_AUTH_REQUEST', '请输入有效的邮箱地址。') from None
-    if settings.email_login_admission_mode == 'allowlist':
-        _require_non_google_email(normalized)
     return normalized
 
 
@@ -149,18 +150,19 @@ def _collision():
 
 
 async def resolve_email_account(db: AsyncSession, email: str) -> User:
+    await lock_registration(db)
     await lock_login_email(db, email)
-    user = (await db.execute(select(User).where(User.email_login_address == email).with_for_update())).scalar_one_or_none()
+    matches = list((await db.scalars(select(User).where(email_ownership_filter(email)).with_for_update())).all())
+    if len(matches) > 1:
+        raise _collision()
+    user = matches[0] if matches else None
+    if user is not None and user.email_login_address not in {None, email}:
+        raise _collision()
     if user is None:
-        collision = await db.scalar(select(User.id).where(email_ownership_filter(email)).limit(1))
-        if collision is not None:
-            raise _collision()
-        password_hash = await asyncio.to_thread(hash_password, secrets.token_urlsafe(32))
-        user = User(id=uuid.uuid4(), username='email_' + secrets.token_hex(12), email=email,
-                    email_login_address=email, hashed_password=password_hash, is_active=True,
-                    is_admin=False, email_verified_at=datetime.now(timezone.utc))
+        user = await new_verified_user(db, email)
         db.add(user)
     require_ordinary_active(user)
+    user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
     try:
         await db.commit()
     except IntegrityError:
