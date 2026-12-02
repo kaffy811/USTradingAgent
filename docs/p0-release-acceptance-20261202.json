@@ -83,8 +83,19 @@
       "normal_inbox_delivery": "not_verified; do not count Junk as Inbox",
       "previous_queued_to_accepted_seconds": 0.498,
       "previous_queued_to_delivered_callback_seconds": 7.835,
-      "current_form": "prepared; no new challenge requested",
-      "code_login": "pending user entry on website"
+      "current_form": "fresh code requested; waiting for website entry",
+      "code_login": "pending user entry on website",
+      "current_request": {
+        "queued_at_utc": "2026-12-02T15:28:54.047655+00:00",
+        "provider_accepted_http": 201,
+        "sent_callback": true,
+        "delivered_callback": true,
+        "queued_to_accepted_seconds": 0.396,
+        "queued_to_delivered_seconds": 26.485,
+        "user_received": "pending confirmation; previous message was in Junk",
+        "code_login": "pending user entry",
+        "anonymous_message_reference": "ff578bd124494d46545a9687"
+      }
     },
     "google_public_flow": "reuse unaffected 7f207e4 evidence: existing-user Google login, AAPL search, report, refresh same report, history and original report passed",
     "sse_disabled_user_restart": "reuse unaffected prior fixed-release evidence; not repeated or claimed as new tests"
