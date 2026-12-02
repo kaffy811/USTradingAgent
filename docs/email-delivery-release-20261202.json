@@ -1,0 +1,97 @@
+{
+  "release_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "reviewed_sha": "0fa82151683405501b2b8feac67b77d8b971605f",
+  "reviewed_tree_matches_main": true,
+  "pr": 4,
+  "candidate_count": 19,
+  "database_migration_changes": false,
+  "report_schema_changes": false,
+  "secret_pattern_scan": "passed",
+  "review_ci": {
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46813332633",
+    "status": "passed",
+    "backend_passed": 393,
+    "backend_skipped": 0,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "artifact_sha256": "0da1cb8af210c7dd2dc2ddb62313da1f91c16d07e58d4b4f58c8f5d94203c4b5"
+  },
+  "main_ci": {
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46814272954",
+    "status": "passed",
+    "backend_passed": 393,
+    "backend_skipped": 0,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "artifact_sha256": "fb340a9ba73903f392cc226bff212b7c47a3bf14dc0f329b61915266eb29f98d"
+  },
+  "production": {
+    "sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "release_deployed": true,
+    "mode": "demo",
+    "email_provider": "smtp",
+    "brevo_api_key_configured": false,
+    "receipt_token_configured": false,
+    "external_alert_receiver_configured": false,
+    "deployment_status": "passed",
+    "finished_at_utc": "2026-12-02T05:11:28.138316+00:00",
+    "previous_sha": "7e99f58940c5fbfadae311084a637831e00d037b",
+    "env_mode": "0600",
+    "google_configured": true,
+    "counts_before": {
+      "users": 2,
+      "securities": 3,
+      "runs": 6,
+      "reports": 5
+    },
+    "counts_after": {
+      "users": 2,
+      "securities": 3,
+      "runs": 6,
+      "reports": 5
+    },
+    "services_healthy": true,
+    "smtp_acceptance_log_visible": true
+  },
+  "private_identifiers_included": false,
+  "credentials_included": false,
+  "inbox_delivery_root_cause": "not_confirmed",
+  "restored_site_real_email_browser": "blocked_no_reusable_restore_site",
+  "public_acceptance": {
+    "home_desktop_1512_no_overflow": "passed",
+    "home_mobile_390_no_overflow": "passed",
+    "mobile_google_and_email_dialog": "passed",
+    "demo_notice": "passed",
+    "email_challenge_request": "passed; one request to operator-approved recipient",
+    "resend_disabled_60_seconds": "passed",
+    "refresh_retains_deadline": "passed",
+    "refresh_does_not_persist_recipient": "passed",
+    "resend_auto_reenabled": "passed",
+    "real_email_code_login": "pending user entry",
+    "brevo_api_delivery": "blocked missing API key",
+    "external_failure_alert": "blocked missing receiver configuration",
+    "latest_authenticated_report_history": "pending; prior 7e99f58 public flow passed"
+  },
+  "backup": {
+    "snapshot_id": "c5c73804",
+    "snapshot_time_utc": "2026-12-02T05:10:03.408281487Z",
+    "service_success_utc": "2026-12-02T05:10:05Z",
+    "result": "success",
+    "exit_status": 0,
+    "timer_active": true,
+    "timer_enabled": true,
+    "timer_next_utc": "2026-12-02T07:00:45Z",
+    "infrastructure_recreated": false
+  },
+  "brevo_console": {
+    "sender_verified": true,
+    "domain_authenticated": true,
+    "domain_branded": true,
+    "api_keys_count": 0,
+    "unauthorized_api_ips_blocked": true,
+    "api_source_ip_to_authorize": "3.231.1.181",
+    "tracking_page_is_anonymization_only": true,
+    "tracking_settings_changed": false
+  },
+  "open_specialist_prs_at_check": []
+}

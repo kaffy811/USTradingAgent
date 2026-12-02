@@ -20,7 +20,7 @@
 ## 代码变更
 
 - `EMAIL_PROVIDER=brevo` 固定调用 `POST https://api.brevo.com/v3/smtp/email`，使用私密 `EMAIL_API_KEY`；SMTP Key 不能替代 API Key。请求含验证过的 sender、主题、`textContent`、`htmlContent`、`login-otp` 标签及不含个人信息的 UUID 追踪/幂等头。
-- 不伪造 SPF、DKIM、Return-Path、sender.ip 或高优先级；`X-Priority: 1` 不会获得收件箱优先权，也不解决信誉问题。不在验证码中放图片、营销链接或追踪像素。Brevo 账号级开启/点击跟踪仍需后台另行核对关闭，内容本身没有追踪。
+- 不伪造 SPF、DKIM、Return-Path、sender.ip 或高优先级；`X-Priority: 1` 不会获得收件箱优先权，也不解决信誉问题。不在验证码中放图片、营销链接或追踪像素。已核对 Brevo 当前 Tracking 页面只有匿名跟踪选项，当前为 No；这不是禁用打开/点击跟踪的开关，未修改设置。内容本身不添加追踪，不能声称服务商输出已完全无像素，也不使用未经官方证实的 X-Mailin-Track 禁用头。若要完全禁用，需让 Brevo 确认可用能力，不为此自动升级套餐。
 - SMTP 同样升级为 multipart/alternative，并补 Date、Message-ID。可在 API 尚未配置时继续工作。
 - 使用独立 INFO 日志处理器，API 和独立 mailer 中均可见，不依赖开启全局 HTTP/SQL debug；日志分 queued、HTTP response/status、accepted/Message-ID、receipt、failed/alert；不记录收件人、验证码、请求体、响应原文、API Key 或 webhook token。禁用 HTTP debug 日志；告警接收 URL 在 httpx INFO 日志中脱敏。
 - `EMAIL_DELIVERY_MODE=queue` 使用已有 Redis Stream/AOF 和独立 mailer。队列收件人/验证码采用 Fernet 加密，派生密钥与验证码 HMAC 做域分离；600 秒到期，发送前核对挑战仍有效。完成后 ACK/XDEL，不新增明文 OTP 存储。
@@ -99,3 +99,19 @@ HTML 与纯文本双模板在 `backend/app/services/email_template.py`：六位�
 ## 验证状态
 
 前端构建通过；原基线本地 362 passed / 8 个真实服务检查 skipped；新增发送器/模板/关闭默认/SMTP/告警检查本地 14 passed / 9 个真实 Redis 检查 skipped。首轮 CI #16 后端 389 项与 54 项 Schema 通过，浏览器在新增测试的登录前置条件失败，已修正；当前包含 23 项新增后端及 3 项新增浏览器检查，完整预期 393 后端 / 45 浏览器。新全量检查与隔离 CI 结果随后填入发布记录，不将本地 skipped 当作通过。生产仍运行 `7e99f58` / SMTP / Demo；API Key、外部告警实际连接与三类邮箱收件验收尚未完成。
+
+### 合并与隔离 CI 结果
+
+PR #4 已合并，SHA `7f207e457c6d1f4f8709848901e01865a76ba328`；Git tree 与最终审阅 SHA `0fa8215` 一致。审阅 [CI #21](https://github.com/kaffy811/USTradingAgent/actions/runs/46813332633) 全绿：393 后端、45 浏览器、54 Schema、容器与隔离加密恢复；后端 0 失败/错误/跳过。证据附件 SHA256 `0da1cb8af210c7dd2dc2ddb62313da1f91c16d07e58d4b4f58c8f5d94203c4b5` 已核验。[main CI #22](https://github.com/kaffy811/USTradingAgent/actions/runs/46814272954) 在合并 SHA 上再次全绿：393 后端（零跳过）、45 浏览器、54 Schema 及完整容器/恢复检查；附件摘要 `fb340a9ba73903f392cc226bff212b7c47a3bf14dc0f329b61915266eb29f98d` 已核验。固定提交部署状态见发布机器记录。
+
+### 固定提交生产部署与公网复验
+
+UTC 2026-12-02 05:11:28 已部署 `7f207e457c6d1f4f8709848901e01865a76ba328`，旧 SHA `7e99f58` 与镜像保留。配置 0600，Google 已配置，仍为 SMTP / Demo；用户/证券/任务/报告计数部署前后 2/3/6/5 不变，全部服务健康或运行。
+
+公网实测：390 像素首页和登录弹窗无横向溢出，1512 像素桌面无溢出；Google 区域与邮箱备用表单保留。向管理员先前明确提供的验收邮箱只发送一次新模板验证码，页面显示已请求，按钮禁用 60 秒；另一标签页刷新保留截止时间且邮箱未保存；实际到时自动恢复“获取验证码”。SMTP 接受/Message-ID 日志已确认可见，未打印原始日志或私人地址。真实验证码登录、最新发布后的登录后闭环仍待用户完成，不能把已请求当成登录成功。
+
+部署前使用现有服务生成 S3 加密快照 `c5c73804`，UTC 05:10:03，服务 UTC 05:10:05 成功退出并完成原脚本 read-data 校验；每日 timer active/enabled，下次 UTC 07:00:45。未重建基础设施，独立恢复站真实邮箱流程仍因缺少恢复环境阻塞。
+
+Brevo API Key 页实际显示没有任何 API Key，并提示未授权 API 来源 IP 会被阻止；服务器也未配置 API Key。已准备私密输入工具 `/root/ustradingagent-email-release/configure-api.py`，仅由管理员在 SSH 终端运行，输入不回显、不写 shell 历史、不输出密钥；验证通过后以 0600 原子写入。工具保留 SMTP，不自行切换服务。需先在 Brevo 创建 API Key，并授权服务器固定 IP `3.231.1.181`；不要发送密钥到聊天或 Git。
+
+回滚此轮应用使用 `7e99f58940c5fbfadae311084a637831e00d037b` 及其镜像，私密原环境在 `/root/ustradingagent-email-release/demo.env.before`；保留 PostgreSQL/Redis 卷。不要为了应用回滚导入旧数据库快照。完整状态见 [机器记录](email-delivery-release-20261202.json)。
