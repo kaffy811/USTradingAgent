@@ -1,0 +1,162 @@
+{
+  "release_sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "reviewed_sha": "0fa82151683405501b2b8feac67b77d8b971605f",
+  "reviewed_tree_matches_main": true,
+  "pr": 4,
+  "candidate_count": 19,
+  "database_migration_changes": false,
+  "report_schema_changes": false,
+  "secret_pattern_scan": "passed",
+  "review_ci": {
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46813332633",
+    "status": "passed",
+    "backend_passed": 393,
+    "backend_skipped": 0,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "artifact_sha256": "0da1cb8af210c7dd2dc2ddb62313da1f91c16d07e58d4b4f58c8f5d94203c4b5"
+  },
+  "main_ci": {
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46814272954",
+    "status": "passed",
+    "backend_passed": 393,
+    "backend_skipped": 0,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "artifact_sha256": "fb340a9ba73903f392cc226bff212b7c47a3bf14dc0f329b61915266eb29f98d"
+  },
+  "production": {
+    "sha": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "release_deployed": true,
+    "mode": "demo",
+    "email_provider": "brevo",
+    "brevo_api_key_configured": true,
+    "receipt_token_configured": true,
+    "external_alert_receiver_configured": false,
+    "deployment_status": "passed",
+    "finished_at_utc": "2026-12-02T05:11:28.138316+00:00",
+    "previous_sha": "7e99f58940c5fbfadae311084a637831e00d037b",
+    "env_mode": "0600",
+    "google_configured": true,
+    "counts_before": {
+      "users": 2,
+      "securities": 3,
+      "runs": 6,
+      "reports": 5
+    },
+    "counts_after": {
+      "users": 2,
+      "securities": 3,
+      "runs": 6,
+      "reports": 5
+    },
+    "services_healthy": true,
+    "smtp_acceptance_log_visible": true,
+    "email_delivery_mode": "queue",
+    "external_alert_policy": "user_requested_logs_only",
+    "api_activated_at_utc": "2026-12-02T06:04:17.071622+00:00",
+    "queue_activated_at_utc": "2026-12-02T06:14:37.734085+00:00"
+  },
+  "private_identifiers_included": false,
+  "credentials_included": false,
+  "inbox_delivery_root_cause": "latest Outlook message confirmed by user in Junk; Gmail root cause unconfirmed",
+  "restored_site_real_email_browser": "blocked_no_reusable_restore_site",
+  "public_acceptance": {
+    "home_desktop_1512_no_overflow": "passed",
+    "home_mobile_390_no_overflow": "passed",
+    "mobile_google_and_email_dialog": "passed",
+    "demo_notice": "passed",
+    "email_challenge_request": "passed; one request to operator-approved recipient",
+    "resend_disabled_60_seconds": "passed",
+    "refresh_retains_deadline": "passed",
+    "refresh_does_not_persist_recipient": "passed",
+    "resend_auto_reenabled": "passed",
+    "real_email_code_login": "pending user browser entry; Outlook receipt confirmed in Junk",
+    "brevo_api_delivery": "passed; one approved QQ inline request and one approved Outlook queue request; HTTP 201 and authenticated sent/delivered callbacks",
+    "external_failure_alert": "deferred_by_user; error logging retained",
+    "latest_authenticated_report_history": "passed on 7f207e4 after API/queue activation: existing Google user -> AAPL search -> report -> refresh same report -> history -> original report",
+    "queue_restart": "passed; pending=0, stream_length=0, Redis AOF=yes",
+    "latest_google_existing_user": "passed",
+    "outlook_user_receipt": "received in Junk; user confirmed"
+  },
+  "backup": {
+    "snapshot_id": "86e8c2c7",
+    "snapshot_time_utc": "2026-12-02T06:15:47.224950136Z",
+    "service_success_utc": "2026-12-02T06:15:49Z",
+    "result": "success",
+    "exit_status": 0,
+    "timer_active": true,
+    "timer_enabled": true,
+    "timer_next_utc": "2026-12-02T07:02:11Z",
+    "infrastructure_recreated": false
+  },
+  "brevo_console": {
+    "sender_verified": true,
+    "domain_authenticated": true,
+    "domain_branded": true,
+    "unauthorized_api_ips_blocked": true,
+    "api_source_ip_to_authorize": "3.231.1.181 (already authorized)",
+    "tracking_page_is_anonymization_only": true,
+    "tracking_settings_changed": false,
+    "api_keys_count_at_previous_check": 0
+  },
+  "open_specialist_prs_at_check": [],
+  "brevo_configuration_diagnostic": {
+    "ipv4_already_authorized": true,
+    "host_default_route_to_brevo": "IPv6",
+    "brevo_blocked_ip_matches_server_ipv6": true,
+    "root_cause": "private setup helper used an IPv6 source while IPv4 was authorized",
+    "helper_fix": "dedicated IPv4 HTTPS connection with hostname and certificate validation",
+    "probe_resource": "transactional_email; no Account permission required",
+    "credential_or_api_activation_changed": true,
+    "local_diagnostic_tests": 11,
+    "ipv4_tls_probe": "passed; hostname and certificate verification retained"
+  },
+  "webhook": {
+    "registered": true,
+    "authenticated": true,
+    "provider_create_events": [
+      "sent",
+      "delivered",
+      "deferred",
+      "hardBounce",
+      "softBounce",
+      "blocked",
+      "spam",
+      "invalid"
+    ],
+    "unauthenticated_test_status": 401,
+    "authenticated_test_status": 204,
+    "duplicate_test_status": 204,
+    "synthetic_failure_error_log": "passed before queue activation; synthetic evidence separate from real deliveries",
+    "raw_payloads_persisted": false
+  },
+  "actual_deliveries": [
+    {
+      "path": "brevo_inline",
+      "recipient_class": "operator_approved_QQ",
+      "accepted_http": 201,
+      "sent_callback": true,
+      "delivered_callback": true,
+      "inbox_seen": "pending",
+      "code_login": "pending"
+    },
+    {
+      "path": "brevo_queue",
+      "recipient_class": "operator_approved_Outlook",
+      "accepted_http": 201,
+      "sent_callback": true,
+      "delivered_callback": true,
+      "inbox_seen": "user_confirmed_received_in_junk",
+      "code_login": "pending"
+    }
+  ],
+  "queue_activation": {
+    "first_attempt": "readiness check ran before consumer created stream; automatically rolled back to Brevo inline",
+    "second_attempt": "passed after bounded readiness wait",
+    "mailer_restart": "passed",
+    "pending": 0,
+    "stream_length": 0,
+    "redis_aof": "yes"
+  }
+}
