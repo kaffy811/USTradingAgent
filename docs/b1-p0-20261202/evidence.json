@@ -1,15 +1,15 @@
 {
-  "verified_at_utc": "2026-12-02T15:57:59.092550+00:00",
+  "verified_at_utc": "2026-12-02T17:09:05.202781+00:00",
   "branch": "backend/b1-alpaca-contract-20261202",
   "worktree": "/Users/kaffy/Documents/ChatGPT/USTradingAgents/backend-b1-worktree-20261202",
   "requested_main": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
   "verified_main_tree": "6706285971dda6429de2aef9758d4d864ffa4fa0",
   "version_comparison_verified": true,
   "version_comparison_method": "User supplied git show -s --format=%H_%T output from /workspaces/USTradingAgent/kaffy811/USTradingAgent; tree exactly matches available local Git object.",
-  "source_commit_base_at_test": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "source_commit_base_at_test": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
   "backend": {
-    "total": 452,
-    "passed": 435,
+    "total": 478,
+    "passed": 461,
     "failures": 0,
     "errors": 0,
     "skipped": 17,
@@ -20,6 +20,7 @@
     "tests.test_b1_contract": 16,
     "tests.test_b1_identity": 35,
     "tests.test_b1_identity_lifecycle": 7,
+    "tests.test_b1_product_decisions": 26,
     "tests.test_context_builder": 80,
     "tests.test_demo_preflight": 1,
     "tests.test_email_delivery": 23,
@@ -38,7 +39,7 @@
     "tests.test_tools_agent": 19,
     "tests.test_xbrl_metrics": 32
   },
-  "new_tests_vs_main": 59,
+  "new_tests_vs_main": 85,
   "skipped_cases": [
     {
       "case": "tests.test_email_delivery.test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
@@ -117,7 +118,7 @@
   "protected_paths_changed": [],
   "source_sha256": {
     ".env.example": "ff208233e519ba42dc4122a2f7068f30ead53bf417567d94abf30428e8b38069",
-    "API_CONTRACT.md": "c0aa8d857b738a2355aeed2df55596cdf8963cf6c95f1d0e221c8ac61f7fd82d",
+    "API_CONTRACT.md": "e4d4cd43c640ccc013f85c4e8ce9513a3e3add62f52f14085adce107c28e03d2",
     "backend/app/us_research/adapters/alpaca.py": "440b72640ebdcd6e18fa7d8161d97be82130aee18b49ba9f1f76732503de461d",
     "backend/app/us_research/adapters/massive.py": "22cf8f6d7f8f39ac0739753fea4b26db0f6968122df45636867c0d66f803825d",
     "backend/app/us_research/context_builder.py": "3ce3f67a6efdf3b234a240e2a9cb119fa65acce8e88b846b7abfb27e3687961c",
@@ -126,20 +127,22 @@
     "backend/app/us_research/tools.py": "aa84fa07123b7d6bd97a09f3a679116ed46342136bf53c54f9ec3d3dc52cd0f0",
     "backend/app/us_research/worker.py": "e29ebb57bacdfa2da2c67df2091db0744e3a08af5343c935fe264f774715c849",
     "backend/tests/test_alpaca_adapter.py": "aa4d53eca732a329a9ad79e56cd6218279f1a8e177b5c34af8a7057e508eddf7",
-    "backend/tests/test_b1_contract.py": "10e032bf19aa32d466d584b3f01029d66b8d105ff0edd232d3087e544880e0ad",
+    "backend/tests/test_b1_contract.py": "af56297e3b0a4e7058d39ba7f239e010669ba623691a3961ccac871de221512c",
     "backend/tests/test_b1_identity.py": "eb8b2405dd92fd1c59cb67a7c9058ca789df2af80f17dafc064be27894bd5158",
-    "backend/tests/test_b1_identity_lifecycle.py": "4318e0352f223fa3146f3a0f49c5ae6a20f45ff4757bb33ccc3ccb5f487a1606"
+    "backend/tests/test_b1_identity_lifecycle.py": "4318e0352f223fa3146f3a0f49c5ae6a20f45ff4757bb33ccc3ccb5f487a1606",
+    "backend/app/dependencies.py": "66588947d49beb4d74237e3e0bf215a4a846bedd8df328ab731fc831477c23f0",
+    "backend/app/core/runtime_reliability.py": "e204404f5a1100e593a1f47f784a0d2b0dc576c10d8c11dea0fbb1f71bdd2955",
+    "backend/app/services/email_login.py": "aec55b391b0aad751bae4c2e016d400cee5faaea477fcbaa13c3ffb60ed5fc6e",
+    "backend/app/us_research/routes.py": "d750b4e24ec72c153744b0b4368011accb7733a4bb3e442951da6e7a42b7394f",
+    "backend/tests/test_b1_product_decisions.py": "69a795f14f9d0f0b82009cb6f1846c10461943d0d96c0efb54b63fd6c88a5c21"
   },
   "protected_sha256": {
     "STATUS.md": "7921fcc2ca72c451e13300056a8ce64b6f4b69156b59693356b878670e039d40",
     "report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
     "backend/app/us_research/report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
-    "backend/app/us_research/routes.py": "a9cd1b8e41188e93bce5fbae3c67786f77f00cdd356d401320c056eab6fc85f5",
-    "backend/app/dependencies.py": "e27572ff940bc5876be2b56047a9e3c5be07a697846dab41c0c2c36254c4b894",
     "backend/app/routers/auth.py": "4180f964ded6927bd9f2f0660c174eb4f36fb0aa7f761efd548acb5f6e60c8c6",
     "backend/app/services/google_auth.py": "14acbe4ae68a285abd6a5c1faea1823c532111df2a67059c86f392807e35f920",
-    "backend/app/services/account_admission.py": "ced7670736f08bdc429466fe2b5ff53775532b255ef17904e52d5afb4226a4c8",
-    "backend/app/services/email_login.py": "349b1b2014d80d1e8bc4abf1d3ce7b350c6b29ab0e9f0482a402c553bbd64a37"
+    "backend/app/services/account_admission.py": "ced7670736f08bdc429466fe2b5ff53775532b255ef17904e52d5afb4226a4c8"
   },
   "runtime": {
     "python": "3.12",
@@ -165,13 +168,15 @@
   },
   "new_remote_ci": {
     "executed": false,
-    "reason": "GitHub fetch fails with Could not resolve host; Docker API socket permission denied; disposable loopback service bind fails with Operation not permitted. No remote CI run."
+    "reason": "GitHub fetch fails with Could not resolve host; Docker API socket permission denied; disposable loopback service bind fails with Operation not permitted. No remote CI run.",
+    "assigned_to": "技术开发2"
   },
   "b1": {
     "main_at_start": "not_closed",
-    "branch_documentation": "compatibility supplement complete; pending merge and CI",
+    "branch_documentation": "Updated for confirmed product decisions; pending PR merge and necessary isolated CI",
     "identity_fix": "implemented, ordinary name regression no longer xfail",
-    "source_authorization": "User selected reuse of authorized Massive metadata in this conversation; real credentials and entitlement were not inspected or exercised"
+    "source_authorization": "User selected reuse of authorized Massive metadata in this conversation; real credentials and entitlement were not inspected or exercised",
+    "formal_closure": false
   },
   "red_before_green": {
     "ordinary_name_cases": 5,
@@ -181,11 +186,7 @@
     "before_hardening": "AttributeError in the reused Massive parser for non-object list items",
     "after_hardening": "IDENTITY_UNAVAILABLE through existing error envelope"
   },
-  "product_decisions_remaining": [
-    "Administrator email fallback scope",
-    "Disabled-account access-token and open-SSE revocation SLA",
-    "Whether any structured security types beyond CS should be added in a later scope"
-  ],
+  "product_decisions_remaining": [],
   "branch_base": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
   "main_commit_object_verified_locally": true,
   "main_parent": "7f207e457c6d1f4f8709848901e01865a76ba328",
@@ -195,11 +196,27 @@
     "failures": 0,
     "evidence": "configuration-diagnostics.log"
   },
-  "code_commit": "511b2607aade1d4916b6bd7f301369c16d7d6070",
   "push": {
     "attempted": true,
     "succeeded": false,
     "error": "Could not resolve host: github.com"
   },
-  "remote_handoff": "REMOTE_HANDOFF.md"
+  "remote_handoff": "REMOTE_HANDOFF.md",
+  "new_product_decision_tests": 26,
+  "approved_behavior_changes": [
+    "Fresh database status on every authenticated request; stale circuit cannot authorize",
+    "SSE revalidation within 10s with bounded waits and closure by 30s; no new events",
+    "Administrator OTP with prior verified binding; shared cap and conflicts preserved",
+    "Explicit licensed live Alpaca missing reference configuration fails with existing identity error"
+  ],
+  "product_decisions": {
+    "disabled_account": "Immediate rejection for new requests; open SSE closes within 30s; shared task continues",
+    "administrator_email": "Supported with verified binding, OTP and existing conflict/active/admission rules",
+    "security_scope": "Active CS only, no expansion"
+  },
+  "sse_revocation_behavior_changed": true,
+  "new_paid_services_opened": false,
+  "recipient": "技术开发2",
+  "prior_code_commit": "511b2607aade1d4916b6bd7f301369c16d7d6070",
+  "final_source_fingerprints_at_test": true
 }

@@ -1693,7 +1693,7 @@ data: {"sequence":3,"stage":"analyzing","message":"正在分析价格变化、�
 - 状态进入 completed/partial/failed 后发送 compact 终态并结束连接。若同一轮已回放持久 report_ready / failed，还会再补发 compact 终态，因此**当前至少一次通知，不能承诺恰好一次**。
 - compact 事件选择的实际优先级：failed 状态先选 failed；否则 expired=true 选 expired；否则 report_ready。expired 的 data.status 仍是原任务状态，不能改成不存在的 status=expired。
 - 当前判断过期终态放在 DONE 分支内；运行中却已超出内容保留期的异常情况没有单独冻结行为。
-- 连接后的每轮 read_run 仍检查用户与 run 关联，但不会重新解析 JWT 或强制重查账号 active。token 在流中到期、账号停用后的响应时点需产品明确；当前 principal 查询有默认 60 秒进程内缓存，不能承诺即时撤销。
+- 已确认产品决策：停用提交生效后，新请求每次强制查库，旧 Token、重连和 query 回放同样立即拒绝；不会用 60 秒 principal 缓存或熔断器旧身份放行。已建立 SSE 每至多 10 秒重新查库并检查 token 到期，数据库、报告读取、Redis 读取及发送均有 5 秒等待上限；含等待的停止推送和关闭期限为停用后最迟 30 秒。流内拒绝或状态不可核实时直接关闭，不新增事件，也不把用户停用写为共用任务 failed；尚未发 Header 的请求继续返回原 HTTP 错误体。
 - 流已发送 HTTP Header 后发生的未捕获错误不能变成普通 JSON 错误体；客户端应断线恢复，再 GET 原 run。不得从断线自动创建分析。
 - 前端已有 1/2/5 秒三次退避，之后每 5 秒 GET 同一 run。维持该协议；本轮不更名成 stage_update、ping 或 task_failed。
 
@@ -1701,7 +1701,7 @@ data: {"sequence":3,"stage":"analyzing","message":"正在分析价格变化、�
 
 - 两条注册路径先取同一 PostgreSQL 注册事务锁，再取邮箱所有权锁，完成查询、总人数检查、建号及提交。总人数包含既有、停用、管理员及特批账号。
 - 验证 Google 签名身份或成功消费邮箱验证码后才决定注册；challenge 的 202 不表示获得名额。新账号在人数低于上限时创建；第 51 个默认返回 INVITE_LIMIT_REACHED / 403；EXTRA_ALLOWED_EMAILS 为精确标准化邮箱特批，特批账号仍计数。
-- 老账号不因人数达到 50 而拒绝；不等于所有老账号都可走任意渠道。邮箱路径 `require_ordinary_active` 排除停用及管理员账号；Google 的已绑定 subject 不重绑或重置权限，按邮箱新绑定管理员则拒绝。需要产品明确“备用邮箱”是否包括管理员。
+- 老账号不因人数达到 50 而拒绝。已确认产品决策：管理员支持邮箱验证码备用登录，必须已有精确 email_login_address 绑定及 email_verified_at，且账户 active；缺少已验证绑定的管理员仍以原 EMAIL_ACCOUNT_UNAVAILABLE / 403 拒绝，不能凭联系邮箱自动附加高权限。OTP 必须正常验证且一次性消费；账户冲突沿用 ACCOUNT_MIGRATION_REQUIRED，停用检查保留。Google 已绑定 subject 不重绑或重置权限，按邮箱新绑定管理员仍拒绝。管理员身份不给新注册自动特批，仍按共享 50 人上限和原 EXTRA_ALLOWED_EMAILS 处理；既有账号登录沿用所有既有用户的免重复注册计数规则。
 - Google subject 冲突、多账号邮箱归属冲突、既有不同登录邮箱都不自动合并，返回 ACCOUNT_MIGRATION_REQUIRED。相同 CIK、ticker、邮箱字面相似或 Google 的点号习惯不能用于合并身份。
 - 两条成功登录得到相同 Bearer 会话体系；run/report/history 权限按 User.id 关联，不按登录渠道。刷新令牌不会绕过新用户注册上限，因为不创建账号。
 - 本地 SQLite 测试可观察路由和账号复用，不能证明 PostgreSQL advisory lock 的并发原子性。原两项跨渠道真实数据库测试仍需完整隔离 CI 执行。
@@ -1740,15 +1740,15 @@ snapshot 根字段在 GET run 中 Required/nullable：内容过期为 null；非
 - 新身份缓存键为 identity:alpaca:v2:massive-cs:<ticker>，最长 86400 秒，带内部 security_type_source=massive 标记。旧 v1 名称缓存不再读取；缓存缺少正确字段、类型或来源标记时安全失败，不返回错误身份或未捕获异常。Alpaca 身份缓存未命中时强制刷新参考证据，避免旧 Massive 缓存再延长一天。
 - 新 live Alpaca 任务的合并键增加内部 massive-cs-v2 隔离；旧报告不作为新完成缓存候选，旧证据也不能由轻量探测认证。旧排队/接管任务缺少类型来源证明时，在模型或行情请求前以 IDENTITY_UNAVAILABLE 失败并按原规则释放预留额度；不改写旧报告，历史仍按本人关联和冻结 Schema 只读校验。
 - Alpaca 仍提供价格、日线及新闻，SEC 提供财报；公开报告来源不把参考类型查询误写为 Massive 提供报价。内部 security_type_source 不进入冻结五字段 report.security。
-- 凭据与数据用途许可需覆盖两家数据源。Alpaca live 模式还需 MASSIVE_API_KEY，缺任一依赖继续按现有配置不完整规则返回 Demo；具体身份函数在缺凭据时于任何上游请求前返回 DATA_ACCESS_NOT_CONFIGURED。Massive 参考请求另需配置 RESEARCH_MASSIVE_DAILY_LIMIT，沿用原预算/限流，不与 Alpaca 的 200 次/分钟计数混用。
+- 凭据与数据用途许可需覆盖两家数据源。Alpaca live 模式还需 MASSIVE_API_KEY 和 RESEARCH_MASSIVE_DAILY_LIMIT，沿用原预算/限流，不与 Alpaca 的 200 次/分钟计数混用。显式设置 live 且确认数据许可时，缺少参考 Key 或实际日上限的新分析返回原 IDENTITY_UNAVAILABLE / 503，不静默生成 Demo。现有生产显式 Demo 不需要这些凭据；公开 config 的配置完整性诊断仍沿用 effective_mode。具体身份函数缺供应商凭据时在上游请求前返回已有 DATA_ACCESS_NOT_CONFIGURED。完整费用和调用交接见 docs/b1-p0-20261202/MASSIVE_HANDOFF.md；本轮不采购或开通付费服务。
 - 参考查询与其他上游请求共用原 HttpBudget：最多 12 次尝试、25 秒取数预算和现有持久计费边界。没有自动切换行情供应商、没有真实开关启用、没有交易调用或新报告字段。
 - 本规则验证代码的传输及类型处理正确性，不替代真实供应商 entitlement/展示/缓存/模型处理许可及受限联调。用户已选择复用已授权 Massive 元数据，本轮不索取或使用真实凭据。
 
-### 7.7. 当前行为与尚未实施的改进
+### 7.7. 已确认产品决策与兼容性
 
 本轮以补充决策记录并保留：两套认证/研究错误体、query 型 SSE 游标、无 ID 快照/compact 终态和至少一次终态通知；不需要客户端迁移。将它们统一或改成恰好一次不属于本轮协议。
 
-仍需产品明确的是：管理员是否必须支持邮箱备用登录，以及停用账号是否要求立即撤销既有会话和已建立 SSE。当前邮箱路径拒绝管理员；principal 默认最多缓存 60 秒；SSE 已建立后不重新校验 JWT，有效期与停用时点不能被文档伪装成即时执行。若要求不同，需单独说明权限和客户端兼容性后修改。
+用户在本轮直接确认，无需额外产品批准：停用后的新请求立即拒绝，已建立 SSE 最迟 30 秒内关闭；管理员支持基于已验证绑定的 OTP 备用登录；本版不扩展 CS 之外证券。实施细节见 7.3、7.4、7.6。这些是明确的补充决策，不是原 PRD 原文。兼容影响是停用/不可验证连接更早关闭、停用旧 Token 不再命中缓存放行、合格管理员可正常 OTP 登录；事件类型、帧、错误体、冻结报告字段均保持。前端按已有重连和 HTTP 错误流程处理，其他用户的共用研究任务继续运行。
 
 after_event_id 的 ASCII/Redis 数值边界限制、所有私有 REST 的 no-store、全链路请求 ID 是后续改进建议，当前未实施，不作为已经通过的行为。B1 的兼容字段定义完成不等于这些建议或真实数据上线门禁自动解除。
 

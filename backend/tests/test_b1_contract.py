@@ -126,14 +126,13 @@ async def test_history_query_errors_are_research_errors(integrated, query):
     assert response.json()['error']['code'] == ('INVALID_CURSOR' if query.startswith('cursor') else 'INVALID_REQUEST')
 
 
-async def test_disabled_account_rejected_after_principal_cache_invalidation(integrated):
+async def test_disabled_account_rejected_with_warm_principal_cache(integrated):
     client, _, sender, sessions = integrated
     headers = await sign_in(client, sender)
     user_id = (await client.get('/api/v1/auth/me', headers=headers)).json()['id']
     async with sessions() as db, db.begin():
         user = await db.get(User, uuid.UUID(user_id))
         user.is_active = False
-    runtime_reliability.auth_principal_cache.invalidate(user_id)
     denied = await client.get('/api/history', headers=headers)
     assert denied.status_code == 403 and denied.json()['detail'] == 'User disabled'
     database._redis_client.values.pop(email_login._key('learner@example.org', None, 'cooldown'), None)

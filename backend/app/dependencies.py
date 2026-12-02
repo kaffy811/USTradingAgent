@@ -29,7 +29,7 @@ async def get_current_user(
     user_id = payload.get("sub")
     if not user_id:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token subject")
-    return await load_auth_principal(user_id, token_exp=payload.get("exp"))
+    return await load_auth_principal(user_id, token_exp=payload.get("exp"), force_db=True)
 
 
 async def get_admin_user(
@@ -63,4 +63,4 @@ async def get_optional_user(
     user_id = payload.get("sub")
     if not user_id:
         return None
-    return await load_auth_principal(user_id, token_exp=payload.get("exp"))
+    return await load_auth_principal(user_id, token_exp=payload.get("exp"), force_db=True)

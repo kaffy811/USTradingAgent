@@ -7,7 +7,7 @@
 1. main `40bc36d` 与生产 `7f207e4` 的文件树差异已经精确核对：没有业务应用、前端、Compose、迁移、报告 Schema 或原契约差异。单为对齐这两个基线，**不需要重建应用镜像、重启应用或执行迁移**。可以由部署负责人单独对齐仓库文档和 Brevo 私密配置诊断工具。
 2. main 的 B1 在本轮开始时仍未解除，不能把历史全绿 CI 当作契约已完成。本分支补齐根 API_CONTRACT.md 的兼容字段定义及检查项；保持认证原错误体、SSE 原线协议、原声明和冻结 Report。**分支完成不代表已合并或生产 B1 已解除**。
 3. Alpaca 的名称分类确有缺陷，修改前五个普通股目标案例全部误拒。本轮按用户明确选择复用已授权 Massive 的结构化类型；Alpaca 继续提供行情。没有另建数据适配器或第二套报告 Schema，也没有真实数据、交易或模型调用。
-4. 本地后端回归 **435 passed / 17 skipped / 0 failures / 0 errors**，共 452 项；原 393 项保留，本轮新增 59 项，包括在既有参数用例中新增的缺少 Massive 凭据情形。17 项依赖真实 PostgreSQL/Redis，不能算作通过。冻结 Schema **54 项通过**。远端 PR、隔离 CI 和发布状态以 evidence.json 为准。
+4. 本地后端回归 **461 passed / 17 skipped / 0 failures / 0 errors**，共 478 项；原 393 项保留，本轮新增 85 项，包括在既有参数用例中新增的缺少 Massive 凭据情形。17 项依赖真实 PostgreSQL/Redis，不能算作通过。冻结 Schema **54 项通过**。远端 PR、隔离 CI 和发布状态以 evidence.json 为准。
 5. 代码已提交；实际 push 因 GitHub DNS 失败，**尚未创建远端 PR、尚未执行完整隔离 CI**。可导入提交包及 [REMOTE_HANDOFF.md](REMOTE_HANDOFF.md) 提供独立 worktree 的远端执行步骤和现成 PR 正文；本任务仍有远端验收门禁，不能报告全部完成。
 
 ## 分支、指引与基线证据
@@ -58,11 +58,11 @@
 | SSE 帧与 ID | Redis 事件有 ID/sequence；snapshot、compact 终态和注释心跳无 ID；query 为恢复游标，不自行加入 Last-Event-ID 语义 | test_sse_id_exceptions_query_replay_and_at_least_once_terminal |
 | SSE 回放与终态 | snapshot 先于回放；Redis 过期仍读持久状态；可能重复终态；failed 的错误码保留在 module_status 内 | SSE 过期与 failed 结构检查；既有四章顺序/持久化后发布测试 |
 | Google / 邮箱共用准入 | 相同事务锁、总人数、特批及旧账号规则；第 51 人默认 403/detail/INVITE_LIMIT_REACHED | 保留原 first_50、shared_cap、override 及真实 PG 并发用例 |
-| 禁用账号 | 新登录直接检查数据库；账户缓存失效后拒绝旧会话；不把缓存 TTL 伪装成即时撤销 | test_disabled_account_rejected_after_principal_cache_invalidation |
+| 禁用账号 | 新请求强制查库；SSE 最迟 30 秒停止并关闭，旧 Token／重连／回放不能绕过；不失败共用任务 | test_b1_product_decisions.py，含缓存、熔断、回放、批次、空闲、超时及慢接收端 |
 | 私密邮件回执 | 既有服务端入口独立 token、32 KiB 上限、204 无正文、错误 detail 字符串；与登录权限分离 | 根契约 7.8；保留原邮件回执测试 |
 | 报告 Schema / 声明 | 16 根字段、security 五字段、七个 metric_id、1.0/2026_11_v1 均保持 | 54 项 Schema、既有 report_contract 与 Alpaca 全链路投影检查 |
 
-没有新增 stage_update、ping、task_failed 等事件；没有给旧无 ID 帧增加 ID；没有统一替换旧认证错误体。本轮调整的是身份正确性和内部缓存隔离，不是公开 SSE 或报告 Schema。
+没有新增 stage_update、ping、task_failed 等事件；没有给旧无 ID 帧增加 ID；没有统一替换旧认证错误体。按用户新确认的产品规则，停用后连接更早关闭，管理员可用已验证绑定执行 OTP；这是已授权行为修正，事件类型与报告 Schema 不变。
 
 ## 证券识别覆盖结果
 
@@ -93,16 +93,16 @@
 - 三源核对：Alpaca 资产可用性、Massive 证券类型、SEC 精确 CIK/代码/交易所。每个缓存未命中新身份通常三次请求；Massive 参考请求不读取 Alpaca 的限流桶。
 - 全部请求仍在原 12 次尝试、25 秒取数预算内；Massive 沿用实际日套餐上限，Alpaca 沿用 200 次/分钟，SEC 限速独立。具体套餐的每分钟权限需在实际受限联调时核对，不能从个人免费计划推断展示授权。
 - 新缓存带 security_type_source=massive，内部任务合并增加类型策略隔离。旧任务缺证明时在模型初始化/数据请求前失败；失败释放用户预留，不代表供应商成本退款。
-- 新启用 live Alpaca 还必须配置 Massive 参考数据 Key 和实际日上限。缺 Key 按已有配置不完整规则保持 Demo；本轮没有更改生产环境或开启真实模式。用户已明确选择复用已授权 Massive，本轮没有重复要求授权，也没有读取实际 Key。
+- 新启用 live Alpaca 还必须配置 Massive 参考数据 Key 和实际日上限。显式 live 且已确认许可时，缺参考 Key 或日上限的新分析返回 IDENTITY_UNAVAILABLE；生产显式 Demo 无需这些凭据；本轮没有更改生产环境或开启真实模式。用户已明确选择复用已授权 Massive，本轮没有重复要求授权，也没有读取实际 Key。
 - 不改写旧报告、不新增迁移；旧历史仍按原权限、保留期和冻结 Schema 读取。参考类型来源保留内部，不把 Massive 混成报价来源或添加到公开 report.security。
 
 ## 测试、保护核对与限制
 
 - 定向身份/生命周期/上下文回归 163 项通过；定向 B1 16 项通过。最终全量以 [backend-regression.xml](backend-regression.xml) 和 evidence.json 为准，避免把定向结果与全量重复相加。
-- 全量本地 452 项：435 通过、17 真实服务用例跳过，0 失败/错误/xfail。与原 393 项相比新增 59 项；未削减原测试矩阵。
+- 全量本地 478 项：461 通过、17 真实服务用例跳过，0 失败/错误/xfail。与原 393 项相比新增 85 项；未削减原测试矩阵。
 - Schema 54 项通过，SHA-256 仍为 `b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6`；根契约第 5 节逐字一致。
 - main 新增的 11 项私密 Brevo 配置诊断在本分支全部通过；日志见 configuration-diagnostics.log。
-- 前端、ORM/迁移、SSE 路由及发布配置未改。STATUS.md 的专项摘要未编辑；记录中的上游 STATUS 差异只是版本比较证据。
+- 前端、ORM/迁移及发布配置未改；SSE 路由仅按已确认决定增加停用重验及有界等待，帧、ID、回放、终态载荷保持。STATUS.md 的专项摘要未编辑；记录中的上游 STATUS 差异只是版本比较证据。
 - 本机使用已有 Python 3.12 测试环境和已安装 exchange-calendars 4.13.4；依赖来自两个既有虚拟环境的只读模块路径，没有改动生产安装。
 - GitHub/Docker/浏览器连接受限，不能把本地 17 skipped 当作新隔离 CI 通过，也不能复用旧 main CI #28 作为本分支结果。没有运行本轮公网验收或生产部署。
 - Docker API 返回 socket permission denied；本机无 PostgreSQL 服务程序，尝试分配临时 loopback 服务端口也返回 Operation not permitted。因此未连接其他窗口的服务或已有数据库替代隔离 CI。
@@ -118,19 +118,21 @@ python verify_report_schema.py
 
 完整仓库 CI 仍需执行真实 PostgreSQL/Redis、45 项既有浏览器、54 Schema、11 配置诊断、Compose 和加密恢复。不要改成 SQLite 验证 advisory lock 或把模拟回调当真实邮件收件。
 
-## 尚需产品决策的具体问题
+## 产品决定已收到并实施，无需再确认
 
-| 问题 | 当前兼容规则 / 本轮默认 | 若要求改变的影响 |
-| --- | --- | --- |
-| 停用账号是否必须立即撤销所有旧 access token 与已建立 SSE？ | 登录直接拒绝停用；principal 默认最多缓存 60 秒；已建立 SSE 不重新验 JWT | 需确定撤销时限和连接结束方式，增加缓存失效/重验策略及相应回归，不在文档里假装即时生效 |
-| 邮箱备用是否必须覆盖管理员老账号？ | 邮箱路径拒绝管理员；已绑定 Google subject 的管理员仍按原身份登录 | 涉及管理员关联与账户恢复安全，不能因“备用”措辞自动放开 |
-| 是否要在未来支持结构化类型不是 CS 的 REIT/其他特殊证券？ | 本轮只接受现有 Massive 分类规则的 CS，ETF/ADR/PFD 等排除 | 扩展类型须明确产品范围和财报适配覆盖；不能按名称或 CIK 任意放行 |
+| 决定 | 实现及兼容性 |
+| --- | --- |
+| 停用账号与 SSE | 数据库停用提交后，新请求强制查库立即拒绝；熔断不得用旧缓存放行。SSE 每至多 10 秒重新查库，依赖与发送等待各限 5 秒，最迟 30 秒停止推送并关闭；复用原 HTTP 错误，流内直接关闭，不新增事件，不取消其他用户共用任务 |
+| 管理员邮箱备用 | 支持已验证 email_login_address 绑定的 active 管理员，正常消费一次性 OTP；缺绑定/未验证、冲突、停用均保留原错误。管理员身份不授予新注册名额特批，既有账号登录沿用原规则 |
+| 证券类型范围 | 本版不扩展，继续当前活跃 CS；ETF/ADR/优先股继续排除，不预建未来兼容设计 |
 
-认证错误统一、所有 SSE 帧都有 ID 或恰好一次、ASCII/Redis ID 上界、更广的 no-store 等是未来技术改进，当前协议已按实际行为记录，不与本轮 B1 字段定义缺口混为一谈。
+本轮没有剩余产品确认请求。Massive 实际套餐权限和费用由部署负责人核对，详细调用、缓存、失败行为及采购边界见 [MASSIVE_HANDOFF.md](MASSIVE_HANDOFF.md)。17 项跳过测试的逐项名称和原因见 [SKIPPED_TESTS.md](SKIPPED_TESTS.md)，不能用它们替代真实集成验收。
+
+B1 正式解除条件：本分支 PR 合并、必要隔离测试通过、最终实现与契约一致。当前仅本地通过，不预先勾掉该门禁。
 
 ## 给部署负责人的汇总
 
-现有 main → 生产只需核对文档与私密配置诊断工具，不需要应用重建。本分支则是独立的未发布后端修复：先合入并跑对应 SHA 的隔离 CI，再由部署负责人按既有 Demo 发布流程决定更新；保持真实模式关闭。将本专项链接和 CI 证据纳入总状态即可，不批量覆盖其他窗口成果。
+现有 main → 生产只需核对文档与私密配置诊断工具，不需要应用重建。本分支则是独立的未发布后端修复：先合入并跑对应 SHA 的隔离 CI，再由部署负责人按既有 Demo 发布流程决定更新；保持真实模式关闭。用户指定由技术开发2核对更新 bundle、提交清单及 REMOTE_HANDOFF.md，创建 PR 并完成 CI。将本专项链接和 CI 证据纳入总状态即可，不批量覆盖其他窗口成果。
 
 ## 外部技术依据
 

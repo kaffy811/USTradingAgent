@@ -271,7 +271,7 @@ async def load_auth_principal(user_id: str, *, token_exp: int | None = None, for
 
     state = auth_db_circuit.before_call()
     if state == "open":
-        cached = auth_principal_cache.get(user_id)
+        cached = None if force_db else auth_principal_cache.get(user_id)
         if cached:
             cached.cache_status = "stale_circuit"
             return cached
@@ -362,7 +362,9 @@ async def load_auth_principal(user_id: str, *, token_exp: int | None = None, for
         except asyncio.CancelledError:
             runtime_metrics.inc("request_cancelled")
             raise
-        except HTTPException:
+        except HTTPException as exc:
+            if exc.status_code in {401, 403}:
+                auth_principal_cache.invalidate(user_id)
             auth_db_circuit.record_success()
             raise
         except (

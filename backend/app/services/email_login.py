@@ -1,4 +1,4 @@
-"""Verified self-service or invited email sign-in for ordinary accounts.
+"""Verified self-service or invited email sign-in, including bound administrators.
 
 Requesting a code does not register, bind, trust or authorize an account. The
 existing one-time verification, ownership checks and role restrictions decide
@@ -150,8 +150,8 @@ def email_ownership_filter(email: str):
     return or_(func.lower(User.email) == email, User.email_login_address == email)
 
 
-def require_ordinary_active(user: User | None) -> None:
-    if user is None or not user.is_active or user.is_admin:
+def require_active_account(user: User | None) -> None:
+    if user is None or not user.is_active:
         raise auth_error(403, 'EMAIL_ACCOUNT_UNAVAILABLE', '该账户暂不能使用邮箱登录，请联系管理员。')
 
 
@@ -171,7 +171,11 @@ async def resolve_email_account(db: AsyncSession, email: str) -> User:
     if user is None:
         user = await new_verified_user(db, email)
         db.add(user)
-    require_ordinary_active(user)
+    require_active_account(user)
+    # OTP ownership alone must not attach an elevated legacy contact address.
+    # Administrators use the existing, previously verified sign-in binding.
+    if user.is_admin and (user.email_login_address != email or user.email_verified_at is None):
+        raise auth_error(403, 'EMAIL_ACCOUNT_UNAVAILABLE', '该账户暂不能使用邮箱登录，请联系管理员。')
     user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
     try:
         await db.commit()
@@ -184,7 +188,7 @@ async def resolve_email_account(db: AsyncSession, email: str) -> User:
 async def bind_email(db: AsyncSession, user_id: uuid.UUID, email: str) -> None:
     await lock_login_email(db, email)
     user = (await db.execute(select(User).where(User.id == user_id).with_for_update())).scalar_one_or_none()
-    require_ordinary_active(user)
+    require_active_account(user)
     if not user.google_sub or (user.email_login_address and user.email_login_address != email):
         raise auth_error(409, 'EMAIL_BINDING_UNAVAILABLE', '当前账户无法更换登录邮箱，请联系管理员。')
     collision = await db.scalar(select(User.id).where(User.id != user_id, email_ownership_filter(email)).limit(1))
