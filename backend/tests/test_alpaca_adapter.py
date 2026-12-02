@@ -32,9 +32,11 @@ def alpaca(monkeypatch):
     monkeypatch.setattr(settings, 'market_data_provider', 'alpaca')
     monkeypatch.setattr(settings, 'alpaca_api_key', 'offline-alpaca-id')
     monkeypatch.setattr(settings, 'alpaca_api_secret', 'offline-alpaca-secret')
+    monkeypatch.setattr(settings, 'massive_api_key', 'offline-reference-key')
     monkeypatch.setattr(settings, 'research_data_license_confirmed', True)
     monkeypatch.setattr(settings, 'sec_user_agent', 'Offline Tests contact@example.org')
     monkeypatch.setattr('app.us_research.cache.alpaca_limit', permit)
+    monkeypatch.setattr('app.us_research.cache.massive_limit', permit)
 
 
 def asset(**changes):
@@ -44,6 +46,12 @@ def asset(**changes):
 
 def sec_index(ticker='AAPL', exchange='Nasdaq', cik=1):
     return {'fields': ['cik', 'name', 'ticker', 'exchange'], 'data': [[cik, 'Synthetic Issuer', ticker, exchange]]}
+
+
+def reference(ticker='AAPL', exchange='XNAS', kind='CS'):
+    return {'status': 'OK', 'results': [{'ticker': ticker, 'name': 'Synthetic Issuer', 'type': kind,
+        'active': True, 'locale': 'us', 'market': 'stocks', 'currency_name': 'usd',
+        'primary_exchange': exchange, 'cik': '1'}]}
 
 
 def bar(stamp='2026-11-30T15:44:00Z', **changes):
@@ -69,6 +77,10 @@ async def test_assets_exact_share_class_sec_cik_and_credentials_not_leaked(alpac
             assert request.headers['user-agent'] == settings.sec_user_agent
             assert not any(k in request.headers for k in ['APCA-API-KEY-ID', 'APCA-API-SECRET-KEY', 'Authorization'])
             return httpx.Response(200, json=sec_index())
+        if request.url.host == 'api.massive.com':
+            assert request.headers['Authorization'] == 'Bearer offline-reference-key'
+            assert 'APCA-API-KEY-ID' not in request.headers
+            return httpx.Response(200, json=reference())
         assert str(request.url) == ASSETS+'AAPL'
         assert request.headers['APCA-API-KEY-ID'] == 'offline-alpaca-id'
         assert request.headers['APCA-API-SECRET-KEY'] == 'offline-alpaca-secret'
@@ -79,26 +91,30 @@ async def test_assets_exact_share_class_sec_cik_and_credentials_not_leaked(alpac
         security = await adapter.resolve_security('AAPL')
         assert security['cik'] == '0000000001' and security['security_type'] == 'CS'
         assert security['exchange'] == 'XNAS' and security['market_data_provider'] == 'alpaca'
-        assert await adapter.resolve_security('AAPL') == security and len(requests) == 2
+        assert await adapter.resolve_security('AAPL') == security and len(requests) == 3
     assert 'offline-alpaca-secret' not in str(security)
 
 
-@pytest.mark.parametrize('change', [
-    {'tradable': False}, {'tradable': 'true'}, {'class': 'crypto'}, {'status': 'inactive'}, {'exchange': 'OTC'},
-    {'name': 'Synthetic ETF Trust'}, {'name': 'Synthetic American Depositary Shares'},
-    {'name': 'Synthetic Preferred Stock'}, {'name': 'Ambiguous Issuer Name'}, {'currency': 'EUR'},
-    {'name': 'Synthetic Fund Common Shares'}, {'name': 'Synthetic Trust Common Shares of Beneficial Interest'},
+@pytest.mark.parametrize('change,kind', [
+    ({'tradable': False}, 'CS'), ({'tradable': 'true'}, 'CS'), ({'class': 'crypto'}, 'CS'),
+    ({'status': 'inactive'}, 'CS'), ({'exchange': 'OTC'}, 'CS'),
+    ({'name': 'Synthetic ETF Trust'}, 'ETF'), ({'name': 'Synthetic American Depositary Shares'}, 'ADRC'),
+    ({'name': 'Synthetic Preferred Stock'}, 'PFD'), ({'name': 'Ambiguous Issuer Name'}, None),
+    ({'currency': 'EUR'}, 'CS'), ({'name': 'Synthetic Fund Common Shares'}, 'CEF'),
+    ({'name': 'Synthetic Trust Common Shares of Beneficial Interest'}, 'ETF'),
 ])
-async def test_rejects_etfs_adrs_and_unconfirmed_common_stock(alpaca, change):
-    async with client_for(lambda r: httpx.Response(200, json=asset(**change))) as client:
-        with pytest.raises(ResearchError, match='UNSUPPORTED_SECURITY'):
+async def test_rejects_etfs_adrs_and_unconfirmed_common_stock(alpaca, change, kind):
+    async with client_for(lambda r: httpx.Response(200, json=reference(kind=kind)
+        if r.url.host == 'api.massive.com' else asset(**change))) as client:
+        with pytest.raises(ResearchError, match='IDENTITY_UNAVAILABLE' if kind is None else 'UNSUPPORTED_SECURITY'):
             await AlpacaAdapter(HttpBudget(client), MemoryCache()).resolve_security('AAPL')
 
 
 @pytest.mark.parametrize('index', [sec_index(ticker='MSFT'), sec_index(exchange='NYSE'),
                                       {'fields': ['ticker'], 'data': [['AAPL']]}, {'fields': [], 'data': []}])
 async def test_identity_mapping_must_be_exact_and_complete(alpaca, index):
-    async with client_for(lambda r: httpx.Response(200, json=index if r.url.host=='www.sec.gov' else asset())) as client:
+    async with client_for(lambda r: httpx.Response(200, json=index if r.url.host=='www.sec.gov'
+        else reference() if r.url.host=='api.massive.com' else asset())) as client:
         with pytest.raises(ResearchError, match='IDENTITY_UNAVAILABLE'):
             await AlpacaAdapter(HttpBudget(client, sec_limiter=permit), MemoryCache()).resolve_security('AAPL')
 
@@ -107,6 +123,8 @@ async def test_brb_alias_is_explicit_not_generic_punctuation_replacement(alpaca)
     def handle(request):
         if request.url.host=='www.sec.gov':
             return httpx.Response(200, json=sec_index(ticker='BRK-B', exchange='NYSE'))
+        if request.url.host=='api.massive.com':
+            return httpx.Response(200, json=reference(ticker='BRK.B', exchange='XNYS'))
         assert request.url.path.endswith('/BRK.B')
         return httpx.Response(200, json=asset(symbol='BRK.B', exchange='NYSE'))
     async with client_for(handle) as client:
@@ -123,7 +141,7 @@ async def test_asset_errors_are_not_success_or_fabricated_identity(alpaca, statu
 
 async def test_no_keys_or_license_means_no_external_request(alpaca, monkeypatch):
     def denied(request): raise AssertionError('No external request without configuration')
-    for field in ['alpaca_api_key', 'alpaca_api_secret', 'research_data_license_confirmed']:
+    for field in ['alpaca_api_key', 'alpaca_api_secret', 'massive_api_key', 'research_data_license_confirmed']:
         with monkeypatch.context() as patch:
             patch.setattr(settings, field, False if field.endswith('confirmed') else '')
             async with client_for(denied) as client:
@@ -206,10 +224,10 @@ async def test_news_normalization_cutoff_duplicates_and_no_credential_urls(alpac
     assert result.data[0]['id'].startswith('alpaca_news_') and result.as_of==CUTOFF-timedelta(minutes=15)
 
 
-@pytest.mark.parametrize('missing',['alpaca_api_key','alpaca_api_secret','research_llm_api_key','research_llm_model','research_data_license_confirmed',None])
+@pytest.mark.parametrize('missing',['alpaca_api_key','alpaca_api_secret','massive_api_key','research_llm_api_key','research_llm_model','research_data_license_confirmed',None])
 def test_live_mode_requires_selected_provider_both_keys_and_model(missing):
     config={'market_data_provider':'alpaca','research_mode':'live','research_data_license_confirmed':True,
-            'alpaca_api_key':'offline','alpaca_api_secret':'offline','massive_api_key':'',
+            'alpaca_api_key':'offline','alpaca_api_secret':'offline','massive_api_key':'offline-reference',
             'research_llm_api_key':'offline','research_llm_model':'offline'}
     if missing:config[missing]=False if missing.endswith('confirmed') else ''
     assert effective_mode(SimpleNamespace(**config))==('live' if missing is None else 'demo')
@@ -218,6 +236,7 @@ def test_live_mode_requires_selected_provider_both_keys_and_model(missing):
 async def test_alpaca_full_pipeline_preserves_sec_contract_and_provider_names(alpaca):
     def handle(request):
         path=request.url.path
+        if request.url.host=='api.massive.com':return httpx.Response(200,json=reference())
         if path.startswith('/v2/assets/'):return httpx.Response(200,json=asset())
         if str(request.url)==SEC_INDEX:return httpx.Response(200,json=sec_index())
         if '/submissions/' in path:return httpx.Response(200,json=submissions(filing()))
@@ -247,6 +266,8 @@ async def test_alpaca_full_pipeline_preserves_sec_contract_and_provider_names(al
         report=await analyze(security,tools,Model(),emit,persist,snapshot,'offline_alpaca',analysis_as_of=CUTOFF)
     assert report['status']=='completed' and len(report['metrics'])==7 and len(saved)==1
     assert {s['provider'] for s in report['sources']}=={'SEC','Alpaca'}
+    assert set(report['security'])=={'id','ticker','name','exchange','currency'}
+    assert snapshots[0]['security']['security_type_source']=='massive'
     validate_report(report,snapshots[0])
 
 

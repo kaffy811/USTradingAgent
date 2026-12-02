@@ -64,6 +64,7 @@ def valid_identity(security):
     try:check_strings(security)
     except ValueError:return False
     return (security.get('active') is True and security.get('security_type') == 'CS'
+            and (security.get('market_data_provider') != 'alpaca' or security.get('security_type_source') == 'massive')
             and security.get('currency') == 'USD'
             and all(isinstance(security.get(k), str) and security[k].strip()
                     for k in ('id', 'ticker', 'name', 'exchange'))
@@ -231,6 +232,10 @@ def snapshot_signature(snapshot):
 
 def cache_reusable(snapshot,proof,security_id,mode,now):
     try:
+        security=snapshot.get('security',{})
+        if (mode=='live' and security.get('market_data_provider')=='alpaca'
+                and security.get('security_type_source')!='massive'):
+            return False
         if (mode=='live' and proof and proof.get('market_data_provider','massive') !=
                 snapshot.get('security',{}).get('market_data_provider','massive')):
             return False

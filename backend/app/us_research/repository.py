@@ -26,7 +26,10 @@ def provider_clause(security, mode):
     if mode == 'demo':
         return True
     provider = security.get('market_data_provider', settings.market_data_provider)
-    return func.coalesce(ResearchReport.data_snapshot_jsonb['security']['market_data_provider'].as_string(), 'massive') == provider
+    clause=func.coalesce(ResearchReport.data_snapshot_jsonb['security']['market_data_provider'].as_string(), 'massive') == provider
+    if provider=='alpaca':
+        clause=clause & (ResearchReport.data_snapshot_jsonb['security']['security_type_source'].as_string()=='massive')
+    return clause
 
 class Repository:
     def __init__(self,sessions=AsyncSessionLocal): self.sessions=sessions
@@ -85,7 +88,8 @@ class Repository:
                          'security_id':security['id'],'checked_at':t.isoformat(),'failures':{}}
         # Stable admission bucket only coalesces work; final key includes evidence.
         provider='demo' if mode=='demo' else security.get('market_data_provider',settings.market_data_provider)
-        admission=f'{mode}:{provider}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
+        identity_policy=':massive-cs-v2' if provider=='alpaca' else ''
+        admission=f'{mode}:{provider}{identity_policy}:{security["id"]}:{int(t.timestamp())//900}:{model}:{settings.research_prompt_version}:{settings.research_schema_version}'
         async with self.sessions() as db, db.begin():
             user=await db.scalar(select(User).where(User.id==user_id).with_for_update())
             if not user or not user.is_active or user.email_verified_at is None:

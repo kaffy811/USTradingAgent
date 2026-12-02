@@ -1,4 +1,5 @@
 """Minimal integration routes for the Step 2 demo acceptance path."""
+import asyncio
 import hashlib
 import hmac
 import json
@@ -6,7 +7,8 @@ import re
 import time
 import uuid
 from datetime import datetime,timezone
-from fastapi import APIRouter,Depends,Header,Query,Request,Response
+from time import monotonic
+from fastapi import APIRouter,Depends,Header,Query,Request,Response,HTTPException
 from fastapi.responses import JSONResponse,StreamingResponse
 from pydantic import BaseModel,ConfigDict
 import httpx
@@ -19,6 +21,24 @@ from app.us_research.repository import Repository,DONE
 from app.us_research.tools import HttpBudget,LiveTools,normalize_ticker
 from app.services.auth_rate_limit import client_ip
 from app.us_research.runtime_mode import effective_mode
+from app.core.runtime_reliability import load_auth_principal
+
+# At most 10s between fresh account checks; bound each dependency wait to 5s.
+# No cached/stale principal may authorize a push after its check expires.
+STREAM_AUTH_INTERVAL=10
+STREAM_IO_TIMEOUT=5
+
+class RevocableEventStream(StreamingResponse):
+    async def stream_response(self,send):
+        async def bounded_send(message):
+            async with asyncio.timeout(STREAM_IO_TIMEOUT):
+                await send(message)
+        try:
+            await super().stream_response(bounded_send)
+        except TimeoutError:
+            # A stalled receiver must not hold a revoked connection open.
+            try:await bounded_send({'type':'http.response.body','body':b'','more_body':False})
+            except TimeoutError:pass
 
 router=APIRouter();repo=Repository()
 class CreateRun(BaseModel):
@@ -42,6 +62,10 @@ async def create_run(body:CreateRun,request:Request,user=Depends(get_current_use
     fingerprint=hashlib.sha256(f'{ticker}:{body.disclaimer_version}'.encode()).hexdigest()
     run_id=await repo.replay(user.id,idempotency_key,fingerprint)
     if not run_id:
+        if (settings.research_mode=='live' and settings.research_data_license_confirmed
+                and settings.market_data_provider=='alpaca'
+                and (not settings.massive_api_key or settings.research_massive_daily_limit is None)):
+            raise ResearchError('IDENTITY_UNAVAILABLE','股票代码校验服务暂时不可用，请稍后重试。')
         mode=effective_mode()
         ticker=await repo.aliases(ticker)
         async with httpx.AsyncClient() as client:
@@ -83,24 +107,52 @@ async def events(run_id:uuid.UUID,request:Request,after_event_id:str='0-0',user=
     async def stream():
         from app.core.database import get_redis
         last=after_event_id;rid=current['report_id'];heartbeat=time.monotonic()
-        # Snapshot always permits recovery even when the Redis stream has expired.
-        yield 'event: snapshot\ndata: '+json.dumps({k:v for k,v in current.items() if k not in {'snapshot','report'}},ensure_ascii=False)+'\n\n'
-        while not await request.is_disconnected():
-            state=await repo.read_run(user.id,run_id)
-            if state['report_id']!=rid: rid=state['report_id'];last='0-0'
-            redis=get_redis()
-            try: messages=await redis.xread({f'us:events:{rid}':last},count=30,block=1000) if redis else []
-            except Exception: messages=[]
-            for _,entries in messages:
-                for eid,entry in entries:
-                    last=eid
-                    yield f'id: {eid}\nevent: {entry["event"]}\ndata: {entry["data"]}\n\n'
-            if state['status'] in DONE:
-                event='failed' if state['status']=='failed' else 'expired' if state['expired'] else 'report_ready'
-                yield f'event: {event}\ndata: '+json.dumps({'report_id':rid,'status':state['status']})+'\n\n';return
-            if time.monotonic()-heartbeat>=15:
-                yield ': heartbeat\n\n';heartbeat=time.monotonic()
-            if not messages:
-                import asyncio
-                await asyncio.sleep(.5)
-    return StreamingResponse(stream(),media_type='text/event-stream',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
+        next_check=0
+        async def authorize():
+            nonlocal next_check
+            started=monotonic()
+            if started<next_check:return
+            if user.token_exp is not None and time.time()>=user.token_exp:
+                raise HTTPException(401,'Invalid or expired token')
+            async with asyncio.timeout(STREAM_IO_TIMEOUT):
+                await load_auth_principal(str(user.id),token_exp=user.token_exp,force_db=True)
+            next_check=started+STREAM_AUTH_INTERVAL
+        async def frames():
+            nonlocal last,rid,heartbeat
+            await authorize()
+            # Snapshot always permits recovery even when the Redis stream has expired.
+            yield 'event: snapshot\ndata: '+json.dumps({k:v for k,v in current.items() if k not in {'snapshot','report'}},ensure_ascii=False)+'\n\n'
+            while not await request.is_disconnected():
+                await authorize()
+                async with asyncio.timeout(STREAM_IO_TIMEOUT):
+                    state=await repo.read_run(user.id,run_id)
+                if state['report_id']!=rid: rid=state['report_id'];last='0-0'
+                redis=get_redis()
+                try:
+                    async with asyncio.timeout(STREAM_IO_TIMEOUT):
+                        messages=await redis.xread({f'us:events:{rid}':last},count=30,block=1000) if redis else []
+                except Exception: messages=[]
+                await authorize()
+                for _,entries in messages:
+                    for eid,entry in entries:
+                        await authorize()
+                        last=eid
+                        yield f'id: {eid}\nevent: {entry["event"]}\ndata: {entry["data"]}\n\n'
+                if state['status'] in DONE:
+                    await authorize()
+                    event='failed' if state['status']=='failed' else 'expired' if state['expired'] else 'report_ready'
+                    yield f'event: {event}\ndata: '+json.dumps({'report_id':rid,'status':state['status']})+'\n\n';return
+                if time.monotonic()-heartbeat>=15:
+                    await authorize()
+                    yield ': heartbeat\n\n'
+                    heartbeat=time.monotonic()
+                if not messages:await asyncio.sleep(.5)
+        # A revoked/unverifiable connection closes without a new SSE event or
+        # modifying/cancelling the shared research job. New requests get the
+        # existing HTTP authentication error before headers are sent.
+        try:
+            async for frame in frames():
+                yield frame
+        except (HTTPException,TimeoutError):
+            return
+    return RevocableEventStream(stream(),media_type='text/event-stream',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})

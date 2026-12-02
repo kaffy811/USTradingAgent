@@ -25,29 +25,32 @@ class MassiveAdapter:
     def __init__(self, http, cache):
         self.http, self.cache = http, cache
 
-    async def resolve_security(self, ticker):
+    async def resolve_security(self, ticker, *, force_refresh=False, provider_limiter=None):
         if not settings.research_data_license_confirmed or not settings.massive_api_key:
             raise ResearchError('DATA_ACCESS_NOT_CONFIGURED', '真实数据接入尚未配置。', 503, False)
         canonical = ALIASES.get(ticker, ticker)
-        hit = await self.cache.get(f'identity:{canonical}')
+        hit = None if force_refresh else await self.cache.get(f'identity:{canonical}')
         if hit:
             if hit.get('_not_found'):
                 raise ResearchError('TICKER_NOT_FOUND', '未找到该股票代码，请检查拼写后重试。', 404, False)
             return self._security(hit, normalized=True)
         try:
+            options = {'provider_limiter': provider_limiter} if provider_limiter is not None else {}
             raw = await self.http.get('https://api.massive.com/v3/reference/tickers',
-                                     {'ticker': canonical, 'market': 'stocks', 'active': 'true', 'limit': 10})
+                                     {'ticker': canonical, 'market': 'stocks', 'active': 'true', 'limit': 10}, **options)
             if (not isinstance(raw, dict) or raw.get('status') not in {None,'OK'}
                     or ('results' not in raw and raw.get('status')!='OK')
-                    or not isinstance(raw.get('results', []), list)):
+                    or not isinstance(raw.get('results', []), list)
+                    or not all(isinstance(item, dict) for item in raw.get('results', []))):
                 raise ValueError('Invalid identity response')
             matches = [item for item in raw.get('results', []) if item.get('ticker') == canonical]
             if not matches:
                 inactive = await self.http.get('https://api.massive.com/v3/reference/tickers',
-                                              {'ticker': canonical, 'market': 'stocks', 'active': 'false', 'limit': 10})
+                                              {'ticker': canonical, 'market': 'stocks', 'active': 'false', 'limit': 10}, **options)
                 if (not isinstance(inactive,dict) or inactive.get('status') not in {None,'OK'}
                         or ('results' not in inactive and inactive.get('status')!='OK')
-                        or not isinstance(inactive.get('results',[]),list)):
+                        or not isinstance(inactive.get('results',[]),list)
+                        or not all(isinstance(item, dict) for item in inactive.get('results', []))):
                     raise ValueError('Invalid inactive identity response')
                 if any(item.get('ticker') == canonical for item in inactive.get('results', [])):
                     raise ResearchError('UNSUPPORTED_SECURITY', '该证券暂不支持分析。首版仅支持活跃挂牌普通股。', 422, False)

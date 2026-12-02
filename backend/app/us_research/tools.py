@@ -45,7 +45,7 @@ class HttpBudget:
         self.client=client; self.deadline=deadline or time.monotonic()+25
         self.attempts=0; self.sec_limiter=sec_limiter; self.charge=charge;self.provider_limiter=None
 
-    async def get(self,url,params=None,sec=False):
+    async def get(self,url,params=None,sec=False,*,provider_limiter=None):
         for attempt in range(2):
             remaining=self.deadline-time.monotonic()
             if self.attempts>=12 or remaining<=0: raise ResearchError('UPSTREAM_BUDGET_EXHAUSTED','数据获取预算已用尽。')
@@ -57,7 +57,7 @@ class HttpBudget:
             if remaining<=0: raise ResearchError('UPSTREAM_BUDGET_EXHAUSTED','数据获取预算已用尽。')
             self.attempts+=1
             # Rate admission follows durable charging so SQL waits cannot bunch requests.
-            limiter=self.sec_limiter if sec else self.provider_limiter
+            limiter=self.sec_limiter if sec else provider_limiter or self.provider_limiter
             if limiter:
                 try:
                     async with asyncio.timeout(remaining):await limiter()

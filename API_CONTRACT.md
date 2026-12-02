@@ -3,18 +3,18 @@
 来源：原版《美股 AI 股票分析 Agent 系统 MVP PRD》，版本 1.0。
 来源文件：[deliverables/USTradingAgents_MVP_PRD.md](deliverables/USTradingAgents_MVP_PRD.md)。
 来源文件 SHA-256：`9d215805afb4a436e242de6a94ba10e08b10d67ab4bef7040d8e3e459026f023`。
-整理日期：2026-11-30。状态：**报告 Schema 已补齐，REST/SSE 等其他协议仍待冻结**。
+整理日期：2026-12-02。状态：**报告 Schema 保持冻结；REST/认证/SSE 的兼容补充定义见第 7 节，待本轮分支合入及 CI 验收**。
 
 本文件以原版 v1.0 为基线，不合并后续 v1.0.1 的声明或输出边界修订。第 5 节明确标注本轮报告 Schema 补充决策；现有实现仅用于兼容评估，不替代原 PRD。除明确标为 P1 的事项外，以下原 PRD 要求均为 P0。
 
-原 PRD 没有定义完整的线上报文、全部必填性、错误文案和 SSE 载荷。原文抽取与本轮补充决策分别标明；第 5 节报告规则已经补齐，其他未定义项仍须确认，不将自行假设包装成原 PRD。
+原 PRD 没有定义完整的线上报文、全部必填性、错误文案和 SSE 载荷。原文抽取与补充决策分别标明；第 5 节是已冻结报告规则，第 7 节是本轮 REST/认证/SSE 兼容补充。前文“未定义”保留原 PRD 来源边界，不再冒充当前线上实现未知，也不将本轮补充包装成原 PRD 原文。
 
 本文标记：
 
 - **明确**：原 PRD 直接规定，可作为约束。
 - **示例**：仅见于 PRD 示例，能确定该示例值的 JSON 类型，不能证明完整枚举、必填性或可空性。
 - **未定义**：不擅自选择实现。第 5 节以新决策为准；其他表中的“未定义”不等同 Optional。
-- **Required / Optional**：原文抽取仅在 PRD 可直接确定时标注；第 5 节为明确补充决策。对象出现于示例，不自动意味着全部子字段 Required。
+- **Required / Optional**：原文抽取仅在 PRD 可直接确定时标注；第 5、7 节为明确补充决策。对象出现于示例，不自动意味着全部子字段 Required。
 - JSON Schema 的 `$comment`、`$defs` 等属于模式元数据，不是新增 API 字段。
 
 ## 1. 全局通用规范
@@ -1521,26 +1521,249 @@ python3 verify_report_schema.py
 
 个人订阅不能当作多用户分发授权；缓存及 AI 衍生输出也需核实许可。未获许可时真实数据公共发布为阻断项。数据源与模型密钥只在服务端；PostgreSQL、Redis 不暴露公网；历史与内容按用户权限和授权期限管理。
 
-### 6.6 协议冻结前必须确认的缺口
+### 6.6 B1 补充定义与发布完成清单
 
-- [ ] 邮箱认证传输形式；401 及 report 404 的业务码和精确 error.message。
-- [ ] 429、Redis 503、DISCLAIMER_REQUIRED、DAILY_BUDGET_REACHED 的精确文案与 retryable/retry_after_seconds 映射。
-- [ ] request_id、retry_after_seconds 的具体类型、可空性和格式。
-- [ ] POST 响应非终态 report_id 可空性、在途复用 cache_hit、quota_remaining 口径。
-- [ ] 额度重置时间的字段名、类型和所在响应；不能先行新增。
-- [ ] GET run 的外层、键名、模块状态、错误结构、无权时状态码和必填性。
-- [ ] GET history 的外层、公司名/生成时间键名、分页返回字段、参数默认和上下界。
-- [ ] GET 各接口的成功 HTTP，以及通用 Content-Type 与未知字段策略。
-- [ ] SSE 进度 event 名、15 秒心跳形态、id/sequence/after_event_id 编码及初始值。
-- [ ] section_ready 的章节标识、载荷和固定顺序；report_ready 完整载荷；failed 通知及连接结束方式。
-- [ ] 事件回放到期的状态快照封装。
-- [x] 报告字段 Required/nullable、对象闭合、指标/期间/状态枚举及开放字符串规则：见第 5 节与 report.schema.json；业务实现仍待适配。
-- [x] price_bars 结构已补齐：固定对象、纽约交易日 YYYY-MM-DD、6 字段 Required、最多 120 根；见第 5 节。
-- [x] 500 字符口径已明确为解码后 Unicode 码点计数，包含英文/标点/换行；见第 5.3 节。
-- [ ] 明确是否保持 v1.0 基线，或另行批准切换为已审阅的 v1.0.1；不混合两个版本。
+以下勾选表示本轮分支已补齐兼容定义，来源为现有实现与本轮补充决策，不冒称原 PRD 全文规定。它们不表示 PR 已合并、远端 CI 已通过或生产已更新。
 
-这些缺口解决前，可以提交本文件锁定抽取结果，但不能把“文档已提交”表述为“完整线上协议已冻结”。
+- [x] Bearer、Google/邮箱入口、401 和 report 404 错误体与文案：第 7.1、7.2 节。
+- [x] 429、Redis 503、声明、异步预算失败及 retry 映射：第 7.1 节。
+- [x] request_id 与等待秒数的类型、空值、实际生成范围：第 7.1 节。
+- [x] POST 的非空 report_id、在途 cache_hit、额度与重置字段：第 7.2 节。
+- [x] GET run/history/report 的字段、成功 HTTP、nullable、分页与所有权：第 7.2 节。
+- [x] 模块状态与可扩展 snapshot 的条件字段：第 7.2、7.5 节。
+- [x] SSE event、注释心跳、ID/sequence、query 恢复、快照、章节与终态例外：第 7.3 节。
+- [x] Google/邮箱共享准入、满额、管理员例外、停用及缓存语义：第 7.4、7.7 节。
+- [x] 报告 Required/nullable、price_bars、Unicode 码点和闭合 Schema：第 5 节；本轮不改 Schema。
+- [x] 继续 PRD v1.0 / schema 1.0 / 声明 2026_11_v1，不混入 v1.0.1。
+- [ ] 本轮 PR 合入 main，并记录对应隔离 CI、真实服务与浏览器结果；不能用旧 CI 代替。
 
 ## 数据层 Step 1 补充决定
 
 经用户确认：七种公开 metric_id 保持不变；确定性趋势仅保存在内部上下文。仅原始财报指标非 ok 时要求 fundamentals 或字段级 data_gaps；派生指标不可计算时允许 missing/null，不伪造故障。summary.headline 只允许定性概括，不含具体价格、涨跌幅或金额。此决定对 completed 指标状态约束作最小补充，schema_version 仍为 1.0，其他字段与声明保持不变。
+
+## 7. B1 兼容协议补充决策（b1-compat-20261202）
+
+本节为本轮补充决策，不冒充原 PRD 原文。第 1–4 节和第 6 节保留原 PRD 抽取及历史缺口描述；其中的“未定义”不再表示本节对应字段尚未整理。当前实现的传输兼容性以本节为准。第 5 节严格报告 Schema、schema_version=1.0、disclaimer_version=2026_11_v1 和全部原始声明不变。
+
+核对基线：生产 `7f207e457c6d1f4f8709848901e01865a76ba328`；main `40bc36ddcf403034b3a23d0205d3b24728f3220d` 的 tree=`6706285971dda6429de2aef9758d4d864ffa4fa0`，与用户从云端提供的指纹及本地 PR #5 受审树 `5d1eb7d` 完全一致。main 原始提交对象已在本地核实，独立分支以该提交为基线。生产与 main 的 backend、frontend、Compose、迁移、原契约及报告 Schema 无差异。本节依据实际路由、持久仓库、Worker、认证服务和专项测试记录现有线协议；新增的字段规则均解释其原有序列化行为，没有新造进度事件或统一替换认证错误体。
+
+“Required”表示该响应对象出现时该键必须存在；“nullable”只表示值可为 null，不允许据此省略键。非报告响应允许向后兼容的额外字段，客户端忽略未知键；请求的 extra 规则按各请求模型执行；冻结 Report 仍禁止额外字段。代码存在或本地通过不等于已合并、CI 全绿或生产已部署，专项交付状态见 docs/b1-p0-20261202/README.md。
+
+### 7.1. 补充决策 S1：认证与错误体兼容基线
+
+#### 7.1.1 路由及身份
+
+| 路由 | 方法 / 成功 HTTP | 请求 Required / nullable | 成功响应 |
+| --- | --- | --- | --- |
+| `/api/config` | GET / 200，公开 | 无 | `mode:string`，`disclaimer_version:string`，`real_data_enabled:boolean`，`google_client_id:string|null`，`max_registered_users:integer`；均出现 |
+| `/api/auth/google` | POST / 200 | `credential:string`，1–16384 字符，Required，不可 null；禁止额外 Body 字段 | TokenResponse |
+| `/api/v1/auth/google` | POST / 200 | 同上，兼容入口 | 同上 |
+| `/api/v1/auth/email/config` | GET / 200，公开 | 无 | `enabled:boolean`、`admission_mode:"capped_self_service"`、`max_registered_users:integer`；均 Required，不可 null |
+| `/api/v1/auth/email/challenge` | POST / 202 | `email:EmailStr`，最多 254 字符，Required，不可 null；禁止额外字段 | `challenge_id:string`（32 字符）、`retry_after:integer`；均 Required，不可 null；当前值为 60 秒；202 不证明已送达或已获准入 |
+| `/api/v1/auth/email/verify` | POST / 200 | `email`；`challenge_id` 满足 `^[A-Za-z0-9_-]{32}$`；`code` 满足 `^[0-9]{6}$`；均 Required，不可 null；禁止额外字段 | TokenResponse |
+| `/api/v1/auth/refresh` | POST / 200 | `refresh_token:string`，Required，不可 null；当前模型未声明禁止额外字段 | TokenResponse |
+| `/api/v1/auth/me` | GET / 200，认证 | Authorization Header | UserPublic |
+
+TokenResponse 的输出字段均存在、非 null：`access_token:string`、`refresh_token:string`、`token_type:string`（当前固定输出 `bearer`）。UserPublic 的输出字段均存在、非 null：`id:UUID string`、`username:string`、`email:email string`、`is_active:boolean`、`is_admin:boolean`、`email_verified:boolean`、`created_at:ISO datetime string`。
+
+研究、历史、报告与 SSE 通过 `Authorization: Bearer <access_token>` 鉴权；不以邮箱字符串、查询参数或 report_id 本身授权。SSE 使用带 Header 的 fetch 流，不能无依据改成原生 EventSource 的 Cookie 协议。access/refresh 有效期当前默认分别 60 分钟 / 30 天，属于配置值，不是固定原 PRD 文案。
+
+#### 7.1.2 实际存在的错误体家族
+
+| 触发路径 | HTTP | 当前 JSON，Required / nullable | 兼容结论 |
+| --- | --- | --- | --- |
+| ResearchError | 异常指定 | `error:{code:string,message:string,retryable:boolean,retry_after_seconds:integer|null}`、`request_id:UUID string`；全部 Required；仅等待秒数可 null | 符合原 PRD 的外层结构；当前 request_id 是错误处理时新生成的 UUIDv4，不能冒称全链路请求追踪 ID |
+| 研究请求解析失败 | 422 | 同上；code=`INVALID_REQUEST`，message=`请求格式无效。`，retryable=false，等待 null | 不回显被拒绝的输入 |
+| auth_error / SafeAuthRoute | 指定 HTTP | `detail:{error_code:string,message:string}`；三个键均 Required，不可 null | 当前没有 error 外层、request_id、retryable 或等待字段；不得在文档中伪装成上一行 |
+| Bearer 缺失、非法 JWT、refresh 当 access | 401 | `detail:string`，Required，不可 null；例如 `Not authenticated`、`Invalid or expired token`、`Not an access token` | 研究接口的鉴权失败也可能使用此形状；不是仅登录接口的例外 |
+| 用户不存在 / 已停用 | 401 / 403 | `detail:string`，如 `User not found` / `User disabled` | `get_current_user` 的现有行为 |
+| 账户查询不可用 | 503 | `detail:{status:"failed",error_code:string,message:string,retryable:true}`；超时另有 `phase:string`；`Retry-After: 3` | 不能简化成仅两字段 auth_error，须保留分支差异 |
+| 未被业务处理器捕获的异常 | 500 | 没有冻结的 JSON 业务形状 | 不保证所有 500 都有 error 或 request_id |
+
+**本轮补充决策：**保留并明确上述兼容形状，不改变认证报文。若未来统一错误体，须单独列明客户端读取 `detail.error_code` / `detail.message` 的影响与迁移策略；该建议不是当前已实施协议。
+
+#### 7.1.3 关键错误的实际映射
+
+| 场景 / code | HTTP | message | retryable / 等待 |
+| --- | --- | --- | --- |
+| `DISCLAIMER_REQUIRED` | 409 | 请阅读并确认最新声明。 | false / null；确认后由用户明确续发 |
+| `NOT_FOUND` | 404 | 记录不存在或无权访问。 | false / null；不区分他人记录与不存在 |
+| `REPORT_EXPIRED` | 410 | 记录已过期。 | false / null |
+| `REPORT_NOT_READY` | 409 | 报告尚未完成。 | true / null；不可据此新建任务 |
+| `INVALID_CURSOR` | 422 | 分页参数无效。 | false / null |
+| `INVALID_EVENT_ID` | 422 | 事件游标无效。 | false / null |
+| `RATE_LIMITED` | 429 | 请求过于频繁，请稍后重试。 | true / 距当前分钟结束的整数秒，同时 Retry-After |
+| `QUOTA_EXCEEDED` | 429 | 今日生成额度已用完，请明天再试。 | false / 距下一 UTC 日的整数秒，同时 Retry-After；false 表示不能立即再生成 |
+| `LIMITER_UNAVAILABLE`，创建请求限流 | 503 | 服务暂不可用，请稍后重试。 | true / null；读取接口不依赖该创建限流 |
+| `INVITE_LIMIT_REACHED` | 403 | 内测名额已满（上限 50 人），如需开通请联系管理员 | 认证 detail 体，无 retryable 字段；50 是默认配置，测试或自定义部署随上限变化 |
+| `EMAIL_SEND_UNAVAILABLE` | 503 | 验证码暂时无法发送，请稍后重试或使用 Google 登录。 | 认证 detail 体，无 JSON 等待字段；Header Retry-After=60；PR #4 的现有行为 |
+| `ACCOUNT_MIGRATION_REQUIRED` | 409 | 此邮箱无法关联，请登录原账户或联系管理员核实。 | 认证 detail 体 |
+| `DAILY_BUDGET_REACHED` | Worker 任务失败码 | 今日分析预算已用完。 | ResearchError 默认 503 / true / null，但实际异步路径只把 error_code 存入任务；不能宣称 GET run 因此直接返回 HTTP 503 或完整该错误体 |
+
+错误码为开放字符串集合；不把此表冒称完整闭合枚举。模块缺失 reason_code、Worker error_code 和 HTTP error.code 是不同字段。限流错误的 Retry-After 为秒数字符串；当前研究处理器仅在等待为真值时加 Header。
+
+### 7.2. 补充决策 S2：REST 成功报文
+
+#### 7.2.1 RunEnvelope 字段矩阵
+
+以下为当前 `Repository.read_run` 的实际输出。R=Required，N=可为 null。POST 去掉 snapshot/report；history 条目再去掉 module_status。因此不能把报告 JSON 当作任务外层，也不能把这些响应差异当 Optional 随机省略。
+
+| 字段 | 类型 / 枚举 | GET run | POST run | history item | 语义 |
+| --- | --- | --- | --- | --- | --- |
+| run_id | UUID string | R，非 N | R，非 N | R，非 N | 用户请求身份；不等于共享任务身份 |
+| report_id | UUID string | R，非 N | R，非 N | R，非 N | 排队时已分配；任务合并时可能改变，不得假定永远绑定旧 report_id |
+| status | queued / fetching / analyzing / validating / completed / partial / failed | R，非 N | R，非 N | R，非 N | expired 是独立布尔字段，不新增第八个状态 |
+| cache_hit | boolean | R，非 N | R，非 N | R，非 N | 完成缓存复用才为 true；加入在途任务通常 false，不扣额度不能反推 cache_hit=true |
+| ticker | string | R，非 N | R，非 N | R，非 N | 已解析的规范代码 |
+| company_name | string | R，非 N | R，非 N | R，非 N | 创建请求时保存的公司名称，不是 generated_at |
+| created_at | ISO datetime string | R，非 N | R，非 N | R，非 N | 发起时间；生产 PostgreSQL 为带时区时间，SQLite 测试可能返回无偏移格式，不能拿该测试差异当生产 UTC 规则 |
+| quota_remaining | integer，当前 0–3 | R，非 N | R，非 N | R，非 N | 3 减去当前 UTC 日 reserved/settled 请求数，最小 0；共享在途/缓存不占新额度 |
+| quota_reset_at | ISO UTC datetime string | R，非 N | R，非 N | R，非 N | 下一 UTC 日 00:00:00；当前为 +00:00 格式，不强制字面 Z |
+| module_status | object | R，非 N | R，非 N | 不出现 | 初始可能 `{}`；取数快照后五模块，见下 |
+| error_code | string | R，N | R，N | R，N | 持久任务错误码；没有完整 retryable / message / 等待信息 |
+| expired | boolean | R，非 N | R，非 N | R，非 N | 内容保留期到期，或成功报告正文已移除 |
+| is_demo | boolean | R，非 N | R，非 N | R，非 N | 来自任务 model_version，不由当前全局开关重贴标签 |
+| snapshot | object | R，N | 不出现 | 不出现 | 过期为 null；未取数时仅部分内部字段；不是冻结的报告 Schema |
+| report | Report object | R，N | 不出现 | 不出现 | 未完成、失败或过期通常为 null；可读时遵守原第 5 节 16 字段 Schema |
+
+GET run 成功为 200，包括仍在运行、失败或内容过期的保留历史。POST 在当前 status 属于 completed/partial/failed 时返回 200，其余返回 202；同幂等键重放旧失败任务也可能 200，不能把 HTTP 200 一律解释成研究成功。
+
+`module_status` 的已出现模块键为 identity、quote、bars、fundamentals、news；值为 `ok|missing|stale|failed`，不是 ToolResult 对象。初始空对象允许；不能要求 queued 一定有五个键。最终报告的 `source_status` 则严格要求五个键，规则不变。SSE 进度帧的 module_status 还允许 null，不能与 REST 容器可空性混淆。
+
+#### 7.2.2 请求与权限
+
+- POST Body 的 ticker、disclaimer_version 为 Required string、非 null；禁止额外字段。ticker 由现有 normalize_ticker 进行 trim、ASCII 转大写、最长 8 字符及正则验证；声明版本要求精确匹配 `2026_11_v1`。
+- Idempotency-Key 是 Required Header，由 UUID 解析器验证；缺失或无效走 INVALID_REQUEST / 422。并未限定 UUIDv4，不能在文档中增加未实现限制。
+- 指纹在别名解析前，由规范化 ticker 和声明版本计算。BRK-B 与 BRK.B 即使指向同一证券，复用同 Key 仍可能冲突；客户端改变请求内容须换 Key。
+- 声明检查、创建限流在幂等重放之前，因此旧 Key 重放也可能被新声明或限流阻断。不得承诺重放完全不触及限流。
+- 只读 run、SSE、history 都按当前 principal.id 查询 AnalysisRun.user_id；报告读取必须存在该用户仍在保留期内的关联 run。知道 report_id、同股票或同 CIK 不授予读取权。
+- 别人的有效 UUID 与不存在的有效 UUID 使用相同 NOT_FOUND / 404。路径不是 UUID 时为 INVALID_REQUEST / 422；这属于语法校验，不能一律写成 404。
+- 共享报告可以经不同用户各自的 run 读取；各用户历史、run、额度保持私有。当前 GET report 不允许仅凭公共链接访问。
+
+#### 7.2.3 History 与 Report
+
+| 项目 | 当前实现 |
+| --- | --- |
+| history 认证与成功 HTTP | Required Bearer；200 |
+| query | limit 为 Optional integer，默认 20，1–50；cursor 为 Optional string，默认 null；未知 query 当前被忽略 |
+| response | `items:array<HistoryItem>` 和 `next_cursor:string|null` 均 Required；空历史 items=[]、next_cursor=null |
+| 顺序 | created_at 降序，再 UUID 降序，复合游标分页 |
+| 游标 | 当前生成 `created_at + "|" + run_id`；客户应原样 URL 编码回传，视为不透明值，不自行拼接 |
+| 已知校验不足 | datetime.fromisoformat 接受的时间格式比严格 UTC 更宽；未规定游标最大长度。推荐严格 UTC/长度校验，但不能把未实施限制写成当前规则 |
+| report 认证 / 成功 HTTP | 通过本人关联 run 授权；200 返回第 5 节 Report，无新外层 |
+| report 过期 / 未就绪 | 内容过期 410 / REPORT_EXPIRED；尚未完成 409 / REPORT_NOT_READY；无本人关联 404 / NOT_FOUND |
+
+JSON 成功报文 Content-Type 为 application/json；本轮记录已输出字段，不把 ORM 或 Python dict 当作 `additionalProperties:false` 的运行时执行证据。请求 extra 策略、响应投影和严格报告 Schema 分开说明。新增严格响应模型或统一拒绝未知 query 需要单独兼容评估。
+
+### 7.3. 补充决策 S3：SSE 当前线协议
+
+#### 7.3.1 入口、帧与 ID
+
+入口：`GET /api/analysis/runs/{run_id}/events?after_event_id=0-0`，Required Bearer。授权和 run 存在性在返回 StreamingResponse 前验证。成功 HTTP 200；Content-Type 为 text/event-stream（框架附 charset）；Cache-Control 为 no-store，X-Accel-Buffering 为 no。
+
+after_event_id 为 Optional string，默认 `0-0`，当前校验为 Python `re.fullmatch(r'\d+-\d+', value)`。业务值是 Redis Stream ID 字符串，不是 JSON sequence，不是 UUID。当前正则没有限制 ASCII 数字、位数或 Redis 64 位边界；文档不能声称已有限制。`Last-Event-ID` Header 当前不参与恢复；query 是唯一实际输入。
+
+| 帧类别 | id | event | data 的 Required / nullable |
+| --- | --- | --- | --- |
+| 初始快照 | 不出现 | snapshot | POST RunEnvelope 的全部字段；无 snapshot/report 正文；无 sequence/stage/message |
+| Redis 持久阶段 | Required，Redis ID | fetching / analyzing / validating；publish 支持 STAGES 中其他名字但 Worker 正常路径不保证发送 queued/completed/partial | sequence:integer、stage:string、message:string、module_status:object|null、report_id:string；均 Required；module_status 可 null |
+| Redis 章节 | Required | section_ready | 上行五字段仍存在；stage=section_ready、message=""、module_status=null；另 Required chapter、markdown、evidence_ids、metric_refs，均非 null |
+| Redis 就绪 | Required | report_ready | 通用五字段；另 Required status=completed|partial；report_id 非 null |
+| Redis 失败 | Required | failed | 通用五字段，message 为失败阶段原文；module_status 为 `{error_code:string}`，不是五模块状态；当前没有根级 error_code |
+| 终态补发 | 不出现 | report_ready / failed / expired | 仅 report_id:string、status:任务状态；均 Required，非 null；没有 sequence、stage、message、error_code |
+| 心跳 | 不出现 | 不出现 | SSE 注释 `: heartbeat`，无 JSON data，约 15 秒检查发送 |
+
+通用持久帧：
+
+```text
+id: 1770000000000-0
+event: analyzing
+data: {"sequence":3,"stage":"analyzing","message":"正在分析价格变化、财务表现和近期事件……","module_status":{"identity":"ok","quote":"ok","bars":"ok","fundamentals":"ok","news":"ok"},"report_id":"<实际报告UUID>"}
+
+```
+
+上述为格式示意，不是实际抓包或合法完整测试数据。sequence 由每 report 的 Redis INCR 产生；id 由 XADD 产生，两者不能互换。发布失败被忽略，序列可能有缺口，TTL 到期后也不能保证永久递增。初始 snapshot 和补发终态无 ID，客户端不可用它们覆盖最后持久游标。
+
+#### 7.3.2 顺序、回放、结束
+
+- 每次连接先发送当前 snapshot，然后从 after_event_id 排他回放 Redis 事件；因此 snapshot 可能比紧接的旧阶段帧更新，客户端不得被旧帧回退状态。
+- 四个 section_ready 固定为 price_context → fundamentals → catalysts → risks；仅在最终报告完成校验并成功持久化之后发布，不是未经校验模型 token 流。
+- 流键按 report_id 隔离，最多约 200 条事件，TTL 为最后发布后 3600 秒。历史丢失时仍有当前 snapshot；Redis 失效或读取错误时继续查询持久状态，不生成新任务。
+- 每轮 read_run 若发现 run 已被合并到另一 report_id，当前实现重置内部游标到 `0-0` 读取新报告流；没有额外显式 remap 事件。客户端必须以 run 状态为准，不能把所有收到事件永久绑定旧 report_id。
+- 状态进入 completed/partial/failed 后发送 compact 终态并结束连接。若同一轮已回放持久 report_ready / failed，还会再补发 compact 终态，因此**当前至少一次通知，不能承诺恰好一次**。
+- compact 事件选择的实际优先级：failed 状态先选 failed；否则 expired=true 选 expired；否则 report_ready。expired 的 data.status 仍是原任务状态，不能改成不存在的 status=expired。
+- 当前判断过期终态放在 DONE 分支内；运行中却已超出内容保留期的异常情况没有单独冻结行为。
+- 已确认产品决策：停用提交生效后，新请求每次强制查库，旧 Token、重连和 query 回放同样立即拒绝；不会用 60 秒 principal 缓存或熔断器旧身份放行。已建立 SSE 每至多 10 秒重新查库并检查 token 到期，数据库、报告读取、Redis 读取及发送均有 5 秒等待上限；含等待的停止推送和关闭期限为停用后最迟 30 秒。流内拒绝或状态不可核实时直接关闭，不新增事件，也不把用户停用写为共用任务 failed；尚未发 Header 的请求继续返回原 HTTP 错误体。
+- 流已发送 HTTP Header 后发生的未捕获错误不能变成普通 JSON 错误体；客户端应断线恢复，再 GET 原 run。不得从断线自动创建分析。
+- 前端已有 1/2/5 秒三次退避，之后每 5 秒 GET 同一 run。维持该协议；本轮不更名成 stage_update、ping 或 task_failed。
+
+### 7.4. 补充决策 S4：Google／邮箱共用准入与私有权限
+
+- 两条注册路径先取同一 PostgreSQL 注册事务锁，再取邮箱所有权锁，完成查询、总人数检查、建号及提交。总人数包含既有、停用、管理员及特批账号。
+- 验证 Google 签名身份或成功消费邮箱验证码后才决定注册；challenge 的 202 不表示获得名额。新账号在人数低于上限时创建；第 51 个默认返回 INVITE_LIMIT_REACHED / 403；EXTRA_ALLOWED_EMAILS 为精确标准化邮箱特批，特批账号仍计数。
+- 老账号不因人数达到 50 而拒绝。已确认产品决策：管理员支持邮箱验证码备用登录，必须已有精确 email_login_address 绑定及 email_verified_at，且账户 active；缺少已验证绑定的管理员仍以原 EMAIL_ACCOUNT_UNAVAILABLE / 403 拒绝，不能凭联系邮箱自动附加高权限。OTP 必须正常验证且一次性消费；账户冲突沿用 ACCOUNT_MIGRATION_REQUIRED，停用检查保留。Google 已绑定 subject 不重绑或重置权限，按邮箱新绑定管理员仍拒绝。管理员身份不给新注册自动特批，仍按共享 50 人上限和原 EXTRA_ALLOWED_EMAILS 处理；既有账号登录沿用所有既有用户的免重复注册计数规则。
+- Google subject 冲突、多账号邮箱归属冲突、既有不同登录邮箱都不自动合并，返回 ACCOUNT_MIGRATION_REQUIRED。相同 CIK、ticker、邮箱字面相似或 Google 的点号习惯不能用于合并身份。
+- 两条成功登录得到相同 Bearer 会话体系；run/report/history 权限按 User.id 关联，不按登录渠道。刷新令牌不会绕过新用户注册上限，因为不创建账号。
+- 本地 SQLite 测试可观察路由和账号复用，不能证明 PostgreSQL advisory lock 的并发原子性。原两项跨渠道真实数据库测试仍需完整隔离 CI 执行。
+
+
+
+### 7.5. Snapshot 的条件字段与内部扩展
+
+snapshot 根字段在 GET run 中 Required/nullable：内容过期为 null；非 null 时是可扩展 object，不与严格 Report 混用。其 security、mode、probe_failures 为当前持久仓库写入的 Required 字段；mode=demo|live，probe_failures 为可为空对象，不可 null。security 至少含 id、ticker、name、exchange、security_type、cik、active、aliases、currency；这些键存在，cik 可 null，其余不为 null。live 快照另含 market_data_provider；Alpaca 新验证身份另含 security_type_source=massive，均为内部元数据，不能加入公开报告 security。
+
+| 条件字段 | 类型 / nullable | 出现条件 |
+| --- | --- | --- |
+| analysis_as_of | UTC datetime string，不可 null | 首次领取任务后写入，接管不重置；queued 初始可不出现 |
+| quote | object|null | 构建取数快照后出现；失败时可能 null；可用时含 price、currency、as_of、delay_seconds、price_type、source_id、adjustment、session、bar_start 等内部口径字段；session_label 仅存在时展示 |
+| price_bars | array<object>，不可 null | 取数快照后；元素沿用报告日线六字段，缺失 [] |
+| metrics | array<object>，不可 null | 取数快照后；公开七字段外可含 evidence_ids、reason_code 等内部证据字段；公开投影规则不变 |
+| news | array<object>，不可 null | 取数快照后；每项 id/title/description/publisher/published_at/url/related_tickers，供应商可能另含 updated_at；新闻模块非 ok 时 [] |
+| sources | array<object>，不可 null | 取数快照后；沿用来源四字段，未获取到来源时可 [] |
+| source_status | object，不可 null | 取数快照后；固定五模块，值为 ok|missing|stale|failed |
+| data_gaps | array<object>，不可 null | 取数快照后；module/reason_code，不等于异常 HTTP error 对象 |
+| is_demo | boolean，不可 null | 取数快照后，与冻结任务模式一致 |
+| tool_results | object，不可 null | 取数快照后；quote/bars/fundamentals/news 的 ToolResult 包装，字段 status/provider/as_of/fetched_at/source_url/reason_code/data；as_of/source_url/reason_code/data 可 null，其余不可 null |
+| price_trend | object | 取数快照后；仅内部确定性指标，不作为新公开 metric_id |
+| evidence_signature | object，不可 null | 取数快照后；包含 filings_hash/news_hash 两个 string；内部证据签名，不是客户端生成依据 |
+| cache_valid_until | UTC datetime string，不可 null | 取数快照后；内部缓存截止，不是报告保留期 |
+| context_budget | array<object>，不可 null | 仅模型调用预留前记账时出现；不可据此臆测实时进度或自行计算费用 |
+
+可扩展 snapshot 的其他内部字段不参与客户端功能决策。客户端只读取本节定义的可见字段并按缺失降级；请求、响应、SSE 都不返回原始模型 token、API Key、OTP 或未验证模型文本。ToolResult.data 依模块而异，属于工具内部数据，不是另建一套报告 Schema。
+
+### 7.6. Alpaca 证券身份修正（已按用户本轮决策复用 Massive）
+
+- Alpaca 的 us_equity、active、tradable、交易所及币种只作可用性检查，不证明是普通股；不再检查公司名称是否包含 Common Stock，也不因发行人名含 Trust/Fund 而拒绝。
+- 复用现有 MassiveAdapter 的结构化 type=CS、active、locale=us、market=stocks、primary_exchange 和 USD 核验；ETF、ADRC、ADRP、PFD 等非 CS 类型明确拒绝，返回原 UNSUPPORTED_SECURITY / 422。
+- 类型缺失或格式无效、参考源不可用、代码/交易所/CIK 跨源冲突均不得降级成名称判断，返回已有 IDENTITY_UNAVAILABLE / 503。Alpaca 自身确认资产不存在仍是 TICKER_NOT_FOUND / 404。
+- 每次新身份查证，先读 Alpaca 资产可用性，再使用新鲜 Massive 参考元数据，并与 SEC 精确 ticker/交易所/CIK 交叉核对。只保留已审阅的 BRK-B → BRK.B 别名，不通用替换标点，不按 CIK 合并不同股类。名称允许不同，不作为匹配主键。
+- 新身份缓存键为 identity:alpaca:v2:massive-cs:<ticker>，最长 86400 秒，带内部 security_type_source=massive 标记。旧 v1 名称缓存不再读取；缓存缺少正确字段、类型或来源标记时安全失败，不返回错误身份或未捕获异常。Alpaca 身份缓存未命中时强制刷新参考证据，避免旧 Massive 缓存再延长一天。
+- 新 live Alpaca 任务的合并键增加内部 massive-cs-v2 隔离；旧报告不作为新完成缓存候选，旧证据也不能由轻量探测认证。旧排队/接管任务缺少类型来源证明时，在模型或行情请求前以 IDENTITY_UNAVAILABLE 失败并按原规则释放预留额度；不改写旧报告，历史仍按本人关联和冻结 Schema 只读校验。
+- Alpaca 仍提供价格、日线及新闻，SEC 提供财报；公开报告来源不把参考类型查询误写为 Massive 提供报价。内部 security_type_source 不进入冻结五字段 report.security。
+- 凭据与数据用途许可需覆盖两家数据源。Alpaca live 模式还需 MASSIVE_API_KEY 和 RESEARCH_MASSIVE_DAILY_LIMIT，沿用原预算/限流，不与 Alpaca 的 200 次/分钟计数混用。显式设置 live 且确认数据许可时，缺少参考 Key 或实际日上限的新分析返回原 IDENTITY_UNAVAILABLE / 503，不静默生成 Demo。现有生产显式 Demo 不需要这些凭据；公开 config 的配置完整性诊断仍沿用 effective_mode。具体身份函数缺供应商凭据时在上游请求前返回已有 DATA_ACCESS_NOT_CONFIGURED。完整费用和调用交接见 docs/b1-p0-20261202/MASSIVE_HANDOFF.md；本轮不采购或开通付费服务。
+- 参考查询与其他上游请求共用原 HttpBudget：最多 12 次尝试、25 秒取数预算和现有持久计费边界。没有自动切换行情供应商、没有真实开关启用、没有交易调用或新报告字段。
+- 本规则验证代码的传输及类型处理正确性，不替代真实供应商 entitlement/展示/缓存/模型处理许可及受限联调。用户已选择复用已授权 Massive 元数据，本轮不索取或使用真实凭据。
+
+### 7.7. 已确认产品决策与兼容性
+
+本轮以补充决策记录并保留：两套认证/研究错误体、query 型 SSE 游标、无 ID 快照/compact 终态和至少一次终态通知；不需要客户端迁移。将它们统一或改成恰好一次不属于本轮协议。
+
+用户在本轮直接确认，无需额外产品批准：停用后的新请求立即拒绝，已建立 SSE 最迟 30 秒内关闭；管理员支持基于已验证绑定的 OTP 备用登录；本版不扩展 CS 之外证券。实施细节见 7.3、7.4、7.6。这些是明确的补充决策，不是原 PRD 原文。兼容影响是停用/不可验证连接更早关闭、停用旧 Token 不再命中缓存放行、合格管理员可正常 OTP 登录；事件类型、帧、错误体、冻结报告字段均保持。前端按已有重连和 HTTP 错误流程处理，其他用户的共用研究任务继续运行。
+
+after_event_id 的 ASCII/Redis 数值边界限制、所有私有 REST 的 no-store、全链路请求 ID 是后续改进建议，当前未实施，不作为已经通过的行为。B1 的兼容字段定义完成不等于这些建议或真实数据上线门禁自动解除。
+
+### 7.8. 既有健康接口与邮件回执入口
+
+`GET /api/health` 公开，200/application/json，Required 非 null `status:string`，当前固定 `ok`。该静态响应不单独证明所有上游、数据库或邮箱投递可用。
+
+`POST /api/webhooks/brevo` 为 PR #4 已有的服务端邮件回执入口，不是第四个页面，也不能用它登录。鉴权使用独立私密 BREVO_WEBHOOK_TOKEN 的 Authorization Bearer Header，不接受普通用户 JWT；未配置或少于 32 字符返回 404，错误凭据 401。Body 最多 32768 字节，超出 413。
+
+| 字段 | Required / nullable | 规则 |
+| --- | --- | --- |
+| event | Required string，不可 null | request/delivered/deferred/hard_bounce/soft_bounce/blocked/spam/invalid/error；hardBounce、softBounce 转对应下划线值；其他字符串返回 204 并忽略 |
+| message-id | Required string，不可 null | 原代码正则 `<?[A-Za-z0-9._+@=\-]{1,250}>?`；身份仅作回执哈希，不授予账号权限 |
+| ts_event | Optional integer，不可 null（提供时） | 非 bool、>=0；存在时优先 |
+| ts | Optional integer，不可 null（被采用时） | ts_event 不存在才采用；两者皆缺省时为 0 |
+| 其他回调字段 | Optional | 忽略，不存储原始 payload 或收件人 |
+
+成功、未知 event 和重复回执均为 204，无 JSON Body。格式错误 400/detail:string（明确文案 Invalid delivery event），依赖/告警处理失败或回执租约忙 503/detail:string；401/404/413 也使用框架 detail:string，不能伪装成 ResearchError。按 Message-ID 哈希、event、时间做 24 小时去重，不用迟到 request 覆盖 delivered；失败保留重试机会。当前外部告警按用户决定不接通，只保留错误日志；不把日志留存写成外部提醒已经验收。

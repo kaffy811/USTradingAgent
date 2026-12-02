@@ -1,0 +1,222 @@
+{
+  "verified_at_utc": "2026-12-02T17:09:05.202781+00:00",
+  "branch": "backend/b1-alpaca-contract-20261202",
+  "worktree": "/Users/kaffy/Documents/ChatGPT/USTradingAgents/backend-b1-worktree-20261202",
+  "requested_main": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+  "verified_main_tree": "6706285971dda6429de2aef9758d4d864ffa4fa0",
+  "version_comparison_verified": true,
+  "version_comparison_method": "User supplied git show -s --format=%H_%T output from /workspaces/USTradingAgent/kaffy811/USTradingAgent; tree exactly matches available local Git object.",
+  "source_commit_base_at_test": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+  "backend": {
+    "total": 478,
+    "passed": 461,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 17,
+    "expected_failures": 0
+  },
+  "backend_by_module": {
+    "tests.test_alpaca_adapter": 41,
+    "tests.test_b1_contract": 16,
+    "tests.test_b1_identity": 35,
+    "tests.test_b1_identity_lifecycle": 7,
+    "tests.test_b1_product_decisions": 26,
+    "tests.test_context_builder": 80,
+    "tests.test_demo_preflight": 1,
+    "tests.test_email_delivery": 23,
+    "tests.test_fresh_database": 2,
+    "tests.test_google_auth_and_cap": 19,
+    "tests.test_integration_demo": 7,
+    "tests.test_market_calendar": 7,
+    "tests.test_massive_adapter": 21,
+    "tests.test_migration": 1,
+    "tests.test_model_policy": 84,
+    "tests.test_postgres_migration": 1,
+    "tests.test_redis_real": 4,
+    "tests.test_redis_recovery": 1,
+    "tests.test_report_contract": 35,
+    "tests.test_sec_adapter": 16,
+    "tests.test_tools_agent": 19,
+    "tests.test_xbrl_metrics": 32
+  },
+  "new_tests_vs_main": 85,
+  "skipped_cases": [
+    {
+      "case": "tests.test_email_delivery.test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_retries_reuse_uuid_and_permanent_failure_only_alerts",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[hard_bounce]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[soft_bounce]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[blocked]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[spam]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[delivered]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_cooldown_rejections_do_not_spend_ip_send_budget",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_email_delivery.test_real_stream_group_recreated_after_expiry_or_restore",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_fresh_database.test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run"
+    },
+    {
+      "case": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[False]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "case": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[True]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "case": "tests.test_postgres_migration.test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated"
+    },
+    {
+      "case": "tests.test_redis_real.test_real_lua_user_and_ip_limits_are_atomic",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_redis_real.test_real_stream_replays_only_events_after_cursor",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_redis_real.test_real_email_code_is_consumed_once_under_race",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "case": "tests.test_redis_real.test_real_sec_lua_enforces_global_rolling_window",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    }
+  ],
+  "schema": {
+    "passed": 54,
+    "sha256": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+    "packaged_copy_matches": true
+  },
+  "protected_paths_changed": [],
+  "source_sha256": {
+    ".env.example": "ff208233e519ba42dc4122a2f7068f30ead53bf417567d94abf30428e8b38069",
+    "API_CONTRACT.md": "e4d4cd43c640ccc013f85c4e8ce9513a3e3add62f52f14085adce107c28e03d2",
+    "backend/app/us_research/adapters/alpaca.py": "440b72640ebdcd6e18fa7d8161d97be82130aee18b49ba9f1f76732503de461d",
+    "backend/app/us_research/adapters/massive.py": "22cf8f6d7f8f39ac0739753fea4b26db0f6968122df45636867c0d66f803825d",
+    "backend/app/us_research/context_builder.py": "3ce3f67a6efdf3b234a240e2a9cb119fa65acce8e88b846b7abfb27e3687961c",
+    "backend/app/us_research/repository.py": "af39b20d826539501d1eb1e946b7f765e7a7aba059dec71d4561f6a61774382b",
+    "backend/app/us_research/runtime_mode.py": "7a6a67210c66c06d6c398cfe063cbdcc0558c8f80456a2fca420a8e8cf3820d8",
+    "backend/app/us_research/tools.py": "aa84fa07123b7d6bd97a09f3a679116ed46342136bf53c54f9ec3d3dc52cd0f0",
+    "backend/app/us_research/worker.py": "e29ebb57bacdfa2da2c67df2091db0744e3a08af5343c935fe264f774715c849",
+    "backend/tests/test_alpaca_adapter.py": "aa4d53eca732a329a9ad79e56cd6218279f1a8e177b5c34af8a7057e508eddf7",
+    "backend/tests/test_b1_contract.py": "af56297e3b0a4e7058d39ba7f239e010669ba623691a3961ccac871de221512c",
+    "backend/tests/test_b1_identity.py": "eb8b2405dd92fd1c59cb67a7c9058ca789df2af80f17dafc064be27894bd5158",
+    "backend/tests/test_b1_identity_lifecycle.py": "4318e0352f223fa3146f3a0f49c5ae6a20f45ff4757bb33ccc3ccb5f487a1606",
+    "backend/app/dependencies.py": "66588947d49beb4d74237e3e0bf215a4a846bedd8df328ab731fc831477c23f0",
+    "backend/app/core/runtime_reliability.py": "e204404f5a1100e593a1f47f784a0d2b0dc576c10d8c11dea0fbb1f71bdd2955",
+    "backend/app/services/email_login.py": "aec55b391b0aad751bae4c2e016d400cee5faaea477fcbaa13c3ffb60ed5fc6e",
+    "backend/app/us_research/routes.py": "d750b4e24ec72c153744b0b4368011accb7733a4bb3e442951da6e7a42b7394f",
+    "backend/tests/test_b1_product_decisions.py": "69a795f14f9d0f0b82009cb6f1846c10461943d0d96c0efb54b63fd6c88a5c21"
+  },
+  "protected_sha256": {
+    "STATUS.md": "7921fcc2ca72c451e13300056a8ce64b6f4b69156b59693356b878670e039d40",
+    "report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+    "backend/app/us_research/report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+    "backend/app/routers/auth.py": "4180f964ded6927bd9f2f0660c174eb4f36fb0aa7f761efd548acb5f6e60c8c6",
+    "backend/app/services/google_auth.py": "14acbe4ae68a285abd6a5c1faea1823c532111df2a67059c86f392807e35f920",
+    "backend/app/services/account_admission.py": "ced7670736f08bdc429466fe2b5ff53775532b255ef17904e52d5afb4226a4c8"
+  },
+  "runtime": {
+    "python": "3.12",
+    "fastapi": "0.136.1",
+    "pytest": "9.0.3",
+    "exchange_calendars": "4.13.4",
+    "command": "cd backend; python -m pytest -q -p no:cacheprovider",
+    "local_packages": "Existing contract virtual environment with installed calendar packages appended from the prior data virtual environment; no dependency change committed"
+  },
+  "real_financial_provider_calls": 0,
+  "real_trading_calls": 0,
+  "real_llm_calls": 0,
+  "real_google_calls": 0,
+  "production_deployed": false,
+  "production_mode_changed": false,
+  "report_schema_changed": false,
+  "sse_wire_protocol_changed": false,
+  "frontend_changed": false,
+  "status_summary_edited": false,
+  "pr": {
+    "created": false,
+    "url": null
+  },
+  "new_remote_ci": {
+    "executed": false,
+    "reason": "GitHub fetch fails with Could not resolve host; Docker API socket permission denied; disposable loopback service bind fails with Operation not permitted. No remote CI run.",
+    "assigned_to": "技术开发2"
+  },
+  "b1": {
+    "main_at_start": "not_closed",
+    "branch_documentation": "Updated for confirmed product decisions; pending PR merge and necessary isolated CI",
+    "identity_fix": "implemented, ordinary name regression no longer xfail",
+    "source_authorization": "User selected reuse of authorized Massive metadata in this conversation; real credentials and entitlement were not inspected or exercised",
+    "formal_closure": false
+  },
+  "red_before_green": {
+    "ordinary_name_cases": 5,
+    "before": "UNSUPPORTED_SECURITY on all five ordinary-stock fixtures under 7f207e4 adapter",
+    "after": "all five pass normal assertions after structured metadata verification",
+    "malformed_reference_rows": 3,
+    "before_hardening": "AttributeError in the reused Massive parser for non-object list items",
+    "after_hardening": "IDENTITY_UNAVAILABLE through existing error envelope"
+  },
+  "product_decisions_remaining": [],
+  "branch_base": "40bc36ddcf403034b3a23d0205d3b24728f3220d",
+  "main_commit_object_verified_locally": true,
+  "main_parent": "7f207e457c6d1f4f8709848901e01865a76ba328",
+  "application_sources_identical_between_test_base_and_branch_base": true,
+  "configuration_diagnostics": {
+    "passed": 11,
+    "failures": 0,
+    "evidence": "configuration-diagnostics.log"
+  },
+  "push": {
+    "attempted": true,
+    "succeeded": false,
+    "error": "Could not resolve host: github.com"
+  },
+  "remote_handoff": "REMOTE_HANDOFF.md",
+  "new_product_decision_tests": 26,
+  "approved_behavior_changes": [
+    "Fresh database status on every authenticated request; stale circuit cannot authorize",
+    "SSE revalidation within 10s with bounded waits and closure by 30s; no new events",
+    "Administrator OTP with prior verified binding; shared cap and conflicts preserved",
+    "Explicit licensed live Alpaca missing reference configuration fails with existing identity error"
+  ],
+  "product_decisions": {
+    "disabled_account": "Immediate rejection for new requests; open SSE closes within 30s; shared task continues",
+    "administrator_email": "Supported with verified binding, OTP and existing conflict/active/admission rules",
+    "security_scope": "Active CS only, no expansion"
+  },
+  "sse_revocation_behavior_changed": true,
+  "new_paid_services_opened": false,
+  "recipient": "技术开发2",
+  "prior_code_commit": "511b2607aade1d4916b6bd7f301369c16d7d6070",
+  "final_source_fingerprints_at_test": true
+}

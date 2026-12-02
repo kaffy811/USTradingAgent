@@ -70,6 +70,9 @@ async def run_job(job,repo):
                         raise ResearchError('LIVE_MODE_UNAVAILABLE','真实模式配置已不可用，请重新创建分析。',503,False)
                     if not demo and job['security'].get('market_data_provider','massive') != settings.market_data_provider:
                         raise ResearchError('LIVE_DATA_PROVIDER_CHANGED','行情数据源已变更，请重新创建分析。',503,False)
+                    if (not demo and job['security'].get('market_data_provider')=='alpaca'
+                            and job['security'].get('security_type_source')!='massive'):
+                        raise ResearchError('IDENTITY_UNAVAILABLE','股票代码校验服务暂时不可用，请稍后重试。')
                     http=HttpBudget(client,sec_limiter=sec_limit,charge=lambda:repo.charge_http(rid,token))
                     http.attempts=job['attempts']
                     tools=DemoTools() if demo else LiveTools(http,RedisCache())
