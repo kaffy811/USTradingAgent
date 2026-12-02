@@ -115,3 +115,13 @@ UTC 2026-12-02 05:11:28 已部署 `7f207e457c6d1f4f8709848901e01865a76ba328`，�
 Brevo API Key 页实际显示没有任何 API Key，并提示未授权 API 来源 IP 会被阻止；服务器也未配置 API Key。已准备私密输入工具 `/root/ustradingagent-email-release/configure-api.py`，仅由管理员在 SSH 终端运行，输入不回显、不写 shell 历史、不输出密钥；验证通过后以 0600 原子写入。工具保留 SMTP，不自行切换服务。需先在 Brevo 创建 API Key，并授权服务器固定 IP `3.231.1.181`；不要发送密钥到聊天或 Git。
 
 回滚此轮应用使用 `7e99f58940c5fbfadae311084a637831e00d037b` 及其镜像，私密原环境在 `/root/ustradingagent-email-release/demo.env.before`；保留 PostgreSQL/Redis 卷。不要为了应用回滚导入旧数据库快照。完整状态见 [机器记录](email-delivery-release-20261202.json)。
+
+### 配置脚本 401 诊断续接
+
+用户提供授权页，确认 IPv4 `3.231.1.181` 已授权，仍连续 401。本轮只读核对确认：服务器对 api.brevo.com 的默认连接为 IPv6；Brevo 唯一未授权记录与该服务器 IPv6 完全一致。根因为先前私密配置脚本未约束实际出口，不能归因于用户未授权 IPv4 或粘贴失败。
+
+`deploy/brevo_api_network.py` 将私密配置请求固定为 IPv4，保留正常 SNI、主机名及证书校验，不更改全机 DNS/网络，不扩大 IP 授权范围、不关闭 IP 保护。认证探测改用 GET Transactional email 聚合接口，避免让受限发信 Key 额外获得 Account 权限；探测只读取资源权限，不等同于实际发送成功。正式发送仍需要 Transactional email 的发送权限，随后以受控验收请求检查。
+
+错误只输出固定分类：SOURCE_IP_BLOCKED / RESOURCE_PERMISSION_DENIED / KEY_REJECTED / NETWORK_OR_TLS_ERROR 等，不输出 Key、账户资料或原始服务商响应。11 项无网络诊断测试通过，并接入隔离 CI。原配置命令保持不变，待管理员重新私密输入；在认证通过前不写入凭据，不切换 SMTP、不重启生产服务。
+
+官方依据：https://help.brevo.com/hc/en-us/articles/40158285046930-About-API-key-permissions ，https://developers.brevo.com/reference/get-aggregated-smtp-report 。

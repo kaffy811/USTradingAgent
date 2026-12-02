@@ -87,11 +87,21 @@
     "sender_verified": true,
     "domain_authenticated": true,
     "domain_branded": true,
-    "api_keys_count": 0,
     "unauthorized_api_ips_blocked": true,
     "api_source_ip_to_authorize": "3.231.1.181",
     "tracking_page_is_anonymization_only": true,
-    "tracking_settings_changed": false
+    "tracking_settings_changed": false,
+    "api_keys_count_at_previous_check": 0
   },
-  "open_specialist_prs_at_check": []
+  "open_specialist_prs_at_check": [],
+  "brevo_configuration_diagnostic": {
+    "ipv4_already_authorized": true,
+    "host_default_route_to_brevo": "IPv6",
+    "brevo_blocked_ip_matches_server_ipv6": true,
+    "root_cause": "private setup helper used an IPv6 source while IPv4 was authorized",
+    "helper_fix": "dedicated IPv4 HTTPS connection with hostname and certificate validation",
+    "probe_resource": "transactional_email; no Account permission required",
+    "credential_or_api_activation_changed": false,
+    "local_diagnostic_tests": 11
+  }
 }

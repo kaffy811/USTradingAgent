@@ -15,7 +15,7 @@
 - 邮件可靠性经 PR #4 合并到 `7f207e4`：Transactional API、双模板、加密队列、回执/告警和 60 秒刷新可恢复倒计时。审阅 CI #21 已核实全绿（393 后端、45 浏览器、54 Schema），main CI #22 已重新核实全绿（同为 393/45/54），已于 UTC 05:11:28 完成固定提交部署，服务健康、0600 配置、数据计数不变。公网 390/1512 像素无横向溢出，真实一次邮箱请求、60 秒禁用、刷新保留及自动恢复通过。生产仍用兼容 SMTP，API Key/Webhook/外部告警未配置，实际 API 切换与收件验收保持待验。Brevo 域认证/品牌/SPF 记录已通过，最新 Outlook 事件为 Delivered，未确认收件箱过滤根因。
 - 其余三位目前无打开的专项 PR，收到后逐个审阅、合并与验收；未提交前端工作区不混入本次发布。
 
-最新邮件发布证据：[机器记录](docs/email-delivery-release-20261202.json)。真实 API、队列和外部通知尚未启用；Brevo 后台无 API Key，且限制 API 来源 IP，需管理员私密配置。
+最新邮件发布证据：[机器记录](docs/email-delivery-release-20261202.json)。真实 API、队列和外部通知尚未启用；服务器尚未成功配置 API Key。已定位私密配置连续 401：脚本默认 IPv6 与 Brevo 已授权 IPv4 不一致，拦截记录吻合；正在将配置探测固定 IPv4，待管理员私密重新输入。
 
 证据：[发布记录](docs/private-beta-release-20261202.md)、[邮件排查与配置](docs/email-delivery-reliability-20261202.md)。
 
