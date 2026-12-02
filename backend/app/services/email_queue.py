@@ -95,6 +95,14 @@ async def deliver(redis, fields, *, sender=None):
             await asyncio.sleep(delay)
 
 
+async def ensure_group(redis):
+    try:
+        await redis.xgroup_create(stream_key(), GROUP, id='0', mkstream=True)
+    except ResponseError as exc:
+        if 'BUSYGROUP' not in str(exc):
+            raise
+
+
 async def run():
     if settings.email_delivery_mode != 'queue' or settings.email_provider != 'brevo':
         raise RuntimeError('Mailer requires EMAIL_DELIVERY_MODE=queue and EMAIL_PROVIDER=brevo')
@@ -104,11 +112,7 @@ async def run():
     redis = get_redis()
     consumer = str(uuid.uuid4())
     try:
-        try:
-            await redis.xgroup_create(stream_key(), GROUP, id='0', mkstream=True)
-        except ResponseError as exc:
-            if 'BUSYGROUP' not in str(exc):
-                raise
+        await ensure_group(redis)
         while True:
             try:
                 # A crashed worker's pending job is reclaimed after its bounded
@@ -126,6 +130,15 @@ async def run():
                         await pipe.execute()
             except asyncio.CancelledError:
                 raise
+            except ResponseError as exc:
+                # An idle stream expires after a day; a restored/flushed Redis
+                # may also lose its group. Recreate it instead of failing until
+                # the mailer is manually restarted. Expired OTPs remain invalid.
+                if 'NOGROUP' in str(exc):
+                    await ensure_group(redis)
+                else:
+                    log.error('email_worker_redis_error pending_jobs_retained=true')
+                    await asyncio.sleep(2)
             except Exception:
                 # No exception bodies/tracebacks: providers may include secrets.
                 log.error('email_worker_unavailable pending_jobs_retained=true')

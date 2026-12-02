@@ -34,7 +34,7 @@ async def alert(event: str, reference: str):
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
         raise RuntimeError('Alert receiver must be an HTTPS URL without userinfo')
     try:
-        async with httpx.AsyncClient(timeout=5, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=5, follow_redirects=False, trust_env=False) as client:
             response = await client.post(url, json={'service': 'email-otp', 'event': event, 'reference': reference})
         if not 200 <= response.status_code < 300:
             raise RuntimeError('Alert receiver unavailable')

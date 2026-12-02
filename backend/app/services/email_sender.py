@@ -209,7 +209,7 @@ class BrevoEmailSender(EmailSender):
             'headers': {'IdempotencyKey': job_id, 'X-Mailin-custom': f'otp_job:{job_id}'},
         }
         try:
-            async with httpx.AsyncClient(timeout=10, transport=self.transport, follow_redirects=False) as client:
+            async with httpx.AsyncClient(timeout=10, transport=self.transport, follow_redirects=False, trust_env=False) as client:
                 response = await client.post('https://api.brevo.com/v3/smtp/email',
                     headers={'api-key': self.api_key, 'Accept': 'application/json'}, json=payload)
         except httpx.HTTPError:

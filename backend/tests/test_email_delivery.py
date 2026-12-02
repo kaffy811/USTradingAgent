@@ -225,3 +225,16 @@ async def test_external_alert_contains_only_opaque_metadata_and_redacts_url(mail
     assert calls[0]['event'] == 'blocked'
     assert len(calls[0]['reference']) == 24
     assert 'private-receiver-token' not in caplog.text
+
+
+async def test_real_stream_group_recreated_after_expiry_or_restore(real_redis, mail_settings, monkeypatch):
+    key = 'test:group:' + uuid.uuid4().hex
+    monkeypatch.setattr(email_queue, 'stream_key', lambda: key)
+    await email_queue.ensure_group(real_redis)
+    await email_queue.ensure_group(real_redis)
+    await real_redis.delete(key)
+    await email_queue.ensure_group(real_redis)
+    await real_redis.xadd(key, {'job': 'opaque'})
+    rows = await real_redis.xreadgroup(email_queue.GROUP, 'restored', {key: '>'}, count=1)
+    assert rows[0][1][0][1] == {'job': 'opaque'}
+    await real_redis.delete(key)
