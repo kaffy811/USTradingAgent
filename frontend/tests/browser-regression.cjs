@@ -167,7 +167,7 @@ async function consent(page) { await page.getByRole('button',{name:'我已阅读
 async function submit(page,ticker='AAPL') { await page.getByLabel('美股代码',{exact:true}).fill(ticker); await page.getByRole('button',{name:'开始研究',exact:true}).click() }
 async function allStates() {
   await test('Email resend is disabled for 60 seconds and automatically re-enables', async()=>{
-    const {ctx,page,state}=await world({auth:false});await page.goto(base+'/?login=1');await page.clock.install()
+    const {ctx,page,state}=await world({auth:false,clock:true});await page.goto(base+'/?login=1')
     await page.getByLabel('邮箱',{exact:true}).fill('test@example.org')
     await page.getByRole('button',{name:'获取验证码',exact:true}).click()
     await text(page,'验证码已请求，请检查邮箱。')
@@ -191,7 +191,7 @@ async function allStates() {
     assert.match(value,/^[0-9]+$/);assert.equal(state.emailPosts,1);await ctx.close()
   })
   await test('Email hourly Retry-After is honored beyond the 60 second resend interval',async()=>{
-    const {ctx,page,state}=await world({auth:false,emailWait:3600});await page.goto(base+'/?login=1');await page.clock.install()
+    const {ctx,page,state}=await world({auth:false,clock:true,emailWait:3600});await page.goto(base+'/?login=1')
     await page.getByLabel('邮箱',{exact:true}).fill('test@example.org')
     await page.getByRole('button',{name:'获取验证码',exact:true}).click()
     await text(page,'验证码发送过于频繁，请稍后重试。')
