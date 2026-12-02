@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.core.database import connect_redis,close_redis
 from app.routers.auth import router as auth_router, google_router
+from app.routers.email_webhooks import router as email_webhook_router
 from app.us_research.routes import router as research_router
 from app.us_research.contracts import ResearchError
 
@@ -17,6 +18,7 @@ async def lifespan(app):
 app=FastAPI(title='US Stock Research',lifespan=lifespan,debug=False)
 app.include_router(auth_router,prefix='/api/v1')
 app.include_router(google_router)
+app.include_router(email_webhook_router)
 app.include_router(research_router)
 
 @app.exception_handler(ResearchError)

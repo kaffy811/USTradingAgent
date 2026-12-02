@@ -96,6 +96,12 @@ services:
       api: {condition: service_healthy}
     restart: unless-stopped
     logging: *logging
+  mailer:
+    <<: *app
+    profiles: [email-queue]
+    depends_on:
+      redis: {condition: service_healthy}
+    command: [python, -m, app.services.email_queue]
 networks:
   default:
     ipam:
