@@ -24,9 +24,17 @@ async function startProgressRecording({ browser, live, runId, token, out }) {
     return {
       async finish() {
         try {
+          // A second acceptance page can become foreground while this job runs.
+          // Record a painted terminal view, not just a completed DOM in a hidden tab.
+          await page.bringToFront()
           await page.locator('.summary-card').waitFor({ timeout: 25000 })
           await page.locator('.progress-panel').waitFor({ state: 'hidden' })
+          await page.locator('.chapter-grid').waitFor()
           await page.waitForTimeout(350)
+          assert.equal(await page.locator('.stages [aria-current]').count(), 0)
+          assert.equal(await page.locator('.chapter-grid').evaluate(e => e.getAnimations().length), 0)
+          await page.screenshot({ path: path.join(out, 'actual-terminal-desktop.png'), fullPage: true })
+          await page.waitForTimeout(2000)
           assert.ok(observed.some(value => ['queued', 'fetching', 'analyzing', 'validating'].includes(value.stage)))
           assert.ok(observed.some(value => ['completed', 'partial'].includes(value.stage)))
           assert.deepEqual(errors, [])
