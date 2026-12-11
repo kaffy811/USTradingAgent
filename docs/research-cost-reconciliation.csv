@@ -1,0 +1,1 @@
+run_id,report_id,call_id,provider_request_id,model_requested,response_model,utc_day,input_token_limit,output_token_limit,input_tokens,output_tokens,input_usd_per_million,output_usd_per_million,reserved_micro_usd,actual_micro_usd,state,invoice_line_reference,invoice_usd,invoice_delta_usd,variance_reason,reviewer,review_status
