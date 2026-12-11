@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import tempfile
 import time
@@ -49,9 +50,28 @@ async def probe():
             except httpx.HTTPError: pass
             await asyncio.sleep(.3)
         else: raise AssertionError('Actual demo image did not become ready')
-        mode=(await client.get('/api/config')).json()
+        config_response=await client.get('/api/config')
+        mode=config_response.json()
         assert mode['mode']=='demo' and mode['real_data_enabled'] is False
-        assert (await client.get('/history')).status_code==200
+        assert config_response.headers.get('cache-control')=='no-store'
+        documents={}
+        for path in ['/', '/history', '/analysis/00000000-0000-4000-8000-000000000000']:
+            response=await client.get(path)
+            assert response.status_code==200
+            policy=response.headers.get('cache-control','')
+            assert 'no-cache' in policy and 'must-revalidate' in policy
+            documents[path]=policy
+            if path=='/': home=response.text
+        assets=sorted(set(re.findall(r'(?:src|href)=["\'](/assets/[^"\']+\.(?:js|css))["\']',home)))
+        assert any(path.endswith('.js') for path in assets) and any(path.endswith('.css') for path in assets)
+        policies={}
+        for path in assets:
+            response=await client.get(path)
+            assert response.status_code==200
+            policy=response.headers.get('cache-control','')
+            assert 'immutable' in policy and 'max-age=31536000' in policy
+            policies[path]=policy
+        evidence['cache_control']={'documents':documents,'fingerprinted_assets':policies,'api':'no-store'}
         assert (await client.get('/api/history')).status_code==401
 
 
