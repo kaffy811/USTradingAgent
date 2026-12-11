@@ -1,0 +1,178 @@
+{
+  "release_date": "2026-12-11",
+  "timezone": "America/New_York",
+  "verified_at": "2026-12-11T09:25:44.171024-05:00",
+  "business_sha": "021f4b5746c0be07753794011ff9be1e6cba5355",
+  "main_before_documentation_merge": "021f4b5746c0be07753794011ff9be1e6cba5355",
+  "merges": {
+    "ai_pr11": "a41e8d8a8d23b54951ae25b7c378ca81475dadd9",
+    "frontend_pr12": "bb72e91316db317a8b342a2be944b5a56f87ee27",
+    "cache_pr15": "021f4b5746c0be07753794011ff9be1e6cba5355"
+  },
+  "ci": {
+    "sha": "021f4b5746c0be07753794011ff9be1e6cba5355",
+    "run": 48799023642,
+    "number": 38,
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/48799023642",
+    "backend_passed": 572,
+    "backend_skipped": 0,
+    "browser_passed": 53,
+    "schema_passed": 54,
+    "diagnostic_passed": 11,
+    "all_required_workflow_steps_passed": true,
+    "containers_and_encrypted_restore": "passed",
+    "original_17_service_tests_all_executed": true,
+    "real_pg_model_budget_races_both_executed": true,
+    "b1_revocation_seconds": 10.109,
+    "artifact": {
+      "run": 48799023642,
+      "artifact_id": 16529452666,
+      "digest": "sha256:64a153df6249dfc1a0e7c0e714a2e2669b5455f060e2372cec6a340dd93711a3"
+    },
+    "captured_isolated_backend_stages": [
+      {
+        "stage": "fetching",
+        "at": "2026-12-11T14:17:31.185Z"
+      },
+      {
+        "stage": "completed",
+        "at": "2026-12-11T14:17:39.982Z"
+      }
+    ],
+    "actual_caddy_cache_headers": {
+      "documents": {
+        "/": "no-cache, must-revalidate",
+        "/history": "no-cache, must-revalidate",
+        "/analysis/00000000-0000-4000-8000-000000000000": "no-cache, must-revalidate"
+      },
+      "fingerprinted_assets": {
+        "/assets/index-4KYVSVm7.css": "public, max-age=31536000, immutable",
+        "/assets/index-BrkvOErx.js": "public, max-age=31536000, immutable"
+      },
+      "api": "no-store"
+    }
+  },
+  "production": {
+    "status": "passed",
+    "source_sha": "021f4b5746c0be07753794011ff9be1e6cba5355",
+    "image_tag": "021f4b5746c0",
+    "finished_at_utc": "2026-12-11T14:21:46.265471+00:00",
+    "services_running": 6,
+    "api_postgres_redis_healthy": true,
+    "migrate_exit_code": 0,
+    "mode": "demo",
+    "live_financial_or_model_keys_configured": false,
+    "google_configured": true,
+    "email_provider": "brevo",
+    "email_delivery_mode": "queue",
+    "max_registered_users": 50,
+    "external_alert_configured": false,
+    "env_permissions": "0600",
+    "configuration_changes_only_image_tag": true,
+    "persistent_volumes_preserved": true,
+    "before_counts": {
+      "users": 3,
+      "securities": 3,
+      "reports": 9,
+      "runs": 10,
+      "active_jobs": 0,
+      "settled_quota_rows": 9
+    },
+    "after_counts": {
+      "users": 3,
+      "securities": 3,
+      "reports": 9,
+      "runs": 10,
+      "active_jobs": 0,
+      "settled_quota_rows": 9
+    },
+    "public_cache_control": {
+      "/": "no-cache, must-revalidate",
+      "/history": "no-cache, must-revalidate",
+      "/analysis/00000000-0000-4000-8000-000000000000": "no-cache, must-revalidate",
+      "/api/config": "no-store",
+      "/assets/index-BrkvOErx.js": "public, max-age=31536000, immutable",
+      "/assets/index-4KYVSVm7.css": "public, max-age=31536000, immutable"
+    }
+  },
+  "public": {
+    "google_login": "passed on bb72e91; application authentication unchanged in 021f4b5",
+    "new_generation": "BRK.B, normal quota 2 to 1, no bypass; performed on bb72e91",
+    "observed_production_stages": [
+      "queued",
+      "completed"
+    ],
+    "queued_css_animation": "stage-flow",
+    "terminal_stage_panels": 0,
+    "terminal_css_animations": "none",
+    "terminal_repeated_screenshots_identical": true,
+    "report_history_refresh": "passed on bb72e91 and rechecked on final 021f4b5",
+    "desktop_1440_no_overflow": true,
+    "mobile_390_home_report_history_no_overflow": true,
+    "mobile_390_static_aurora": true,
+    "mobile_390_heavy_layers_hidden": true,
+    "mobile_390_login_dialog_fit": true,
+    "mobile_390_google_login": true,
+    "public_360": "not executed; isolated browser CI covers 360",
+    "fresh_production_sse_disconnect_injection": "not executed; existing unaffected evidence and current isolated CI cited"
+  },
+  "backup": {
+    "daily_snapshot": "2e955204",
+    "daily_timer_last_trigger_utc": "2026-12-11T07:03:41Z",
+    "daily_journal_saved_and_success": true,
+    "pre_first_rollout_snapshot": "88785cbd",
+    "pre_final_rollout_snapshot": "76ab56ab",
+    "pre_final_rollout_snapshot_time_utc": "2026-12-11T14:21:18.86614781Z",
+    "service_result": "success",
+    "service_exit_status": 0,
+    "timer_enabled_active": true,
+    "next_scheduled_utc": "2026-12-12T07:01:23Z"
+  },
+  "rollback": {
+    "full_release_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+    "full_release_image_tag": "d4b3c47",
+    "full_release_private_config": "/root/ustradingagent-release-20261211/bb72e91316db/demo.env.before",
+    "cache_only_sha": "bb72e91316db317a8b342a2be944b5a56f87ee27",
+    "cache_only_image_tag": "bb72e91316db",
+    "cache_only_private_config": "/root/ustradingagent-release-20261211/021f4b5746c0/demo.env.before",
+    "both_configs_permissions": "0600",
+    "old_api_web_images_verified_present": true,
+    "preserve_postgres_redis_volumes": true,
+    "restore_old_database": false
+  },
+  "remaining": {
+    "gmail_personal_actual_otp": "blocked: personal Gmail address not supplied; connected Workspace is not substitute",
+    "outlook_actual_receipt": "historically confirmed spam folder; current OTP login method unconfirmed",
+    "outlook_actual_otp_login": "not accepted as passed",
+    "recovery_browser": "blocked: no reusable independent recovery site; no new infrastructure",
+    "live_mode": "not authorized; licensing, rates, credentials and actual quality/billing pending",
+    "external_alerts": "deferred by user; logs only"
+  },
+  "screenshots": [
+    {
+      "file": "docs/releases/demo-20261211/screenshots/before-home-desktop.jpg",
+      "bytes": 57979,
+      "sha256": "f414d4432c186bf77a14a57fc0be12861c6a88c7ecaf619f21c7a05ace42fa89"
+    },
+    {
+      "file": "docs/releases/demo-20261211/screenshots/production-home-desktop.jpg",
+      "bytes": 62346,
+      "sha256": "de082dc87b217b9854931244c5f897bc193d16569850e0666c7e7f7ec3e5bf89"
+    },
+    {
+      "file": "docs/releases/demo-20261211/screenshots/production-home-mobile390.jpg",
+      "bytes": 42384,
+      "sha256": "33898dd8a88b89f8e6c3ba27621f6fbe7ce94f49b29e9474c42cdda963abcf25"
+    },
+    {
+      "file": "docs/releases/demo-20261211/screenshots/production-progress-desktop.jpg",
+      "bytes": 68445,
+      "sha256": "fead0ee78bdd5aec653a2c2514c619398008184e60754df600030569a53f5ce6"
+    },
+    {
+      "file": "docs/releases/demo-20261211/screenshots/production-report-desktop.jpg",
+      "bytes": 201177,
+      "sha256": "2ae1c7459371dbe6a2fb4fa1100ae54fd92b6d4d415717af7ce0e8c00ad89ff3"
+    }
+  ]
+}
