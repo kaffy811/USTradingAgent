@@ -1,0 +1,119 @@
+{
+  "status": "partial_public_new_generation_passed_real_email_and_restore_blocked",
+  "local_date": "2026-12-10",
+  "timezone": "America/New_York",
+  "record_updated_at_utc": "2026-12-11T02:41:11.989271+00:00",
+  "source_main_at_check": "8363066abea6d019592149f346b15ac56bd8b875",
+  "b1_closed": true,
+  "b1_contract_development_repeated": false,
+  "application_code_changed": false,
+  "deployed_this_round": false,
+  "full_regression_rerun": false,
+  "main_vs_fixed_application_files": [
+    "API_CONTRACT.md",
+    "STATUS.md",
+    "docs/b1-p0-20261202/MASSIVE_HANDOFF.md",
+    "docs/b1-p0-20261202/README.md",
+    "docs/b1-p0-20261202/SKIPPED_TESTS.md",
+    "docs/b1-p0-20261202/release-acceptance.json",
+    "docs/b1-p0-20261202/release-acceptance.md"
+  ],
+  "application_paths_changed": false,
+  "existing_ci": {
+    "run": 46933837922,
+    "number": 30,
+    "sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+    "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/46933837922",
+    "backend_passed": 479,
+    "backend_skipped": 0,
+    "original_17_all_executed": true,
+    "sse_revocation_seconds": 10.129,
+    "browser_passed": 45,
+    "schema_passed": 54,
+    "diagnostics_passed": 11,
+    "containers_restore": "passed",
+    "current_status_rechecked": "completed/success",
+    "checked_at_utc": "2026-12-11T02:39:11.831316+00:00",
+    "test_counts": "reused verified evidence; not rerun"
+  },
+  "passed": {
+    "public_browser": {
+      "origin": "https://us.aastock.cloud",
+      "normal_existing_google_login": true,
+      "original_disclaimer_confirmed": true,
+      "new_ticker": "NVDA",
+      "observed_queued": true,
+      "observed_completed": true,
+      "report_generated_at_local_minute": "2026-12-10T21:37:00-05:00",
+      "four_chapters_and_sources": true,
+      "demo_label": true,
+      "direct_report_refresh": true,
+      "history_new_completed_record": true,
+      "history_to_same_report": true,
+      "report_refresh_after_history": true,
+      "remaining_daily_quota_after_generation": 2,
+      "quota_reset_display_local": "2026-12-11T19:00:00-05:00",
+      "quota_before_generation": "not directly observed; no inferred value recorded",
+      "quota_or_database_bypass": false,
+      "tokens_injected": false,
+      "administrative_database_writes": false,
+      "normal_generation_business_writes": true,
+      "running_sse_disconnect_recovery": "not_repeated_this_round"
+    },
+    "public_api": {
+      "checked_at_utc": "2026-12-11T02:39:11.831316+00:00",
+      "health": "ok",
+      "mode": "demo",
+      "real_data_enabled": false,
+      "google_configured": true,
+      "max_registered_users": 50
+    }
+  },
+  "failed": [],
+  "failure_scope": "No product failure observed in executed public generation/report/history/refresh. This does not cover unexecuted mail or recovery-site flows.",
+  "blocked": {
+    "current_production_sha_and_delivery_receipts": {
+      "reason": "AWS session expired; observed sign-in page",
+      "current_sha": "not_ssh_verified_this_round",
+      "last_ssh_verified_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+      "last_sha_evidence": "docs/b1-p0-20261202/release-acceptance.json",
+      "current_queue_and_provider_receipts": "not_verified"
+    },
+    "restore_site": {
+      "address": "not_provided_this_round",
+      "prior_temporary_site": "deleted_per_previous_evidence",
+      "current_instance_inventory": "not_rechecked_due_aws_sign_in",
+      "login": "not_executed",
+      "report": "not_executed",
+      "history": "not_executed",
+      "refresh": "not_executed",
+      "infrastructure_created": false
+    },
+    "personal_gmail": {
+      "exact_acceptance_address": "awaiting_user_confirmation",
+      "connected_mailbox": "school Workspace; not personal Gmail",
+      "new_request": "not_sent",
+      "provider_accepted": "not_verified",
+      "delivered_callback": "not_verified",
+      "actual_receipt": "not_verified",
+      "otp_login": "not_executed"
+    },
+    "outlook": {
+      "connected_mailbox_matches_previous_acceptance_address": false,
+      "browser_mail_access": "auto_review_denied_account_mismatch_risk",
+      "blocked_action_retried_or_bypassed": false,
+      "new_request": "not_sent",
+      "provider_accepted": "not_verified_this_round",
+      "delivered_callback": "not_verified_this_round",
+      "actual_receipt": "not_verified_this_round",
+      "previous_actual_receipt": "user_confirmed_junk_only",
+      "normal_inbox_delivery": "not_verified",
+      "otp_login": "not_executed",
+      "safer_path": "user enters received OTP directly on application website"
+    }
+  },
+  "no_paid_services_opened": true,
+  "external_alerts_added": false,
+  "financial_or_model_settings_changed": false,
+  "credentials_otp_private_addresses_or_run_ids_recorded": false
+}
