@@ -1,0 +1,48 @@
+/* Abstract light only. No market values or simulated activity in decoration. */
+.hero{position:relative;isolation:isolate}
+.hero-atmosphere{position:absolute;inset:-42px -100px -12px;z-index:-1;overflow:hidden;border-radius:36px;pointer-events:none;user-select:none;contain:paint;--aurora-opacity:.10;--grid-opacity:.025;--beam-opacity:.04}
+.hero-atmosphere>span{position:absolute;pointer-events:none}
+.aurora-field{inset:-12%;opacity:var(--aurora-opacity);background:radial-gradient(ellipse at 24% 40%,#22D3EE 0%,transparent 58%),radial-gradient(ellipse at 78% 32%,#A78BFA 0%,transparent 60%);background-size:115% 115%}
+.aurora-grid{inset:0;opacity:var(--grid-opacity);background-image:linear-gradient(#FFFFFF 1px,transparent 1px),linear-gradient(90deg,#FFFFFF 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at center,#000,transparent 72%)}
+.aurora-beam{width:45%;height:1px;top:45%;left:4%;opacity:var(--beam-opacity);background:linear-gradient(90deg,transparent,#FFFFFF,transparent);transform:rotate(-18deg);transform-origin:center}
+/* These opaque surfaces retain the Stage 3.5 contrast underneath controls. */
+.hero .search-shell,.hero .pill{background:var(--surface)}
+.hero .muted,.hero .quota>span,.hero .quota small,.hero .search-form>label{color:var(--secondary)}
+.progress-panel .stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0}
+.progress-panel .stages li{position:relative;isolation:isolate;align-items:center;min-width:0;padding:12px 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);font-size:12px;overflow:hidden}
+.progress-panel .stages li::before{content:'';position:absolute;left:0;bottom:0;width:100%;height:2px;background:var(--border);pointer-events:none}
+.progress-panel .stages li.passed::before{background:var(--positive)}
+.progress-panel .stages li[aria-current=step]{border-color:var(--link);color:var(--text)}
+.progress-panel .stages li[aria-current=step]::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,var(--link),#67E8F9,transparent);background-size:200% 100%;pointer-events:none}
+.progress-panel .stages li>span{flex-shrink:0;color:var(--link)}
+.progress-panel .stages li.passed>span{color:var(--positive)}
+.chapter-reveal-enter-active{transition:opacity .24s ease-out}
+.chapter-reveal-enter-from{opacity:0}
+.chapter-reveal-enter-to{opacity:1}
+.login-status{display:flex;align-items:center;gap:8px;min-height:24px;color:var(--secondary)}
+.login-status::before{content:'';display:inline-block;width:12px;height:12px;flex-shrink:0;border:2px solid var(--border);border-top-color:var(--link);border-radius:50%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .aurora-field{animation:aurora-drift 24s ease-in-out infinite alternate}
+  .aurora-beam{animation:beam-drift 18s ease-in-out infinite alternate}
+  .stages li[aria-current=step]::after{animation:stage-flow 2.8s linear infinite}
+  .login-status::before{animation:login-orbit 1.2s linear infinite}
+}
+@media(max-width:640px){
+  .hero-atmosphere{inset:-24px -10px 0;border-radius:20px}
+  .hero-atmosphere .aurora-grid,.hero-atmosphere .aurora-beam{display:none}
+  .hero-atmosphere .aurora-field{inset:0;animation:none;background-size:100% 100%}
+  .motion-boundary .dialog,.motion-boundary .dialog::backdrop,.motion-boundary .app-header{backdrop-filter:none}
+  .progress-panel .stages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .progress-panel .stages li{font-size:11px;padding:11px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .aurora-field,.aurora-beam,.stages li[aria-current=step]::after,.login-status::before{animation:none}
+  .chapter-reveal-enter-active{transition:none}
+  .chapter-reveal-enter-from{opacity:1}
+}
+/* Pauses decoration only; the application and transport continue normally. */
+.motion-paused *,.motion-paused *::before,.motion-paused *::after{animation-play-state:paused!important}
+@keyframes aurora-drift{from{transform:translate3d(-2%,0,0)}to{transform:translate3d(3%,3%,0)}}
+@keyframes beam-drift{from{transform:translate3d(0,0,0) rotate(-18deg)}to{transform:translate3d(35%,-30px,0) rotate(-18deg)}}
+@keyframes stage-flow{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes login-orbit{to{transform:rotate(360deg)}}
