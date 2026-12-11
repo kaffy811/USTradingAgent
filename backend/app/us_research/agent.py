@@ -99,10 +99,6 @@ class NativeModel:
                 if not isinstance(envelope,dict):raise ValueError('Invalid response envelope')
             except (httpx.HTTPError, ValueError):
                 raise ResearchError('MODEL_UNAVAILABLE', 'AI 分析暂未完成，已获取的数据仍可查看。') from None
-        usage = envelope.get('usage', {})
-        if (isinstance(usage, dict) and type(usage.get('prompt_tokens')) is int and type(usage.get('completion_tokens')) is int
-                and usage['prompt_tokens'] >= 0 and usage['completion_tokens'] >= 0):
-            await self.repo.settle_model(self.rid, self.token, call_id, usage['prompt_tokens'], usage['completion_tokens'])
         try:
             choice = envelope['choices'][0]
             raw = choice['message']['content']
@@ -110,6 +106,15 @@ class NativeModel:
                 raise ValueError()
         except (KeyError, IndexError, TypeError, ValueError):
             raise ResearchError('MODEL_UNAVAILABLE', 'AI 分析暂未完成，已获取的数据仍可查看。') from None
+        usage = envelope.get('usage')
+        if usage is not None:
+            if (not isinstance(usage,dict) or type(usage.get('prompt_tokens')) is not int
+                    or type(usage.get('completion_tokens')) is not int
+                    or not 0<=usage['prompt_tokens']<=budget['input_token_bound']
+                    or not 0<=usage['completion_tokens']<=3000):
+                raise ResearchError('MODEL_USAGE_INVALID','模型用量超出已预留边界，需核对账单。',503,False)
+            await self.repo.settle_model(self.rid, self.token, call_id, usage['prompt_tokens'], usage['completion_tokens'],
+                {'provider_request_id':response.headers.get('x-request-id'), 'response_model':envelope.get('model')})
         self.last_raw_output = raw  # Memory only; never log, store or emit this field.
         self.parse_errors = []
         try:

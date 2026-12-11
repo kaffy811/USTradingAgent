@@ -2,6 +2,7 @@
 import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import delete, func, null, or_, select, update
 from jsonschema.exceptions import ValidationError as SchemaValidationError
 from app.core.database import AsyncSessionLocal
@@ -190,6 +191,7 @@ class Repository:
             await db.flush()
             return {'id':row.id,'token':row.lease_token,'deadline':aware(row.deadline_at),'security':snapshot['security'],
                     'analysis_as_of':snapshot['analysis_as_of'],'attempts':row.upstream_attempt_count,
+                    'model_version':row.model_version,
                     'mode':snapshot.get('mode','demo' if row.model_version=='demo-v1' else 'live'),
                     'probe_failures':snapshot.get('probe_failures',{})}
 
@@ -256,31 +258,66 @@ class Repository:
 
     async def reserve_model(self,rid,token,input_tokens=10000,output_tokens=3000):
         ratein=settings.research_input_usd_per_million;rateout=settings.research_output_usd_per_million
-        if ratein is None or rateout is None or min(ratein,rateout)<0: raise ResearchError('MODEL_RATE_REQUIRED','模型费率尚未配置。',503,False)
         import math
-        estimate=math.ceil(input_tokens*ratein+output_tokens*rateout) # micro-USD
+        if (ratein is None or rateout is None or not all(math.isfinite(r) and r>=0 for r in (ratein,rateout))):
+            raise ResearchError('MODEL_RATE_REQUIRED','模型费率尚未配置。',503,False)
+        if (type(input_tokens) is not int or type(output_tokens) is not int
+                or not 0<input_tokens<=10000 or not 0<output_tokens<=3000):
+            raise ResearchError('MODEL_TOKEN_BUDGET_INVALID','模型令牌预算无效。',503,False)
+        # One USD/million tokens equals one micro-USD/token. Freeze the rates
+        # with the call so restarts/configuration edits cannot reprice its usage.
+        rates=(Decimal(str(ratein)),Decimal(str(rateout)))
+        estimate=int((input_tokens*rates[0]+output_tokens*rates[1]).to_integral_value(rounding=ROUND_CEILING))
         t=now();day=t.date().isoformat()
         async with self.sessions() as db, db.begin():
             await lock(db,'us:daily-model-budget')
             row=await self._current(db,rid,token)
+            if row.model_version!='demo-v1':
+                if effective_mode()!='live':
+                    raise ResearchError('LIVE_MODE_UNAVAILABLE','真实模式配置已不可用，请重新创建分析。',503,False)
+                if row.model_version!=settings.research_llm_model:
+                    raise ResearchError('LIVE_MODEL_CHANGED','模型配置已变更，请重新创建分析。',503,False)
             journals=(await db.scalars(select(ResearchReport.token_usage_jsonb).where(ResearchReport.created_at>=t-timedelta(days=2)))).all()
             calls=[c for j in journals for c in j.get('calls',[]) if c['day']==day]
             if len(row.token_usage_jsonb.get('calls',[]))>=2: raise ResearchError('MODEL_ATTEMPTS_EXHAUSTED','模型调用次数已用完。')
             if len(calls)>=30 or sum(c['reserved_micro_usd'] if c['state']=='reserved' else c['actual_micro_usd'] for c in calls)+estimate>2000000:
                 raise ResearchError('DAILY_BUDGET_REACHED','今日分析预算已用完。')
-            call={'id':str(uuid.uuid4()),'day':day,'state':'reserved','reserved_micro_usd':estimate}
+            call={'id':str(uuid.uuid4()),'day':day,'state':'reserved','reserved_micro_usd':estimate,
+                  'model':settings.research_llm_model,'input_usd_per_million':str(ratein),
+                  'output_usd_per_million':str(rateout),'input_token_limit':input_tokens,
+                  'output_token_limit':output_tokens,'reserved_at':t.isoformat()}
             row.token_usage_jsonb={'calls':[*row.token_usage_jsonb.get('calls',[]),call]}
             return call['id']
 
-    async def settle_model(self,rid,token,call_id,input_tokens,output_tokens):
-        import math
+    async def settle_model(self,rid,token,call_id,input_tokens,output_tokens,receipt=None):
         async with self.sessions() as db, db.begin():
             row=await self._current(db,rid,token)
             calls=[dict(c) for c in row.token_usage_jsonb['calls']]
-            for c in calls:
-                if c['id']==call_id:
-                    c.update(state='settled',input_tokens=input_tokens,output_tokens=output_tokens,
-                        actual_micro_usd=math.ceil(input_tokens*settings.research_input_usd_per_million+output_tokens*settings.research_output_usd_per_million))
+            c=next((c for c in calls if c['id']==call_id),None)
+            if c is None:
+                raise ResearchError('MODEL_CALL_NOT_FOUND','模型费用记录不存在。',503,False)
+            if (type(input_tokens) is not int or type(output_tokens) is not int
+                    or not 0<=input_tokens<=c.get('input_token_limit',10000)
+                    or not 0<=output_tokens<=c.get('output_token_limit',3000)):
+                raise ResearchError('MODEL_USAGE_INVALID','模型用量超出已预留边界，需核对账单。',503,False)
+            if c['state']=='settled':
+                if (c['input_tokens'],c['output_tokens'])!=(input_tokens,output_tokens):
+                    raise ResearchError('MODEL_SETTLEMENT_CONFLICT','模型用量结算冲突。',503,False)
+                return
+            # Legacy unknown calls remain conservatively reserved. Never guess
+            # which rates were in effect before rate snapshots existed.
+            if 'input_usd_per_million' not in c or 'output_usd_per_million' not in c:
+                raise ResearchError('MODEL_RATE_SNAPSHOT_REQUIRED','历史模型调用缺少费率快照，需人工核账。',503,False)
+            actual=int((input_tokens*Decimal(c['input_usd_per_million'])+
+                        output_tokens*Decimal(c['output_usd_per_million'])).to_integral_value(rounding=ROUND_CEILING))
+            c.update(state='settled',input_tokens=input_tokens,output_tokens=output_tokens,
+                     actual_micro_usd=actual,settled_at=now().isoformat())
+            if receipt:
+                import re
+                for key in ('provider_request_id','response_model'):
+                    value=receipt.get(key)
+                    if isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}',value):
+                        c[key]=value
             row.token_usage_jsonb={'calls':calls}
 
     async def recover(self):
