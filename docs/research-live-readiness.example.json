@@ -1,0 +1,27 @@
+{
+  "scope": "Fill privately on the isolated server; this file is NOT authorization or completed evidence",
+  "credentials_verified_on_isolated_server": false,
+  "daily_stop_verified": false,
+  "reviewed_code_deployed": false,
+  "license": {
+    "covered_providers": [],
+    "reference": null,
+    "reviewer": null,
+    "multi_user_display": false,
+    "model_processing": false,
+    "cache": false,
+    "backup_retention": false,
+    "valid_until": null
+  },
+  "pricing": {
+    "model": null,
+    "input_usd_per_million": null,
+    "output_usd_per_million": null,
+    "reference": "https://openai.com/api/pricing/",
+    "verified_at": null,
+    "reviewer": null
+  },
+  "max_runs": 1,
+  "max_model_calls": 2,
+  "max_usd": "0.05"
+}

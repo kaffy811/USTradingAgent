@@ -1,0 +1,1 @@
+case_id,run_id,report_id,analysis_as_of,quote_as_of,delay_seconds,session_label,adjustment,section,sentence,metric_refs,evidence_ids,source_url,source_filed_or_published_at,financial_unit,period_basis,period_start,period_end,entailment_supported,no_unsupported_numbers,no_investment_instructions,no_future_information,defect_id,reviewer,review_status

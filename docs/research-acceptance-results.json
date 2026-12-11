@@ -1,0 +1,401 @@
+{
+  "recorded_at": "2026-12-11T02:42:26.548486+00:00",
+  "milestone": "submission_prepared_for_isolated_ci_not_live_acceptance",
+  "baseline": {
+    "verified_main": "8363066abea6d019592149f346b15ac56bd8b875",
+    "verification": "logged-in GitHub repository page",
+    "branch": "ai/research-acceptance-20261202",
+    "rebased": true,
+    "b1_preserved": true
+  },
+  "historical_local_evidence_20261202": {
+    "base": "7f207e457c6d1f4f8709848901e01865a76ba328",
+    "full_pytest": {
+      "tests": 483,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 19,
+      "passed": 464,
+      "duration_seconds": 35.64
+    },
+    "special_pytest": {
+      "tests": 90,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 2,
+      "passed": 88,
+      "duration_seconds": 8.439
+    },
+    "case_results": [
+      {
+        "id": "normal",
+        "status": "completed",
+        "model_calls": 1,
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "empty_news",
+        "status": "completed",
+        "model_calls": 1,
+        "modules": {
+          "news": "ok"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "news_timeout",
+        "status": "partial",
+        "model_calls": 1,
+        "modules": {
+          "news": "failed"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "fundamentals_timeout",
+        "status": "partial",
+        "model_calls": 1,
+        "modules": {
+          "fundamentals": "failed",
+          "news": "ok"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "quote_timeout",
+        "status": "failed",
+        "model_calls": 0,
+        "error": "QUOTE_UNAVAILABLE",
+        "modules": {
+          "quote": "failed",
+          "fundamentals": "ok"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "financial_news_timeouts",
+        "status": "failed",
+        "model_calls": 0,
+        "error": "INSUFFICIENT_EVIDENCE",
+        "modules": {
+          "fundamentals": "failed",
+          "news": "failed"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "zero_denominator",
+        "status": "completed",
+        "model_calls": 1,
+        "null_metrics": [
+          "profit_margin"
+        ],
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "no_previous_session",
+        "status": "completed",
+        "model_calls": 1,
+        "null_metrics": [
+          "price_change"
+        ],
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "period_mismatch",
+        "status": "completed",
+        "model_calls": 1,
+        "null_metrics": [
+          "profit_margin"
+        ],
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "currency_mismatch",
+        "status": "partial",
+        "model_calls": 1,
+        "null_metrics": [
+          "net_income",
+          "profit_margin"
+        ],
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "facts_conflict",
+        "status": "partial",
+        "model_calls": 1,
+        "null_metrics": [
+          "revenue",
+          "profit_margin"
+        ],
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "bars_conflict",
+        "status": "partial",
+        "model_calls": 1,
+        "modules": {
+          "bars": "failed"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "stale_quote",
+        "status": "failed",
+        "model_calls": 0,
+        "error": "QUOTE_UNAVAILABLE",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "wrong_quote_ticker",
+        "status": "failed",
+        "model_calls": 0,
+        "error": "QUOTE_UNAVAILABLE",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "both_missing",
+        "status": "failed",
+        "model_calls": 0,
+        "error": "INSUFFICIENT_EVIDENCE",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "index_8k_only",
+        "status": "partial",
+        "model_calls": 1,
+        "modules": {
+          "fundamentals": "missing"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "foreign_form",
+        "status": "partial",
+        "model_calls": 1,
+        "modules": {
+          "fundamentals": "missing"
+        },
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "news_injection",
+        "status": "completed",
+        "model_calls": 1,
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "repair_once",
+        "status": "completed",
+        "model_calls": 2,
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "repair_failed",
+        "status": "failed",
+        "model_calls": 2,
+        "error": "OUTPUT_INVALID",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "schema_repair",
+        "status": "completed",
+        "model_calls": 2,
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "schema_failed",
+        "status": "failed",
+        "model_calls": 2,
+        "error": "OUTPUT_INVALID",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      },
+      {
+        "id": "model_timeout",
+        "status": "failed",
+        "model_calls": 1,
+        "error": "MODEL_UNAVAILABLE",
+        "offline_result": "passed",
+        "live_result": "not_run"
+      }
+    ],
+    "skipped": [
+      {
+        "test": "test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_retries_reuse_uuid_and_permanent_failure_only_alerts",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_webhook_auth_replay_and_no_private_payload[hard_bounce]",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_webhook_auth_replay_and_no_private_payload[soft_bounce]",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_webhook_auth_replay_and_no_private_payload[blocked]",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_webhook_auth_replay_and_no_private_payload[spam]",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_webhook_auth_replay_and_no_private_payload[delivered]",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_cooldown_rejections_do_not_spend_ip_send_budget",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_stream_group_recreated_after_expiry_or_restore",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_empty_postgres_migrates_without_stamp_and_email_login_works",
+        "reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run"
+      },
+      {
+        "test": "test_real_pg_cross_channel_last_slot_is_atomic[False]",
+        "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+      },
+      {
+        "test": "test_real_pg_cross_channel_last_slot_is_atomic[True]",
+        "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+      },
+      {
+        "test": "test_additive_migration_preserves_existing_users_stocks_and_ids",
+        "reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated"
+      },
+      {
+        "test": "test_real_lua_user_and_ip_limits_are_atomic",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_stream_replays_only_events_after_cursor",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_email_code_is_consumed_once_under_race",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_sec_lua_enforces_global_rolling_window",
+        "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+      },
+      {
+        "test": "test_real_pg_last_global_budget_slot_is_atomic[money]",
+        "reason": "Real model-budget race requires disposable US_TEST_DATABASE_URL"
+      },
+      {
+        "test": "test_real_pg_last_global_budget_slot_is_atomic[calls]",
+        "reason": "Real model-budget race requires disposable US_TEST_DATABASE_URL"
+      }
+    ]
+  },
+  "current_verification": {
+    "python_ast_and_json": "passed",
+    "git_diff_check": "passed",
+    "protected_files_unchanged": true,
+    "local_pytest_run": false,
+    "local_dependency_blocker": "temporary environments cleaned; locked packages absent from cache and CLI DNS cannot reach PyPI",
+    "expected_special_tests": 93,
+    "expected_total_tests": 572,
+    "ci_evidence": "JUnit artifact in Isolated MVP acceptance for this PR head; resolve actual status from workflow, not historical local counts"
+  },
+  "cost_verification": {
+    "rate_snapshot_decimal_idempotency_usage_bounds": "implemented_with_regression_tests",
+    "unknown_outcome_and_repair": "conservative_reservation_and_at_most_two_calls",
+    "actual_model_price_verified": false,
+    "invoice_reconciled": false,
+    "actual_vendor_cost_usd": null
+  },
+  "live_readiness": {
+    "credentials_verified_on_server": false,
+    "rates_verified": false,
+    "data_use_license_verified": false,
+    "required_alpaca_path_providers": [
+      "alpaca",
+      "massive_reference"
+    ],
+    "reference_daily_limit_required": true,
+    "real_financial_calls": 0,
+    "real_model_calls": 0
+  },
+  "source_sha256": {
+    "backend/Dockerfile": "039b87a9b444bfa58bb1d94d41d9bc1b4055d051eb01c19787575efc8111eb66",
+    "backend/app/us_research/agent.py": "6318575696778fc50a15fea68c4e9285006b3576a6dbcc6605c1cd23235e936f",
+    "backend/app/us_research/repository.py": "19c3e68f2a1926dc177e7bc6d1d45ca337f6baecb2adb68f8697760088a14c3d",
+    "backend/app/us_research/worker.py": "172745e526d3c936c39e9aa8a18717f5fdc68bc08b51ba6da6a9a147013c242a",
+    "backend/acceptance/research_chain.py": "fc055f59c80734758ea4099632546d75c8f1cab005becc030a2c4b09ba9512a8",
+    "backend/tests/fixtures/research_acceptance_cases.json": "55aebadc2d58ad79ad6d93937b24ed0374c0eb1b4f5f6facdd58e5067039c676",
+    "backend/tests/test_research_acceptance.py": "dd29184afe850727c8277030d0b6a1c5812c812a24eefba3470866cae0bb01fc",
+    "backend/tests/test_research_costs.py": "a04bc2f026d43fbeebb978f10ce75242864f6ba589a0242d76ea2aa452b3aeff",
+    "backend/tests/test_research_probe.py": "0e67f1374dd6274420aa2f8f35050c8e4a6d88e0d074a494c83f9c9effd8628d"
+  },
+  "unchanged_protected_source_sha256": {
+    "STATUS.md": "2e6d0c39f513f7d0ea31878467282c9216459139229b7129df7a27d14bc5918c",
+    "API_CONTRACT.md": "719c8d70388e5cc5b67e62d559e72535648259a07c00b8759b8b639fe06be738",
+    "report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+    "backend/app/us_research/report.schema.json": "b7c69fd0e9cec18b3e99218941561431a36ab321f4742fa90feaa685fb2e1fb6",
+    "backend/app/us_research/tools.py": "aa84fa07123b7d6bd97a09f3a679116ed46342136bf53c54f9ec3d3dc52cd0f0",
+    "backend/app/us_research/adapters/alpaca.py": "440b72640ebdcd6e18fa7d8161d97be82130aee18b49ba9f1f76732503de461d",
+    "backend/app/us_research/adapters/sec.py": "9b8998645ec4d92689117595ea8136861b13baafbc76c6c3617330cd4702a055",
+    "backend/app/us_research/context_builder.py": "3ce3f67a6efdf3b234a240e2a9cb119fa65acce8e88b846b7abfb27e3687961c",
+    "backend/app/us_research/metrics.py": "55e5c776517d9f333fb277d0c8f09cc0569d14b38d57e31e972de94f25d06bf0",
+    "backend/app/us_research/prompts.py": "a0f98e2d9b7c9e80ad98d697db35af508f89ec67fdf2f5f6dd0b3f2320681e2e",
+    "backend/app/us_research/report_validation.py": "713315178d5e467f9915a0aaa89cb71f8a076afa2d222854b8c180b68478b88e",
+    "backend/app/core/config.py": "ed4a565ec46f78ec303e627936cb76efef27ab1c2213b077f91a363922f03cb3"
+  },
+  "changed_files": [
+    "backend/Dockerfile",
+    "backend/app/us_research/agent.py",
+    "backend/app/us_research/repository.py",
+    "backend/app/us_research/worker.py",
+    "backend/acceptance/research_chain.py",
+    "backend/tests/fixtures/research_acceptance_cases.json",
+    "backend/tests/test_research_acceptance.py",
+    "backend/tests/test_research_costs.py",
+    "backend/tests/test_research_probe.py",
+    "docs/research-acceptance.md",
+    "docs/research-quality-defects.md",
+    "docs/research-live-readiness.example.json",
+    "docs/research-cost-reconciliation.csv",
+    "docs/research-human-review.csv",
+    "docs/research-acceptance-results.json",
+    "docs/research-acceptance-pr.md",
+    "docs/research-deployment-handoff-20261202.md"
+  ],
+  "production_mode_changed": false,
+  "database_migration_changed": false,
+  "public_api_or_schema_changed": false,
+  "frontend_auth_or_admission_changed": false,
+  "handoff": "docs/research-deployment-handoff-20261202.md"
+}
