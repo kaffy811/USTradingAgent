@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import { useAnalysisRun } from '../composables/useAnalysisRun.js'
@@ -21,6 +21,13 @@ const gaps = computed(() => snapshot.value.data_gaps || [])
 const priceChange = computed(() => snapshot.value.metrics?.find(metric => metric.metric_id === 'price_change'))
 const changeTone = computed(() => typeof priceChange.value?.value !== 'number' ? 'neutral' : priceChange.value.value > 0 ? 'positive' : priceChange.value.value < 0 ? 'negative' : 'neutral')
 const active = computed(() => ['queued','fetching','analyzing','validating'].includes(data.value?.status))
+// Fade only after this view actually observed an active backend stage.
+// Opening a completed report or a history record has no entry motion.
+const revealChapters = ref(false)
+watch([() => route.params.runId, loading, active], ([id, isLoading, isActive], previous = []) => {
+  if (id !== previous[0] || isLoading) revealChapters.value = false
+  if (isActive) revealChapters.value = true
+}, { immediate: true })
 const inaccessible = computed(() => [403,404].includes(error.value?.status))
 const expired = computed(() => data.value?.expired || error.value?.status === 410)
 const stages = ['queued','fetching','analyzing','validating']
@@ -57,9 +64,10 @@ const retryTo = computed(() => ({ path: '/', query: { ticker: data.value?.ticker
         <FinancialMetrics :metrics="snapshot.metrics || []" :sources="snapshot.sources || []" :currency="snapshot.security?.currency" />
       </div>
       <ResearchSummary v-if="report" :summary="report.summary" :sources="report.sources" />
-      <template v-if="report"><nav class="chapter-nav" aria-label="报告章节"><a v-for="(title,key) in CHAPTERS" :key="key" :href="`#chapter-${key}`">{{ title }}</a><a href="#report-sources">数据来源</a></nav>
-        <div class="chapter-grid"><article v-for="(title,key,index) in CHAPTERS" :id="`chapter-${key}`" :key="key" class="chapter"><p class="eyebrow">第 {{ index+1 }} 章</p><h2>{{ title }}</h2><div class="markdown" v-html="renderMarkdown(report.sections[key].markdown)"></div><EvidenceLinks :ids="report.sections[key].evidence_ids" :sources="report.sources" /></article></div>
-      </template>
+      <nav v-if="report" class="chapter-nav" aria-label="报告章节"><a v-for="(title,key) in CHAPTERS" :key="key" :href="`#chapter-${key}`">{{ title }}</a><a href="#report-sources">数据来源</a></nav>
+      <Transition name="chapter-reveal" :css="revealChapters" @after-enter="revealChapters = false">
+        <div v-if="report" class="chapter-grid"><article v-for="(title,key,index) in CHAPTERS" :id="`chapter-${key}`" :key="key" class="chapter"><p class="eyebrow">第 {{ index+1 }} 章</p><h2>{{ title }}</h2><div class="markdown" v-html="renderMarkdown(report.sections[key].markdown)"></div><EvidenceLinks :ids="report.sections[key].evidence_ids" :sources="report.sources" /></article></div>
+      </Transition>
       <section v-if="snapshot.sources?.length" id="report-sources" class="sources"><h2>可核对来源</h2><p class="muted">核对披露期间、发布时间与原始资料；来源不代表对 AI 结论的认可。</p><ul><li v-for="source in snapshot.sources" :id="`source-${source.id}`" :key="source.id"><a v-if="safeURL(source.url)" :href="safeURL(source.url)" target="_blank" rel="noopener noreferrer">{{ source.provider }} · {{ source.id }} ↗</a><span v-else>{{ source.provider }} · {{ source.id }} · 原始链接暂无数据</span><time>{{ formatTime(source.as_of) }}</time></li></ul><DataGapNotice :gaps="gaps" :statuses="statuses" /></section>
     </template>
   </template>

@@ -1,16 +1,17 @@
 /* Test-only fault injection. Financial evidence is copied from the isolated
  * backend's Demo report, never bundled into src/ or invented by this runner. */
 const { chromium } = require('playwright')
+const { visualChecks, startProgressRecording } = require('./visual-stage36.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { execFile } = require('node:child_process')
 const { promisify } = require('node:util')
 const exec = promisify(execFile)
-const root = path.resolve(__dirname, '../..'), out = path.resolve(root, process.env.FRONTEND_ARTIFACT_DIR || 'artifacts/frontend-stage3')
+const root = path.resolve(__dirname, '../..'), out = path.resolve(root, process.env.FRONTEND_ARTIFACT_DIR || 'artifacts/frontend-stage36')
 const base = process.env.FRONTEND_BASE || 'http://127.0.0.1:4173'
 const evidence = {
-  scope: process.env.CHECK_TERMINAL === '1' ? 'Frontend Stage 3.5 terminal browser regression' : process.env.CHECK_MOTION === '1' ? 'Frontend P0 and P1 browser regression' : 'Frontend P0 browser regression',
+  scope: process.env.CHECK_VISUAL36 === '1' ? 'Frontend Stage 3.6 visual regression' : process.env.CHECK_TERMINAL === '1' ? 'Frontend Stage 3.5 terminal browser regression' : process.env.CHECK_MOTION === '1' ? 'Frontend P0 and P1 browser regression' : 'Frontend P0 browser regression',
   service_integration_requested: Boolean(process.env.INTEGRATION_BASE),
   real_financial_provider_calls: 0, checks: [], page_errors: [], status: 'running',
 }
@@ -86,7 +87,12 @@ async function integration() {
       if(redisKeys.length)await docker(['exec','-T','redis','redis-cli','-n','15','DEL',...redisKeys])
       const cached=await post('AAPL');assert.equal(cached.status(),200);assert.equal((await cached.json()).cache_hit,true)
       const created=await post('NVDA');assert.equal(created.status(),202);const newRun=(await created.json()).run_id
-      await page.goto(live+'/analysis/'+newRun);await page.getByRole('heading',{name:fixture.summary.headline,exact:true}).waitFor({timeout:25000})
+      let recording
+      try {
+        if (process.env.CHECK_VISUAL36 === '1') recording = await startProgressRecording({ browser, live, runId: newRun, token, out })
+        await page.goto(live+'/analysis/'+newRun);await page.getByRole('heading',{name:fixture.summary.headline,exact:true}).waitFor({timeout:25000})
+        if (recording) await test('Stage 3.6 actual backend progress recording and terminal animation stop', () => recording.finish())
+      } finally { await recording?.abort() }
     })
     await ctx.close()
   })
@@ -460,7 +466,7 @@ async function terminalChecks(){
   await fs.mkdir(out,{recursive:true})
   try{
     browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})})
-    await integration();await allStates();await googleChecks();if(process.env.CHECK_MOTION==='1')await motionChecks();if(process.env.CHECK_TERMINAL==='1')await terminalChecks();assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
+    await integration();await allStates();await googleChecks();if(process.env.CHECK_MOTION==='1')await motionChecks();if(process.env.CHECK_TERMINAL==='1')await terminalChecks();if(process.env.CHECK_VISUAL36==='1')await visualChecks({world,test,out,pause,text,base});assert.deepEqual(evidence.page_errors,[]);evidence.status='passed'
   }catch(e){evidence.status='failed';evidence.error=e.stack;process.exitCode=1}
   finally{await browser?.close();evidence.passed=evidence.checks.filter(t=>t.status==='passed').length;evidence.failed=evidence.checks.filter(t=>t.status==='failed').length;evidence.completed_at=new Date().toISOString();await fs.writeFile(path.join(out,process.env.EVIDENCE_FILE || 'p0-browser.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify({status:evidence.status,passed:evidence.passed,failed:evidence.failed,error:evidence.error},null,2))}
 })()

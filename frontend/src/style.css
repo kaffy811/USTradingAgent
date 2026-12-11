@@ -1,5 +1,6 @@
 @import './styles/tokens.css';
 @import './styles/motion.css';
+@import './styles/visual36.css';
 
 *{box-sizing:border-box}
 body{margin:0;font-size:14px}
