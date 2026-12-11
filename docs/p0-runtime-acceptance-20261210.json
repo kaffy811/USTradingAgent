@@ -1,8 +1,8 @@
 {
-  "status": "partial_public_new_generation_passed_real_email_and_restore_blocked",
+  "status": "partial_public_generation_and_outlook_delivery_passed_actual_login_and_restore_pending",
   "local_date": "2026-12-10",
   "timezone": "America/New_York",
-  "record_updated_at_utc": "2026-12-11T02:41:11.989271+00:00",
+  "record_updated_at_utc": "2026-12-11T03:04:45.153126+00:00",
   "source_main_at_check": "8363066abea6d019592149f346b15ac56bd8b875",
   "b1_closed": true,
   "b1_contract_development_repeated": false,
@@ -67,27 +67,73 @@
       "real_data_enabled": false,
       "google_configured": true,
       "max_registered_users": 50
+    },
+    "production": {
+      "aws_session_restored_by_user": true,
+      "checked_at_utc": "2026-12-11T03:00:21.619502+00:00",
+      "source_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
+      "tracked_tree_clean": true,
+      "api_worker_mailer_image": "ustradingagent-demo-api:d4b3c47",
+      "frontend_image": "ustradingagent-demo-web:d4b3c47",
+      "services_running": 6,
+      "api_postgres_redis_healthy": true,
+      "env_mode": "0600",
+      "research_mode": "demo",
+      "email_provider": "brevo",
+      "email_delivery_mode": "queue",
+      "alpaca_massive_and_research_llm_keys_configured": false,
+      "external_alert_receiver_configured": false
+    },
+    "daily_backup": {
+      "checked_at_utc": "2026-12-11T03:00:53.683653+00:00",
+      "restic_read_exit_code": 0,
+      "snapshot": "ff26ac04",
+      "snapshot_time_utc": "2026-12-10T07:00:51.285651537Z",
+      "service_finished_at_utc": "2026-12-10T07:00:53Z",
+      "service_result": "success",
+      "service_exit_code": 0,
+      "timer_active": true,
+      "timer_enabled": true,
+      "next_at_utc": "2026-12-11T07:04:23Z",
+      "new_backup_triggered": false,
+      "database_or_persistent_volumes_restored": false
+    },
+    "outlook_delivery_receipts": {
+      "request_started_at_utc": "2026-12-11T03:02:21.415Z",
+      "website_request": "accepted; check-mail prompt displayed",
+      "ui_resend_cooldown_seconds_observed": 60,
+      "queued_jobs_in_request_window": 1,
+      "correlation": "queued job to accepted message ID digest to authenticated webhook event",
+      "provider": "brevo",
+      "accepted_http": 201,
+      "queued_to_accepted_seconds": 0.403,
+      "request_callback": true,
+      "queued_to_request_callback_seconds": 5.594,
+      "delivered_callback": true,
+      "queued_to_delivered_callback_seconds": 11.124,
+      "delivery_failure_logged_for_job": false,
+      "acceptance_unknown_logged_for_job": false,
+      "checked_at_utc": "2026-12-11T03:02:47.264062+00:00",
+      "claims_actual_receipt": false,
+      "claims_otp_login": false,
+      "raw_logs_or_message_identifiers_included": false
     }
   },
   "failed": [],
   "failure_scope": "No product failure observed in executed public generation/report/history/refresh. This does not cover unexecuted mail or recovery-site flows.",
   "blocked": {
-    "current_production_sha_and_delivery_receipts": {
-      "reason": "AWS session expired; observed sign-in page",
-      "current_sha": "not_ssh_verified_this_round",
-      "last_ssh_verified_sha": "d4b3c470647b195afc815fa5d594da1744288cb3",
-      "last_sha_evidence": "docs/b1-p0-20261202/release-acceptance.json",
-      "current_queue_and_provider_receipts": "not_verified"
-    },
     "restore_site": {
       "address": "not_provided_this_round",
       "prior_temporary_site": "deleted_per_previous_evidence",
-      "current_instance_inventory": "not_rechecked_due_aws_sign_in",
+      "current_instance_inventory": "authenticated unfiltered Lightsail instances view contains only production ustradingagent-demo",
       "login": "not_executed",
       "report": "not_executed",
       "history": "not_executed",
       "refresh": "not_executed",
-      "infrastructure_created": false
+      "infrastructure_created": false,
+      "inventory_scope": "current accessible AWS account Lightsail page; not other accounts or providers",
+      "inventory_filters_applied": false,
+      "independent_restore_instance_found": false
     },
     "personal_gmail": {
       "exact_acceptance_address": "awaiting_user_confirmation",
@@ -102,18 +148,21 @@
       "connected_mailbox_matches_previous_acceptance_address": false,
       "browser_mail_access": "auto_review_denied_account_mismatch_risk",
       "blocked_action_retried_or_bypassed": false,
-      "new_request": "not_sent",
-      "provider_accepted": "not_verified_this_round",
-      "delivered_callback": "not_verified_this_round",
-      "actual_receipt": "not_verified_this_round",
+      "new_request": "one normal website request sent this followup",
+      "provider_accepted": "verified HTTP 201",
+      "delivered_callback": "verified current authenticated callback",
+      "actual_receipt": "pending user confirmation of current message and folder",
       "previous_actual_receipt": "user_confirmed_junk_only",
       "normal_inbox_delivery": "not_verified",
-      "otp_login": "not_executed",
-      "safer_path": "user enters received OTP directly on application website"
+      "otp_login": "pending user direct input on application",
+      "safer_path": "user enters received OTP directly on application website",
+      "otp_validity_seconds": 600,
+      "if_expired": "normal resend required; current receipt is not evidence for a later challenge"
     }
   },
   "no_paid_services_opened": true,
   "external_alerts_added": false,
   "financial_or_model_settings_changed": false,
-  "credentials_otp_private_addresses_or_run_ids_recorded": false
+  "credentials_otp_private_addresses_or_run_ids_recorded": false,
+  "source_main_latest_at_followup": "5415222ff705d35af08dfdd526279ff710ffc93d"
 }
