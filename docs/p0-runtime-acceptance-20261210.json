@@ -2,7 +2,7 @@
   "status": "partial_public_generation_and_outlook_delivery_passed_actual_login_and_restore_pending",
   "local_date": "2026-12-10",
   "timezone": "America/New_York",
-  "record_updated_at_utc": "2026-12-11T03:04:45.153126+00:00",
+  "record_updated_at_utc": "2026-12-11T03:08:12.320157+00:00",
   "source_main_at_check": "8363066abea6d019592149f346b15ac56bd8b875",
   "b1_closed": true,
   "b1_contract_development_repeated": false,
@@ -117,6 +117,15 @@
       "claims_actual_receipt": false,
       "claims_otp_login": false,
       "raw_logs_or_message_identifiers_included": false
+    },
+    "current_authenticated_browser": {
+      "history_read": true,
+      "history_report_ticker": "AAPL",
+      "history_record_local_minute": "2026-12-10T22:03:00-05:00",
+      "report_read": true,
+      "report_refresh": true,
+      "demo_label": true,
+      "authentication_method": "pending user confirmation; not inferred from UI"
     }
   },
   "failed": [],
@@ -151,13 +160,20 @@
       "new_request": "one normal website request sent this followup",
       "provider_accepted": "verified HTTP 201",
       "delivered_callback": "verified current authenticated callback",
-      "actual_receipt": "pending user confirmation of current message and folder",
+      "actual_receipt": "awaiting user confirmation of actual current receipt and folder",
       "previous_actual_receipt": "user_confirmed_junk_only",
       "normal_inbox_delivery": "not_verified",
-      "otp_login": "pending user direct input on application",
+      "otp_login": "authenticated UI and protected history/report/refresh observed; user confirmation of email OTP versus Google pending",
       "safer_path": "user enters received OTP directly on application website",
       "otp_validity_seconds": 600,
-      "if_expired": "normal resend required; current receipt is not evidence for a later challenge"
+      "if_expired": "normal resend required; current receipt is not evidence for a later challenge",
+      "readonly_challenge_metadata": {
+        "active_challenge_key_count": 0,
+        "challenge_values_read": false,
+        "outbox_decrypted": false,
+        "standalone_proof_of_otp_success": false
+      },
+      "production_access_logs": "disabled in existing Compose; no configuration change made and no auth success status asserted"
     }
   },
   "no_paid_services_opened": true,
