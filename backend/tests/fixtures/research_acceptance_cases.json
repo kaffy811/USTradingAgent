@@ -1,0 +1,30 @@
+{
+  "scope": "synthetic_offline_shared_pipeline_not_live_acceptance",
+  "analysis_as_of": "2026-11-30T16:00:00+00:00",
+  "provider": "Alpaca and SEC request/response shapes through MockTransport",
+  "cases": [
+    {"id":"normal","status":"completed","model_calls":1},
+    {"id":"empty_news","status":"completed","model_calls":1,"modules":{"news":"ok"}},
+    {"id":"news_timeout","status":"partial","model_calls":1,"modules":{"news":"failed"}},
+    {"id":"fundamentals_timeout","status":"partial","model_calls":1,"modules":{"fundamentals":"failed","news":"ok"}},
+    {"id":"quote_timeout","status":"failed","model_calls":0,"error":"QUOTE_UNAVAILABLE","modules":{"quote":"failed","fundamentals":"ok"}},
+    {"id":"financial_news_timeouts","status":"failed","model_calls":0,"error":"INSUFFICIENT_EVIDENCE","modules":{"fundamentals":"failed","news":"failed"}},
+    {"id":"zero_denominator","status":"completed","model_calls":1,"null_metrics":["profit_margin"]},
+    {"id":"no_previous_session","status":"completed","model_calls":1,"null_metrics":["price_change"]},
+    {"id":"period_mismatch","status":"completed","model_calls":1,"null_metrics":["profit_margin"]},
+    {"id":"currency_mismatch","status":"partial","model_calls":1,"null_metrics":["net_income","profit_margin"]},
+    {"id":"facts_conflict","status":"partial","model_calls":1,"null_metrics":["revenue","profit_margin"]},
+    {"id":"bars_conflict","status":"partial","model_calls":1,"modules":{"bars":"failed"}},
+    {"id":"stale_quote","status":"failed","model_calls":0,"error":"QUOTE_UNAVAILABLE"},
+    {"id":"wrong_quote_ticker","status":"failed","model_calls":0,"error":"QUOTE_UNAVAILABLE"},
+    {"id":"both_missing","status":"failed","model_calls":0,"error":"INSUFFICIENT_EVIDENCE"},
+    {"id":"index_8k_only","status":"partial","model_calls":1,"modules":{"fundamentals":"missing"}},
+    {"id":"foreign_form","status":"partial","model_calls":1,"modules":{"fundamentals":"missing"}},
+    {"id":"news_injection","status":"completed","model_calls":1},
+    {"id":"repair_once","status":"completed","model_calls":2},
+    {"id":"repair_failed","status":"failed","model_calls":2,"error":"OUTPUT_INVALID"},
+    {"id":"schema_repair","status":"completed","model_calls":2},
+    {"id":"schema_failed","status":"failed","model_calls":2,"error":"OUTPUT_INVALID"},
+    {"id":"model_timeout","status":"failed","model_calls":1,"error":"MODEL_UNAVAILABLE"}
+  ]
+}
