@@ -261,7 +261,7 @@ async def test_legacy_unknown_call_cannot_be_repriced_from_new_settings(integrat
 
 
 @pytest.mark.postgres
-@pytest.mark.parametrize('limit', ['money', 'calls'])
+@pytest.mark.parametrize('limit', ['money', 'calls', 'month'])
 async def test_real_pg_last_global_budget_slot_is_atomic(monkeypatch, limit):
     """A private random schema; never clear or migrate the public test schema."""
     from sqlalchemy import text
@@ -278,7 +278,7 @@ async def test_real_pg_last_global_budget_slot_is_atomic(monkeypatch, limit):
     engine = create_async_engine(url, execution_options={'schema_translate_map': {None: schema}})
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     repo = Repository(sessions)
-    monkeypatch.setattr(settings, 'research_input_usd_per_million', 40 if limit == 'money' else 0)
+    monkeypatch.setattr(settings, 'research_input_usd_per_million', 40 if limit in ('money','month') else 0)
     monkeypatch.setattr(settings, 'research_output_usd_per_million', 0)
     try:
         async with engine.begin() as conn:
@@ -300,6 +300,10 @@ async def test_real_pg_last_global_budget_slot_is_atomic(monkeypatch, limit):
             row.token_usage_jsonb = {'calls': [dict(id=str(uuid.uuid4()), day=now().date().isoformat(),
                 state='reserved', reserved_micro_usd=1500000 if limit == 'money' else 0)
                 for _ in range(1 if limit == 'money' else 29)]}
+        if limit=='month':
+            async with sessions() as db,db.begin():
+                row=await db.get(ResearchReport,seed['id'])
+                row.token_usage_jsonb={'calls':[dict(id=str(uuid.uuid4()),day=now().date().replace(day=1).isoformat(),billing_month=now().strftime('%Y-%m'),state='settled',actual_micro_usd=49_500_000,reserved_micro_usd=0)]}
         async def reserve(job):
             try:
                 return await repo.reserve_model(job['id'], job['token'])
@@ -310,7 +314,7 @@ async def test_real_pg_last_global_budget_slot_is_atomic(monkeypatch, limit):
         assert sum(result is not None for result in results) == 1
         async with sessions() as db:
             calls = [c for row in await db.scalars(select(ResearchReport)) for c in row.token_usage_jsonb['calls']]
-            assert len(calls) == (2 if limit == 'money' else 30)
+            assert len(calls) == (2 if limit in ('money','month') else 30)
             assert sum(c['reserved_micro_usd'] for c in calls) <= 2000000
     finally:
         async with engine.begin() as conn:

@@ -306,7 +306,8 @@ async def test_truncated_but_parseable_output_still_requires_one_repair(monkeypa
     security, modules, snapshot = await evidence()
     safe = await DemoModel().generate(snapshot)
     raw = json.dumps(safe, ensure_ascii=False)
-    truncated = httpx.Response(200, json={'choices':[{'message':{'content':raw}, 'finish_reason':'length'}]})
+    truncated = httpx.Response(200, json={'choices':[{'message':{'content':raw}, 'finish_reason':'length'}],
+        'usage':{'prompt_tokens':100,'completion_tokens':100}})
     model, requests, _ = offline_model(monkeypatch, [truncated, safe])
     await run_model(model, security, modules)
     repair = json.loads(requests[1]['messages'][1]['content'])['structure_repair']

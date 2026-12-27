@@ -173,7 +173,8 @@ async def test_internal_trend_is_sent_to_mock_llm_without_public_metric_extensio
         assert context['price_trend']['direction']=='up'
         assert '纯定性概括' in payload['messages'][0]['content']
         assert payload['max_completion_tokens']==3000 and 'tools' not in payload
-        return httpx.Response(200,json={'choices':[{'message':{'content':'{}'}}]})
+        return httpx.Response(200,json={'choices':[{'message':{'content':'{}'}}],
+            'usage':{'prompt_tokens':100,'completion_tokens':100}})
     client_type=httpx.AsyncClient
     monkeypatch.setattr(httpx,'AsyncClient',lambda **kwargs:client_type(transport=httpx.MockTransport(handle),**kwargs))
     class Budget:
@@ -182,6 +183,8 @@ async def test_internal_trend_is_sent_to_mock_llm_without_public_metric_extensio
         async def reserve_model(self,*args,**kwargs):
             assert kwargs['input_tokens']<=10000 and kwargs['output_tokens']==3000
             self.calls+=1;return 'offline-call'
+        async def settle_model(self,*args):
+            assert args[3:5]==(100,100) and args[-1]['provider_usage']['prompt_tokens']==100
     budget=Budget()
     snapshot={'metrics':[],'sources':[{'id':'bars','provider':'Demo','url':None,'as_of':CUTOFF.isoformat()}],
               'price_trend':{'status':'ok','direction':'up','evidence_ids':['bars']}}

@@ -95,6 +95,9 @@ async def test_old_report_remains_readable_but_is_not_a_new_cache_candidate(inte
     async with sessions() as db, db.begin():
         report = await db.get(ResearchReport, uuid.UUID(run['report_id']))
         report.model_version = 'offline-lifecycle-model'
+        # Synthetic old live report retains linked usage evidence.
+        from tests.test_monthly_model_budget import receipt_call
+        report.token_usage_jsonb={'calls':[receipt_call(model='offline-lifecycle-model')]}
         snapshot = copy.deepcopy(report.data_snapshot_jsonb)
         snapshot['security']['market_data_provider'] = 'alpaca'
         report.data_snapshot_jsonb = snapshot
