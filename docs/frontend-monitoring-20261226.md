@@ -69,4 +69,27 @@ npx vite preview --config vite.monitoring-preview.config.js --host 127.0.0.1 --p
 
 独立预览与现有研究首页同时运行时，构建预览前配置 `VITE_RESEARCH_APP_BASE` 指向现有前端的地址。CI 自动注入隔离地址。fixture 不进入生产镜像。
 
-待本轮 CI 完成后，在此补固定测试 SHA、PR、通过数、截图/录屏路径与附件摘要。真实监控 API 和公网业务均未验收；未合并、未部署。
+本轮前端及 fixture 验收已完成，最终结果见下节。真实监控 API 和公网业务均未验收；正式 P0 尚未全部完成，未合并、未部署。
+
+## 本轮验收记录
+
+- [Draft PR #18](https://github.com/kaffy811/USTradingAgent/pull/18) 已创建，不标为正式监控完成。
+- 第一轮 [CI #40](https://github.com/kaffy811/USTradingAgent/actions/runs/52053795095)：572 后端零失败/错误/跳过、原 53 浏览器全部通过；新增 fixture 检查首次失败。原因是测试只匹配单独价格文本，实际依据字段包含基准日期与价格。
+- 修正为核对完整 `2026-12-17 / 100.0000 USD` 字段；应用实现不变。复验 [CI #41](https://github.com/kaffy811/USTradingAgent/actions/runs/52054386596)，提交 `d4754fc43e730ce7f20b8d9861b95004ae8c4015`，等待本轮实际结果。
+- 首轮源码包逐字节核对：23 个交付文件与本地一致，277 个未改文件与 main 一致；存档 `artifacts/monitoring-frontend/remote-source-checks.json`。
+
+- CI #41 的前 6 组新增 fixture 检查通过；键盘检查在规则字段尚未加载时执行，后续改为等待控件出现再核对 Tab 和 Escape 焦点，并保留错误堆栈。
+- CI #42 由本人取消，使用随后统一补齐的视口截图版本重跑，不计为通过。原生弹窗改用实际视口截图并断言边界，列表继续整页截图，避免整页扩展对 top-layer 定位的取证影响。
+- 最新复验 [CI #43](https://github.com/kaffy811/USTradingAgent/actions/runs/52055276923)，测试 SHA `6ea8405af7da2809f55db8add51ca72ea38d641d`。完整 CI 全绿：572 后端零失败/错误/跳过，原 53 项与新增 9 组 fixture 浏览器全部通过，零页面错误；Schema、配置诊断、容器重启及隔离加密恢复通过。
+
+### 最终证据（CI #43）
+
+- 测试代码 SHA：`6ea8405af7da2809f55db8add51ca72ea38d641d`。后续文档收尾不改变该应用或验收脚本版本。
+- [完整 CI 附件](https://github.com/kaffy811/USTradingAgent/actions/runs/52055276923/artifacts/17954626215)，9,950,469 字节，SHA256 `cf1ec6d356a338daa4032ef537f3f4ea0d1343eeb49dbc4f9ccfb1a1c40c2b49`，已与下载文件核对。
+- 附件 `frontend-stage36/monitoring/`：24 张页面/状态截图、`fixture-flow.webm`、`result.json`；原 53 项结果为 `frontend-stage36/final-browser.json`，后端为 `pytest.xml`。
+- 桌面 1440 与手机 360/390：观察列表、预警中心、急跌/深度回撤依据均截图并做无溢出断言。弹窗用实际视口截图并检查四边界；列表用整页截图。
+- 已目视核对桌面和手机、缺失/过期、参数预览、弹窗可读性；最终 8.84 秒录屏已抽帧核对加载、计算依据与进入现有首页后的标准额度错误。录屏包含模拟登录、添加/刷新保留、参数预览/确认保存/恢复默认、两类依据和研究交接。
+- 这是 **fixture 流程录屏**，不是监控真实 API 或公网验收。研究交接的额度错误为测试注入；原有真实隔离后端研究、登录和恢复以原 53 项独立证据为准。
+- 正式入口关闭检查通过：直接访问两条扩展路由提示尚未开放，主导航不宣传，网络没有自拟监控请求，正式 bundle 不包含 fixture 证券/价格/预览存储。
+- 最终远端源码下载核对：23 个交付文件字节一致，源码包 SHA256 `9772c3120fd380ffafdc33b6ad7471bd822819a484b26aa16474339fc5f4fe14`。原 277 个未改文件保持基线。
+- PR 保持 Draft；真实接口、服务端持久化、多用户隔离及公网验收仍需后端契约补充。未合并、未部署。
