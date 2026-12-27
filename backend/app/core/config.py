@@ -68,9 +68,11 @@ class Settings(BaseSettings):
     research_llm_model: str = ''
     research_input_usd_per_million: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     research_output_usd_per_million: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    research_cached_input_usd_per_million: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    research_input_reserve_usd_per_million: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     research_massive_daily_limit: int | None = Field(default=None, gt=0)
     research_retention_hours: int = Field(default=24, gt=0, le=720)
-    research_prompt_version: str = 'us-v2-policy1'
+    research_prompt_version: str = 'us-v3-daily-evidence1'
     research_schema_version: str = '1.0'
 
 settings = Settings()
