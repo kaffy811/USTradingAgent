@@ -8,7 +8,7 @@ const root = path.resolve(__dirname,'../..'), out = path.resolve(root, process.e
 const project = `us-frontend-${Date.now()}-${randomBytes(3).toString('hex')}`
 const docker = process.env.DOCKER_BIN || 'docker'
 const compose = ['compose','--env-file','/dev/null','-p',project,'-f','compose.acceptance.yaml','-f','frontend/tests/compose.browser.yaml']
-let preview, log, browserLog, env, composeAttempted = false
+let preview, monitoringPreview, log, browserLog, env, composeAttempted = false
 const freePort = () => new Promise((resolve,reject)=>{const s=net.createServer();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const port=s.address().port;s.close(()=>resolve(port))})})
 function run(command,args,stdio=['ignore','pipe','pipe']) {
   return new Promise((resolve,reject)=>{
@@ -31,6 +31,16 @@ async function ready(url){for(let i=0;i<100;i++){try{if((await fetch(url)).ok)re
     await run(process.execPath,['frontend/tests/browser-regression.cjs'],['ignore',browserLog.fd,browserLog.fd])
     const result=JSON.parse(await fs.readFile(path.join(out,env.EVIDENCE_FILE||'p0-browser.json'),'utf8'))
     console.log(JSON.stringify({status:result.status,passed:result.passed,failed:result.failed,evidence:path.relative(root,out)}))
+    // Separate fixture build; never copied into the production web image.
+    env.VITE_RESEARCH_APP_BASE = env.FRONTEND_BASE
+    await run(process.execPath,['frontend/node_modules/vite/bin/vite.js','build','frontend','--config','frontend/vite.monitoring-preview.config.js'])
+    const monitoringPort = await freePort()
+    env.MONITORING_FIXTURE_BASE = `http://127.0.0.1:${monitoringPort}/monitoring-preview.html`
+    env.MONITORING_ARTIFACT_DIR = path.relative(root,path.join(out,'monitoring'))
+    monitoringPreview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--config','vite.monitoring-preview.config.js','--host','127.0.0.1','--port',String(monitoringPort),'--strictPort'],{cwd:path.join(root,'frontend'),env,stdio:['ignore',log.fd,log.fd]})
+    await ready(env.MONITORING_FIXTURE_BASE)
+    await run(process.execPath,['frontend/tests/monitoring-browser.cjs'],['ignore',browserLog.fd,browserLog.fd])
+    console.log(await fs.readFile(path.join(out,'monitoring','result.json'),'utf8'))
   }catch(error){console.error(error.message);process.exitCode=1;await fs.writeFile(path.join(out,'runner-failure.json'),JSON.stringify({status:'failed',scope:'Runner startup or browser regression; consult browser evidence for executed checks',error:error.message,completed_at:new Date().toISOString()},null,2))}
-  finally{preview?.kill('SIGTERM');if(composeAttempted)await run(docker,[...compose,'down','--volumes','--remove-orphans'],['ignore',log.fd,log.fd]).catch(()=>{process.exitCode=1});await log.close();await browserLog.close()}
+  finally{preview?.kill('SIGTERM');monitoringPreview?.kill('SIGTERM');if(composeAttempted)await run(docker,[...compose,'down','--volumes','--remove-orphans'],['ignore',log.fd,log.fd]).catch(()=>{process.exitCode=1});await log.close();await browserLog.close()}
 })()
