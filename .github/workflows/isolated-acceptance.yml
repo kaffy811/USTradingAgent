@@ -101,6 +101,8 @@ jobs:
         run: npm run test:browser
       - name: Build and restart the isolated Compose deployment
         run: python backend/acceptance/deployment_smoke.py
+      - name: Verify independent internal sandbox and disabled billing/email
+        run: python backend/acceptance/internal_deployment.py
       - name: Install encrypted backup client
         run: |
           sudo apt-get update

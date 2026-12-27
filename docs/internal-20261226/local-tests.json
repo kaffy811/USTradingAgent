@@ -1,0 +1,97 @@
+{
+  "tests": 575,
+  "passed": 553,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 22,
+  "skip_items": [
+    {
+      "test": "tests.test_b1_real_revocation.test_real_pg_redis_revocation_closes_sse_and_preserves_shared_job",
+      "reason": "Real B1 revocation requires disposable PostgreSQL and Redis"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_retries_reuse_uuid_and_permanent_failure_only_alerts",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[hard_bounce]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[soft_bounce]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[blocked]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[spam]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[delivered]",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_cooldown_rejections_do_not_spend_ip_send_budget",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_stream_group_recreated_after_expiry_or_restore",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_fresh_database.test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "reason": "US_FRESH_DATABASE_URL not configured; empty database acceptance NOT run"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[50-False]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[50-True]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[100-False]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[100-True]",
+      "reason": "Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "test": "tests.test_postgres_migration.test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "reason": "US_TEST_DATABASE_URL not configured; real PostgreSQL migration NOT validated"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_lua_user_and_ip_limits_are_atomic",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_stream_replays_only_events_after_cursor",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_email_code_is_consumed_once_under_race",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_sec_lua_enforces_global_rolling_window",
+      "reason": "US_TEST_REDIS_URL not configured; real Redis NOT validated"
+    },
+    {
+      "test": "tests.test_research_costs.test_real_pg_last_global_budget_slot_is_atomic[money]",
+      "reason": "Real model-budget race requires disposable US_TEST_DATABASE_URL"
+    },
+    {
+      "test": "tests.test_research_costs.test_real_pg_last_global_budget_slot_is_atomic[calls]",
+      "reason": "Real model-budget race requires disposable US_TEST_DATABASE_URL"
+    }
+  ]
+}

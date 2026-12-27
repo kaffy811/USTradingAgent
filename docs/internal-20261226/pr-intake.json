@@ -1,0 +1,41 @@
+{
+  "as_of": "2026-12-26T23:33:00.170613-05:00",
+  "dependency_order": [
+    "data_and_migrations",
+    "AI_budget_and_reports",
+    "frontend_after_confirmed_API",
+    "final_combination_CI"
+  ],
+  "pr16": {
+    "scope": "roadmap documentation",
+    "merged": false
+  },
+  "pr17": {
+    "scope": "internal sandbox and admission candidate",
+    "tested_application_sha": "7cb05f91daeb8238c5fd27d0117e3471ee6c9100",
+    "ci": "https://github.com/kaffy811/USTradingAgent/actions/runs/52052619053",
+    "merged": false
+  },
+  "pr18": {
+    "scope": "frontend fixture preview; formal integration blocked on API contract",
+    "head": "9b1e15fb3fc9735306b3220756813b5ea2c52f11",
+    "tested_sha": "6ea8405af7da2809f55db8add51ca72ea38d641d",
+    "ci": "https://github.com/kaffy811/USTradingAgent/actions/runs/52055276923",
+    "ci_status_rechecked": "success",
+    "post_test_changes": [
+      "STATUS.md",
+      "docs/frontend-monitoring-20261226.md"
+    ],
+    "source_scope_reviewed": true,
+    "artifact_content_not_downloaded_this_round": true,
+    "formal_acceptance": false,
+    "merged": false,
+    "conflict_with_pr17": [
+      "STATUS.md"
+    ],
+    "resolution": "release owner preserves current summary plus specialist evidence; no overwrite"
+  },
+  "data_business_pr": "not_available",
+  "AI_business_pr": "not_available",
+  "final_combination_ci": "not_run_dependencies_missing"
+}

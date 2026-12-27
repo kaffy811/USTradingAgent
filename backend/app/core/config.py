@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     app_env: str = "development"
     google_client_id: str | None = None
-    max_registered_users: int = Field(default=50, gt=0, le=10000)
+    max_registered_users: int = Field(default=100, gt=0, le=10000)
     extra_allowed_emails: str = ""
     auth_refresh_ip_per_minute: int = Field(default=30, gt=0, le=10000)
     auth_refresh_user_per_minute: int = Field(default=20, gt=0, le=10000)

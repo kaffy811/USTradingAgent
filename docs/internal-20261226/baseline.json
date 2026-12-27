@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-26",
+  "timezone": "America/New_York",
+  "main_sha": "4ea77e4a9d580ba6d569b8e776c0040044ac69bc",
+  "open_prs": [
+    {
+      "number": 16,
+      "head": "5d53f7a5a19b6c2b0e84477c09493c78ac3d3cbd",
+      "title": "docs: 锁定监控规则与12月28日开工路线图"
+    }
+  ],
+  "public": {
+    "mode": "demo",
+    "real_data_enabled": false,
+    "max_registered_users": 50,
+    "google_configured": true,
+    "health": "ok"
+  },
+  "production_sha": "not_reverified_AWS_session_expired",
+  "last_verified_production_sha_historical": "021f4b5746c0be07753794011ff9be1e6cba5355",
+  "production_changed_by_this_round": false,
+  "production_migration_backup_and_private_config": "blocked_pending_AWS_login",
+  "integration_branch": "ops/internal-integration-20261226",
+  "business_dependencies": "data/migrations then AI then frontend; no current business PRs",
+  "local_targeted": {
+    "passed": 44,
+    "skipped": 4,
+    "skip_reason": "4 PostgreSQL registration races require dedicated US_TEST_DATABASE_URL; mandatory in CI"
+  },
+  "full_combination_ci": "not_run_dependencies_missing",
+  "internal_real_calls": "not_run_credentials_and_contracts_missing"
+}
