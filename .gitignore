@@ -15,3 +15,4 @@ deploy/demo.env
 deploy/backup.env
 *.dump
 *.backup.tar
+deploy/internal.env

@@ -1,0 +1,91 @@
+# Internal/recovery sandbox only. Loopback entry, independent persistent volumes.
+# No production env_file, external volumes, live calls, scheduler or email sender.
+name: ustradingagent-internal
+x-app: &app
+  image: ustradingagent-internal-api:${INTERNAL_IMAGE_TAG:?Set a fixed candidate SHA}
+  build:
+    context: ./backend
+    target: runtime
+  environment: &app-env
+    APP_ENV: test
+    DATABASE_URL: postgresql+asyncpg://us_internal:${INTERNAL_POSTGRES_PASSWORD:?Set an independent URL-safe password}@postgres:5432/us_internal
+    DATABASE_CONNECTION_MODE: direct
+    REDIS_URL: redis://redis:6379/0
+    ENABLE_CREATE_ALL: 'false'
+    SECRET_KEY: ${INTERNAL_SECRET_KEY:?Set an independent signing key}
+    EMAIL_VERIFICATION_HMAC_SECRET: ${INTERNAL_EMAIL_HMAC_SECRET:?Set an independent email key}
+    EMAIL_LOGIN_ENABLED: 'false'
+    EMAIL_PROVIDER: fake
+    EMAIL_DELIVERY_MODE: inline
+    GOOGLE_CLIENT_ID: ''
+    MAX_REGISTERED_USERS: '100'
+    EXTRA_ALLOWED_EMAILS: ''
+    RESEARCH_MODE: demo
+    RESEARCH_DATA_LICENSE_CONFIRMED: 'false'
+    MARKET_DATA_PROVIDER: alpaca
+    MASSIVE_API_KEY: ''
+    ALPACA_API_KEY: ''
+    ALPACA_API_SECRET: ''
+    RESEARCH_LLM_API_KEY: ''
+    EMAIL_API_KEY: ''
+    EMAIL_SMTP_PASSWORD: ''
+    EMAIL_ALERT_WEBHOOK_URL: ''
+  read_only: true
+  tmpfs: [/tmp]
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: us_internal
+      POSTGRES_DB: us_internal
+      POSTGRES_PASSWORD: ${INTERNAL_POSTGRES_PASSWORD:?Set an independent password}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U us_internal -d us_internal']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  migrate:
+    <<: *app
+    restart: 'no'
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [alembic, -c, alembic.fresh.ini, upgrade, head]
+  api:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --no-proxy-headers, --no-access-log]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  worker:
+    <<: *app
+    profiles: [research-jobs]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    command: [python, -m, app.us_research.worker]
+  frontend:
+    image: ustradingagent-internal-web:${INTERNAL_IMAGE_TAG:?Set a fixed candidate SHA}
+    build: ./frontend
+    volumes: [./frontend/Caddyfile:/etc/caddy/Caddyfile:ro]
+    ports: ['127.0.0.1:4182:80']
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  postgres_data:
+  redis_data:

@@ -187,14 +187,15 @@ async def test_case_normalization_disabled_accounts_and_identity_collision(googl
 
 def test_default_google_off_alpaca_selected_but_live_off():
     config = Settings(database_url='sqlite+aiosqlite://', secret_key='isolated-settings-key', _env_file=None)
-    assert config.google_client_id is None and config.max_registered_users == 50
+    assert config.google_client_id is None and config.max_registered_users == 100
     assert config.market_data_provider == 'alpaca' and not config.alpaca_api_key and not config.alpaca_api_secret
     assert config.research_mode == 'demo' and not config.research_data_license_confirmed
 
 
 @pytest.mark.postgres
 @pytest.mark.parametrize('same_email', [False, True])
-async def test_real_pg_cross_channel_last_slot_is_atomic(monkeypatch, same_email):
+@pytest.mark.parametrize('cap', [50, 100])
+async def test_real_pg_cross_channel_last_slot_is_atomic(monkeypatch, same_email, cap):
     url = os.environ.get('US_TEST_DATABASE_URL')
     if not url:
         pytest.skip('Real PostgreSQL registration race requires disposable US_TEST_DATABASE_URL')
@@ -203,7 +204,7 @@ async def test_real_pg_cross_channel_last_slot_is_atomic(monkeypatch, same_email
     schema = 'auth_cap_' + uuid.uuid4().hex
     engine = create_async_engine(url, execution_options={'schema_translate_map': {None: schema}})
     sessions = async_sessionmaker(engine, expire_on_commit=False)
-    monkeypatch.setattr(settings, 'max_registered_users', 50)
+    monkeypatch.setattr(settings, 'max_registered_users', cap)
     monkeypatch.setattr(settings, 'extra_allowed_emails', '')
     try:
         async with engine.begin() as conn:
@@ -212,7 +213,7 @@ async def test_real_pg_cross_channel_last_slot_is_atomic(monkeypatch, same_email
         async with sessions() as db, db.begin():
             db.add_all([User(username='seed_'+str(i), email=f'seed{i}@example.org', hashed_password='unused',
                             email_login_address=f'seed{i}@example.org', is_active=True, is_admin=False)
-                        for i in range(49)])
+                        for i in range(cap-1)])
         async def register(i):
             email = 'last@example.org' if same_email else f'last{i}@example.org'
             async with sessions() as db:
@@ -227,8 +228,43 @@ async def test_real_pg_cross_channel_last_slot_is_atomic(monkeypatch, same_email
         assert len({uid for uid in results if uid}) == 1
         assert sum(uid is not None for uid in results) == (12 if same_email else 1)
         async with sessions() as db:
-            assert await db.scalar(select(func.count()).select_from(User)) == 50
+            assert await db.scalar(select(func.count()).select_from(User)) == cap
     finally:
         async with engine.begin() as conn:
             await conn.execute(text('DROP SCHEMA IF EXISTS '+schema+' CASCADE'))
         await engine.dispose()
+
+
+async def test_100_cap_http_binding_disabled_and_explicit_exception(google_gateway, google_keys, monkeypatch):
+    """99 total rows include disabled accounts; both login channels share slot 100."""
+    (client, _, sender, sessions), _, _ = google_gateway
+    monkeypatch.setattr(settings, 'max_registered_users', 100)
+    monkeypatch.setattr(settings, 'extra_allowed_emails', '  EXCEPTION@EXAMPLE.ORG  ')
+    async with sessions() as db, db.begin():
+        db.add_all([User(username=f'cap100_seed_{i}', email=f'cap100seed{i}@example.org',
+            email_login_address=f'cap100seed{i}@example.org', hashed_password='unused',
+            is_active=i != 0, is_admin=i == 1,
+            email_verified_at=datetime.now(timezone.utc)) for i in range(99)])
+    final = await google_login(client, google_keys, 'slot100@example.org')
+    assert final.status_code == 200, final.text
+    slot_id = decode_token(final.json()['access_token'])['sub']
+    # Signing into the same verified identity with OTP never occupies slot 101.
+    headers = await sign_in(client, sender, 'slot100@example.org')
+    assert decode_token(headers['Authorization'].split()[1])['sub'] == slot_id
+    async with sessions() as db:
+        assert await db.scalar(select(func.count()).select_from(User)) == 100
+    for email in ['slot101@example.org', 'cap100seed0@example.org']:
+        challenge = await client.post('/api/v1/auth/email/challenge', json={'email': email})
+        assert challenge.status_code == 202
+        result = await client.post('/api/v1/auth/email/verify', json={
+            'email': email, 'challenge_id': challenge.json()['challenge_id'], 'code': sender.last_code(email)})
+        assert result.status_code == 403
+        assert error_code(result) == ('INVITE_LIMIT_REACHED' if email.startswith('slot101') else 'EMAIL_ACCOUNT_UNAVAILABLE')
+        if email.startswith('slot101'):
+            assert result.json()['detail']['message'] == '内测名额已满（上限 100 人），如需开通请联系管理员'
+    # Existing verified administrator still needs the ordinary OTP path at capacity.
+    assert await sign_in(client, sender, 'cap100seed1@example.org')
+    assert (await google_login(client, google_keys, 'slot102@example.org')).status_code == 403
+    assert (await google_login(client, google_keys, 'exception@example.org')).status_code == 200
+    async with sessions() as db:
+        assert await db.scalar(select(func.count()).select_from(User)) == 101
