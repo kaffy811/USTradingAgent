@@ -150,16 +150,15 @@ async def test_persistent_budget_counts_unknown_outcomes(integrated,monkeypatch)
     monkeypatch.setattr(settings,'research_input_usd_per_million',100)
     monkeypatch.setattr(settings,'research_output_usd_per_million',0)
     await repo.reserve_model(job['id'],job['token']) # reserve $1; simulate missing provider outcome
-    await repo.reserve_model(job['id'],job['token']) # reserve $1 again
     with pytest.raises(ResearchError) as err:await repo.reserve_model(job['id'],job['token'])
-    assert err.value.code=='MODEL_ATTEMPTS_EXHAUSTED'
+    assert err.value.code=='CALL_OUTCOME_UNKNOWN'
     async with sessions() as db,db.begin():
         row=await db.get(ResearchReport,job['id']);row.lease_until=now()-timedelta(seconds=1)
     await repo.recover()
     async with sessions() as db:
         row=await db.get(ResearchReport,job['id'])
         assert row.status=='failed' and row.error_code=='CALL_OUTCOME_UNKNOWN'
-        assert len(row.token_usage_jsonb['calls'])==2
+        assert len(row.token_usage_jsonb['calls'])==1
 
 @pytest.mark.asyncio
 async def test_failure_releases_original_day_quota(integrated):

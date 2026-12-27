@@ -13,6 +13,7 @@ from app.models.research import AnalysisRun, ResearchReport
 from app.us_research.contracts import DISCLAIMER_VERSION, ResearchError
 from app.us_research.report_validation import public_report,validate_report
 from app.us_research.runtime_mode import effective_mode
+from app.us_research.model_budget import MONTHLY_LIMIT_MICRO_USD, month_key, month_committed, validate_usage_link, actual_cost
 from app.us_research.context_builder import cache_reusable,evidence_signature
 
 ACTIVE=('queued','fetching','analyzing','validating')
@@ -140,7 +141,11 @@ class Repository:
         async with self.sessions() as db:
             row=(await db.execute(select(AnalysisRun,ResearchReport).join(ResearchReport).where(AnalysisRun.id==run_id,AnalysisRun.user_id==user_id,AnalysisRun.retain_until>now()))).first()
             if not row: raise ResearchError('NOT_FOUND','记录不存在或无权访问。',404,False)
-            run,report=row; count=await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.quota_date==now().date(),AnalysisRun.quota_state.in_(('reserved','settled'))))
+            run,report=row
+            try: validate_usage_link(report)
+            except (ValueError, KeyError, TypeError, ArithmeticError):
+                raise ResearchError('REPORT_INVALID','报告未通过数据校验，请稍后重试。',503,False) from None
+            count=await db.scalar(select(func.count()).select_from(AnalysisRun).where(AnalysisRun.user_id==user_id,AnalysisRun.quota_date==now().date(),AnalysisRun.quota_state.in_(('reserved','settled'))))
             expired=aware(report.retain_until)<=now() or (report.status in ('completed','partial') and report.report_jsonb is None)
             output=None
             if not expired and report.report_jsonb is not None:
@@ -250,13 +255,18 @@ class Repository:
             if report is not None:
                 validate_report(report,row.data_snapshot_jsonb)
                 if report['report_id']!=str(row.id): raise ValueError('Report identity mismatch')
+            calls=[dict(c,repair_hold_micro_usd=0) for c in row.token_usage_jsonb.get('calls',[])]
+            row.token_usage_jsonb={'calls':calls}
+            if report and row.model_version!='demo-v1':
+                from types import SimpleNamespace
+                validate_usage_link(SimpleNamespace(model_version=row.model_version,status=report['status'],token_usage_jsonb=row.token_usage_jsonb))
             row.status=report['status'] if report else 'failed';row.finished_at=now();row.error_code=error
             if report:
                 row.report_jsonb=report
                 row.expires_at=min(now()+timedelta(seconds=300),aware(row.retain_until),datetime.fromisoformat(row.data_snapshot_jsonb['cache_valid_until']))
             await self._settle(db,rid,report is not None)
 
-    async def reserve_model(self,rid,token,input_tokens=10000,output_tokens=3000):
+    async def reserve_model(self,rid,token,input_tokens=10000,output_tokens=3000,*,reserve_repair=False):
         ratein=settings.research_input_usd_per_million;rateout=settings.research_output_usd_per_million
         import math
         if (ratein is None or rateout is None or not all(math.isfinite(r) and r>=0 for r in (ratein,rateout))):
@@ -266,27 +276,47 @@ class Repository:
             raise ResearchError('MODEL_TOKEN_BUDGET_INVALID','模型令牌预算无效。',503,False)
         # One USD/million tokens equals one micro-USD/token. Freeze the rates
         # with the call so restarts/configuration edits cannot reprice its usage.
-        rates=(Decimal(str(ratein)),Decimal(str(rateout)))
+        bound_rate=settings.research_input_reserve_usd_per_million
+        bound_rate=ratein if bound_rate is None else bound_rate
+        if not math.isfinite(bound_rate) or bound_rate<ratein:
+            raise ResearchError('MODEL_RATE_REQUIRED','费用预留费率无效。',503,False)
+        cached_rate=settings.research_cached_input_usd_per_million
+        if cached_rate is not None and (not math.isfinite(cached_rate) or not 0<=cached_rate<=ratein):
+            raise ResearchError('MODEL_RATE_REQUIRED','缓存费率无效。',503,False)
+        rates=(Decimal(str(bound_rate)),Decimal(str(rateout)))
         estimate=int((input_tokens*rates[0]+output_tokens*rates[1]).to_integral_value(rounding=ROUND_CEILING))
         t=now();day=t.date().isoformat()
         async with self.sessions() as db, db.begin():
             await lock(db,'us:daily-model-budget')
+            t=now();day=t.date().isoformat()
             row=await self._current(db,rid,token)
             if row.model_version!='demo-v1':
                 if effective_mode()!='live':
                     raise ResearchError('LIVE_MODE_UNAVAILABLE','真实模式配置已不可用，请重新创建分析。',503,False)
                 if row.model_version!=settings.research_llm_model:
                     raise ResearchError('LIVE_MODEL_CHANGED','模型配置已变更，请重新创建分析。',503,False)
-            journals=(await db.scalars(select(ResearchReport.token_usage_jsonb).where(ResearchReport.created_at>=t-timedelta(days=2)))).all()
-            calls=[c for j in journals for c in j.get('calls',[]) if c['day']==day]
+            journals=(await db.scalars(select(ResearchReport.token_usage_jsonb))).all()
+            all_calls=[c for j in journals for c in j.get('calls',[])]
+            calls=[c for c in all_calls if c['day']==day]
+            prior=[dict(c) for c in row.token_usage_jsonb.get('calls',[])]
+            if any(c['state']=='reserved' for c in prior):
+                raise ResearchError('CALL_OUTCOME_UNKNOWN','模型调用结果待核对。',503,False)
+            held=sum(c.get('repair_hold_micro_usd',0) for c in prior)
+            repair_hold=int((10000*rates[0]+3000*rates[1]).to_integral_value(rounding=ROUND_CEILING)) if reserve_repair and not prior else 0
+            monthly=month_committed(all_calls,t)-held+estimate+repair_hold
+            if monthly>MONTHLY_LIMIT_MICRO_USD:
+                raise ResearchError('DAILY_BUDGET_REACHED','项目月度模型预算已用完。')
             if len(row.token_usage_jsonb.get('calls',[]))>=2: raise ResearchError('MODEL_ATTEMPTS_EXHAUSTED','模型调用次数已用完。')
-            if len(calls)>=30 or sum(c['reserved_micro_usd'] if c['state']=='reserved' else c['actual_micro_usd'] for c in calls)+estimate>2000000:
+            if len(calls)>=30 or sum((c['reserved_micro_usd'] if c['state']=='reserved' else c['actual_micro_usd'])+c.get('repair_hold_micro_usd',0) for c in calls)-sum(c.get('repair_hold_micro_usd',0) for c in prior if c['day']==day)+estimate+repair_hold>2000000:
                 raise ResearchError('DAILY_BUDGET_REACHED','今日分析预算已用完。')
-            call={'id':str(uuid.uuid4()),'day':day,'state':'reserved','reserved_micro_usd':estimate,
+            for c in prior: c['repair_hold_micro_usd']=0
+            call={'id':str(uuid.uuid4()),'day':day,'billing_month':month_key(t),'billing_timezone':'UTC','repair_hold_micro_usd':repair_hold,'state':'reserved','reserved_micro_usd':estimate,
                   'model':settings.research_llm_model,'input_usd_per_million':str(ratein),
+                  'cached_input_usd_per_million':str(settings.research_cached_input_usd_per_million) if settings.research_cached_input_usd_per_million is not None else None,
+                  'input_reserve_usd_per_million':str(bound_rate),
                   'output_usd_per_million':str(rateout),'input_token_limit':input_tokens,
                   'output_token_limit':output_tokens,'reserved_at':t.isoformat()}
-            row.token_usage_jsonb={'calls':[*row.token_usage_jsonb.get('calls',[]),call]}
+            row.token_usage_jsonb={'calls':[*prior,call]}
             return call['id']
 
     async def settle_model(self,rid,token,call_id,input_tokens,output_tokens,receipt=None):
@@ -301,18 +331,27 @@ class Repository:
                     or not 0<=output_tokens<=c.get('output_token_limit',3000)):
                 raise ResearchError('MODEL_USAGE_INVALID','模型用量超出已预留边界，需核对账单。',503,False)
             if c['state']=='settled':
-                if (c['input_tokens'],c['output_tokens'])!=(input_tokens,output_tokens):
+                if (c['input_tokens'],c['output_tokens'])!=(input_tokens,output_tokens) or (receipt and c.get('provider_usage')!=(receipt or {}).get('provider_usage')):
                     raise ResearchError('MODEL_SETTLEMENT_CONFLICT','模型用量结算冲突。',503,False)
                 return
             # Legacy unknown calls remain conservatively reserved. Never guess
             # which rates were in effect before rate snapshots existed.
             if 'input_usd_per_million' not in c or 'output_usd_per_million' not in c:
                 raise ResearchError('MODEL_RATE_SNAPSHOT_REQUIRED','历史模型调用缺少费率快照，需人工核账。',503,False)
-            actual=int((input_tokens*Decimal(c['input_usd_per_million'])+
-                        output_tokens*Decimal(c['output_usd_per_million'])).to_integral_value(rounding=ROUND_CEILING))
+            try:
+                actual=actual_cost(c,input_tokens,output_tokens,(receipt or {}).get('provider_usage'))
+            except (ValueError,KeyError,TypeError):
+                raise ResearchError('MODEL_USAGE_INVALID','模型用量或费率需核对账单。',503,False) from None
+            if actual>c['reserved_micro_usd']:
+                raise ResearchError('MODEL_USAGE_INVALID','实际费用超过预留，需核对账单。',503,False)
             c.update(state='settled',input_tokens=input_tokens,output_tokens=output_tokens,
                      actual_micro_usd=actual,settled_at=now().isoformat())
             if receipt:
+                usage=receipt.get('provider_usage')
+                if isinstance(usage,dict):
+                    import json
+                    if len(json.dumps(usage))>8192: raise ValueError('Oversize provider usage')
+                    c['provider_usage']=usage
                 import re
                 for key in ('provider_request_id','response_model'):
                     value=receipt.get(key)
@@ -334,6 +373,7 @@ class Repository:
                     row.status='queued';row.lease_token=None;row.lease_until=None
                     # A resumed task retains its original execution deadline.
                 else:
+                    row.token_usage_jsonb={'calls':[dict(c,repair_hold_micro_usd=0) for c in row.token_usage_jsonb.get('calls',[])]}
                     row.status='failed';row.finished_at=t;row.error_code='CALL_OUTCOME_UNKNOWN' if uncertain else 'TASK_TIMEOUT'
                     await self._settle(db,row.id,False)
 
@@ -362,6 +402,7 @@ class Repository:
             await db.execute(delete(AnalysisRun).where(AnalysisRun.id.in_(expired_runs)))
             orphaned=select(ResearchReport.id).where(ResearchReport.status.in_(DONE),
                 ResearchReport.retain_until<=t,ResearchReport.created_at<t-timedelta(days=2),
-                ~select(AnalysisRun.id).where(AnalysisRun.report_id==ResearchReport.id).exists()).limit(limit)
+                ~select(AnalysisRun.id).where(AnalysisRun.report_id==ResearchReport.id).exists(),
+                ResearchReport.token_usage_jsonb=={'calls':[]}).limit(limit)
             await db.execute(delete(ResearchReport).where(ResearchReport.id.in_(orphaned)))
             return scrubbed

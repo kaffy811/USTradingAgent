@@ -172,7 +172,8 @@ async def test_shared_research_acceptance(monkeypatch, case):
     assert len(run['model_requests']) == case['model_calls']
     assert len(run['ledger'].calls) == case['model_calls']
     for receipt in run['ledger'].settled:
-        assert receipt[-1] == {'provider_request_id': 'req_synthetic_acceptance', 'response_model': 'synthetic-model'}
+        assert receipt[-1] == {'provider_request_id': 'req_synthetic_acceptance', 'response_model': 'synthetic-model',
+                               'provider_usage': {'prompt_tokens':1200,'completion_tokens':300}}
     snapshot = run['snapshots'][0]
     if case['status'] == 'failed':
         assert not run['saved']
@@ -216,7 +217,7 @@ async def test_shared_research_acceptance(monkeypatch, case):
 
 
 @pytest.mark.parametrize('location', ['headline', 'key_point', 'price_context', 'fundamentals', 'catalysts', 'risks'])
-@pytest.mark.parametrize('text', ['Hold', '目标价', '买入时机', '仓位配置'])
+@pytest.mark.parametrize('text', ['Hold', '目标价', '买入时机', '仓位配置', '现在上车', '保证准确'])
 def test_forbidden_advice_is_checked_at_every_public_text_location(location, text):
     context = {'metrics': [], 'news': [{'id': 'news'}], 'section_placeholders': {}}
     output = safe_output(context)
@@ -226,4 +227,5 @@ def test_forbidden_advice_is_checked_at_every_public_text_location(location, tex
     elif location == 'key_point': output['summary']['key_points'][0]['text'] = text
     else: output['sections'][location]['markdown'] = text
     with pytest.raises(ModelValidationError) as exc: validate_model_output(output, snapshot)
-    assert 'FORBIDDEN_INVESTMENT_ADVICE' in {e['code'] for e in exc.value.errors}
+    expected='UNSUPPORTED_CERTAINTY' if text=='保证准确' else 'FORBIDDEN_INVESTMENT_ADVICE'
+    assert expected in {e['code'] for e in exc.value.errors}
