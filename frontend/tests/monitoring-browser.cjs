@@ -19,7 +19,14 @@ async function context(width=1440,record=false) {
 }
 async function open(page,target='watchlist') {await page.goto(base+'#/'+target);await page.getByRole('heading',{name:target==='watchlist'?'观察列表':'预警中心',exact:true}).waitFor()}
 async function scenario(page,value) {await page.getByLabel('预览状态',{exact:true}).selectOption(value)}
-async function screenshot(page,name) {assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow');await page.screenshot({path:path.join(out,name+'.png'),fullPage:true})}
+async function screenshot(page,name) {
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow')
+ // Native top-layer dialogs must be captured in their real viewport. A full-page
+ // resize on a scrolled list can move a dialog and expose offscreen fixed links.
+ const modal=await page.locator('dialog[open]').count()
+ if(modal) assert.equal(await page.locator('dialog[open]').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}),true,name+' dialog outside viewport')
+ await page.screenshot({path:path.join(out,name+'.png'),fullPage:!modal})
+}
 ;(async()=>{
  await fs.mkdir(out,{recursive:true})
  try {
