@@ -392,3 +392,15 @@ git rev-parse HEAD
 - 审阅分支 `google-alpaca-private-beta-20261201` 的测试提交为 `0d015b0f20bbbf34396f575eaf63e91028737a6a`。[CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045) 用时 5 分 14 秒，370 项后端 0 失败/错误/跳过，42 项浏览器全部通过；54 项 Schema、前端构建、容器部署与隔离加密恢复均通过。证据包摘要 `1b3c0ee91a8fa4b07ff4e936349b5b487e77e11e0321d63bcb931c6259624226` 已与下载文件核对。
 - CI 之后仅补齐本节、交接说明、清单及验收 JSON 四份文档；没有继续修改已测试的应用、测试、迁移或部署源码。main 仍为 `2485dff`，本轮功能尚未合并或部署。
 - 当前阶段仅开发与隔离验收，未启用真实 Google 配置、真实数据或模型；后续仍需实际 Client ID/授权来源、供应商凭据、数据用途许可与受限联调。
+
+
+## AIScientist 月度费用与真实研报准备（2026-12-26，America/New_York）
+
+- 基线：远程 main `4ea77e4`，独立分支 `ai/model-budget-20261226`。公网 Demo 与真实开关未改；无 Schema、身份规则、适配器、SSE、错误码、迁移、前端或认证改动。
+- 原费用账本追加 UTC 自然月项目 $50 硬门禁；首调用预留一次最大结构修复金额，未知费用跨月保留，费用元数据不随正文/历史清理删除。原每日 $2/30 次与每用户每日 3 次维持；不新增管理员绕过入口。
+- 持久原始 usage、请求回执、冻结缓存费率；成功保存与回读验证实际用量关联及金额，终态继续拒绝 Worker 写入。没有发票依据时不标实际对账完成。
+- 首发候选 OpenAI `gpt-6-luna`，官方费率/数据留存条件已核对，保留综合分析、零工具、最多一次定向修复，候选请求限定 store=false、reasoning_effort=none、Standard。默认模型仍为空；真实小样本质量比较未执行，不能标正式首发验收通过。
+- Prompt `us-v3-daily-evidence1` 强调日线时点、估值/预警由后端计算、价格下跌不证明错杀；Validator 补齐“现在上车”和“保证准确”等全位置门禁。保持七个 metric_id 与现有冻结报告字段。
+- 本地：603 collected，582 passed，21 skipped，0 failed/errors；跳过项依赖独立 PostgreSQL/Redis。18 项新月度/终态/回执专项通过；54 项 Schema 检查通过，指纹不变。新的远端隔离 CI 尚待 PR 执行，不能引用旧 CI #31 当本轮证据。
+- 数据交接仍是技术开发草案 `5615b17` / `7c75981`；四案例真实快照覆盖 0/4。EOD/adj_close 不可冒充 minute_close/拆股调整，冻结契约未扩展；日线真实报告待联调。实际模型/金融调用 0，服务器凭据、授权、四案例快照、模型小样本比较及实际账单对账均保留待验。
+- 交付与停止条件：[模型/费用说明](docs/ai-model-budget-20261226/README.md)、[测试证据](docs/ai-model-budget-20261226/tests.json)、[样本表](docs/ai-model-budget-20261226/cases.json)、[费用模板](docs/ai-model-budget-20261226/cost-reconciliation.csv)、[缺陷清单](docs/ai-model-budget-20261226/defects.md)。阶段2只推进离线质量/费用能力；阶段5真实数据/模型验收未解除，不启用公网。
