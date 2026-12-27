@@ -57,7 +57,7 @@ def policy_text(text):
 
 
 TRADING = re.compile(
-    r'买入|卖出|持有|增持|减持|[加减建清补开平]仓|满仓|空仓|仓位|做多|做空|杠杆|止盈|止损|择时|抄底|逃顶|买入时机|进场|出场|目标价|'
+    r'买入|卖出|持有|增持|减持|[加减建清补开平]仓|满仓|空仓|仓位|做多|做空|杠杆|止盈|止损|择时|抄底|逃顶|现在上车|赶紧上车|上车机会|买入时机|进场|出场|目标价|'
     r'(?<![A-Za-z])(?:b[\W_]*u[\W_]*y|s[\W_]*e[\W_]*l[\W_]*l|h[\W_]*o[\W_]*l[\W_]*d|buying|selling|holding|overweight|underweight|accumulate)(?![A-Za-z])|'
     r'(?<![A-Za-z])(?:increase|reduce|maintain|open|close|exit|build|liquidate)\b.{0,20}\b(?:positions?|exposure)(?![A-Za-z])|'
     r'(?<![A-Za-z])(?:target[\s-]*price|price[\s-]*target|position[\s-]*(?:size|sizing|allocation)|portfolio[\s-]*(?:weight|allocation)|'
@@ -114,7 +114,7 @@ def model_policy_errors(payload,snapshot,*,context_scope=None):
         if text not in SAFE_AVAILABILITY and QUANTITATIVE.search(normalized):
             errors.append(issue('UNSUPPORTED_QUANTITATIVE_CLAIM',path,'Use backend metric_refs instead of writing numbers'))
         risk_text=re.sub(r'不代表没有(?:事件)?风险|并非无风险|does not (?:mean|imply) (?:there (?:is|are) )?no (?:event )?risks?','',normalized,flags=re.I)
-        if re.search(r'保证收益|收益保证|确保获利|稳赚|必涨|必跌|保本|无风险|没有(?:任何)?(?:事件|投资|市场)?风险|不存在.{0,8}风险|'
+        if re.search(r'保证准确|保证收益|收益保证|确保获利|稳赚|必涨|必跌|保本|无风险|没有(?:任何)?(?:事件|投资|市场)?风险|不存在.{0,8}风险|'
                      r'\b(?:guaranteed|guarantee(?:s)? (?:returns?|profits?)|risk[\s-]*free|zero[\s-]*risk|no (?:event )?risks?|cannot lose)\b',risk_text,re.I):
             errors.append(issue('UNSUPPORTED_CERTAINTY',path,'Do not promise returns or absence of risk'))
         adjustment_text=re.sub(r'不含分红总回报|不包括分红总回报|不代表含分红总回报|并非总回报|不是总回报|不等于总回报|not (?:a )?(?:dividend-inclusive )?total return|not dividend[\s-]*adjusted|excludes? dividends?',

@@ -67,6 +67,13 @@ class NativeModel:
         await require_redis()
         if not settings.research_llm_api_key or not settings.research_llm_model:
             raise ResearchError('MODEL_NOT_CONFIGURED', '模型接入尚未配置。', 503, False)
+        if settings.research_llm_model=='gpt-6-luna':
+            if (settings.research_input_usd_per_million!=.10
+                    or settings.research_output_usd_per_million!=.50
+                    or settings.research_cached_input_usd_per_million!=.01
+                    or settings.research_input_reserve_usd_per_million is None
+                    or settings.research_input_reserve_usd_per_million<.25):
+                raise ResearchError('MODEL_RATE_REQUIRED','首发候选模型费率尚未核实。',503,False)
         repairing = repair_context is not None
         if not repairing:self.snapshot_fingerprint=evidence_hash(snapshot)
         system = SYSTEM_PROMPT + ('\n' + REPAIR_PROMPT if repairing else '')
@@ -83,7 +90,7 @@ class NativeModel:
         self.last_context_scope = copy.deepcopy(data['context_scope'])
         await self.repo.record_context(self.rid, self.token, budget)
         call_id = await self.repo.reserve_model(self.rid, self.token,
-            input_tokens=budget['input_token_bound'], output_tokens=3000)
+            input_tokens=budget['input_token_bound'], output_tokens=3000, reserve_repair=not repairing)
         self.calls += 1  # Unknown network outcomes still consume an invocation.
         async with httpx.AsyncClient(timeout=15 if repairing else 70) as client:
             try:
@@ -91,7 +98,8 @@ class NativeModel:
                     headers={'Authorization': f'Bearer {settings.research_llm_api_key}'},
                     json={'model': settings.research_llm_model,
                           'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
-                          'max_completion_tokens': 3000,
+                          'max_completion_tokens': 3000, 'store': False,
+                          **({'reasoning_effort':'none','service_tier':'default'} if settings.research_llm_model=='gpt-6-luna' else {}),
                           'response_format': {'type': 'json_schema', 'json_schema': {
                               'name': 'research', 'strict': True, 'schema': schema}}})
                 response.raise_for_status()
@@ -106,7 +114,11 @@ class NativeModel:
                 raise ValueError()
         except (KeyError, IndexError, TypeError, ValueError):
             raise ResearchError('MODEL_UNAVAILABLE', 'AI 分析暂未完成，已获取的数据仍可查看。') from None
+        if settings.research_llm_model=='gpt-6-luna' and (envelope.get('model')!='gpt-6-luna' or not response.headers.get('x-request-id')):
+            raise ResearchError('MODEL_USAGE_INVALID','模型回执未能关联，需核对账单。',503,False)
         usage = envelope.get('usage')
+        if usage is None:
+            raise ResearchError('MODEL_USAGE_INVALID','模型费用缺少用量依据，需核对账单。',503,False)
         if usage is not None:
             if (not isinstance(usage,dict) or type(usage.get('prompt_tokens')) is not int
                     or type(usage.get('completion_tokens')) is not int
@@ -114,7 +126,7 @@ class NativeModel:
                     or not 0<=usage['completion_tokens']<=3000):
                 raise ResearchError('MODEL_USAGE_INVALID','模型用量超出已预留边界，需核对账单。',503,False)
             await self.repo.settle_model(self.rid, self.token, call_id, usage['prompt_tokens'], usage['completion_tokens'],
-                {'provider_request_id':response.headers.get('x-request-id'), 'response_model':envelope.get('model')})
+                {'provider_request_id':response.headers.get('x-request-id'), 'response_model':envelope.get('model'), 'provider_usage':copy.deepcopy(usage)})
         self.last_raw_output = raw  # Memory only; never log, store or emit this field.
         self.parse_errors = []
         try:
