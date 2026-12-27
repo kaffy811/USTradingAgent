@@ -1708,6 +1708,12 @@ data: {"sequence":3,"stage":"analyzing","message":"正在分析价格变化、�
 
 
 
+#### 7.4.1. 2026-12-26 批准的 100 人准入候选
+
+本轮用户批准将候选默认配置与模板的 MAX_REGISTERED_USERS 从 50 调整为 100。上方 50 人描述是原 B1 发布时点；有效限制继续以当前私密配置为准，不能把候选变更当作生产已经调整。普通新账号在总行数 < 上限时创建，默认第 101 人返回原 INVITE_LIMIT_REACHED / 403；提示为 `内测名额已满（上限 100 人），如需开通请联系管理员`，非默认配置按实际数值显示。
+
+全部账号计数（含停用、管理员、特批）、特批例外、老账号免重复注册、同身份跨渠道复用、管理员正常 OTP 与冲突/停用规则均不变。没有新增字段、事件或迁移。候选 100 人测试不代表批准邀请或真实数据开放；生产调整仍需独立发布指令与邮箱/恢复/许可前置条件。
+
 ### 7.5. Snapshot 的条件字段与内部扩展
 
 snapshot 根字段在 GET run 中 Required/nullable：内容过期为 null；非 null 时是可扩展 object，不与严格 Report 混用。其 security、mode、probe_failures 为当前持久仓库写入的 Required 字段；mode=demo|live，probe_failures 为可为空对象，不可 null。security 至少含 id、ticker、name、exchange、security_type、cik、active、aliases、currency；这些键存在，cik 可 null，其余不为 null。live 快照另含 market_data_provider；Alpaca 新验证身份另含 security_type_source=massive，均为内部元数据，不能加入公开报告 security。

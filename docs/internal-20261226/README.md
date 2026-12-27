@@ -89,8 +89,17 @@ CI 新增 `backend/acceptance/internal_deployment.py`：真实构建、空库 fr
 | 层次 | 本轮状态 |
 | --- | --- |
 | 实现完成 | 100 人候选和隔离容器基座已实现；三方业务实现待 PR |
-| 本地验证 | 定向 44 passed / 4 skipped；4 项为必需真实 PostgreSQL 竞态，必须在 CI 实际执行。完整本地结果另记 |
-| 完整 CI | 本保障候选新 CI 待执行；三方组合 CI 尚不可执行，不能引用旧数量当通过 |
+| 本地验证 | 定向 44 passed / 4 skipped；4 项为必需真实 PostgreSQL 竞态，必须在 CI 实际执行。完整本地 553 passed / 22 skipped（575 collected）；逐项原因见 [local-tests.json](local-tests.json)，均须在新 CI 实际通过 |
+| 完整 CI | [候选 CI #39](https://github.com/kaffy811/USTradingAgent/actions/runs/52052619053) 已核对 575 后端零跳过、53 浏览器、54 Schema、11 配置诊断、容器/加密恢复；三方业务组合仍待 PR |
 | 内部真实联调 | 未执行，待实际配置和三方契约 |
 | 生产部署 | 本轮无部署；运行 SHA/备份待恢复 AWS 后重查 |
 | 对外真实开放 | 未满足，继续 Demo；无邀请用户 |
+
+
+## 候选 CI 证据与交接
+
+[PR #17](https://github.com/kaffy811/USTradingAgent/pull/17)，受测业务 `7cb05f91daeb8238c5fd27d0117e3471ee6c9100`。后续补交契约注释与证据的提交仅修改文档，应用树不变；不因文档再次运行未改变的回归。
+
+完整 [CI #39](https://github.com/kaffy811/USTradingAgent/actions/runs/52052619053) 与附件下载摘要匹配。见 [机器记录](ci-verified.json)、[本地跳过逐项原因](local-tests.json)、[真实邮箱与恢复站门禁](runtime-gates.json)。本地 22 个服务跳过全部匹配到 CI 成功 testcase，真实 PG 50/100 名额竞态、同邮箱双渠道、B1 撤销、Redis Lua/流、邮箱队列与费用竞态均实际执行。
+
+这是本保障候选的完整隔离 CI；不是尚未交付的 Marketstack 数据/迁移、LLM 月账本与新前端最终组合 CI。没有真实供应商调用、真实邮箱 OTP、实际生产备份读取、独立恢复站浏览器或生产部署证据，不将其补填为通过。

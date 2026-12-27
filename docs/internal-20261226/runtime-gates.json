@@ -1,0 +1,36 @@
+{
+  "round": "2026-12-26",
+  "gmail": {
+    "web_request": "not_run_test_address_pending",
+    "queued": "not_run",
+    "provider_accepted": "not_run",
+    "received": "not_run",
+    "folder": "not_verified",
+    "otp_login": "not_run",
+    "own_history_report": "not_run",
+    "cross_user_denied": "not_run"
+  },
+  "outlook": {
+    "web_request": "not_run_this_round",
+    "queued": "historical_only",
+    "provider_accepted": "historical_only",
+    "received": "historically_confirmed",
+    "folder": "historical_spam_folder",
+    "otp_login": "not_verified",
+    "own_history_report": "not_verified_for_otp_identity",
+    "cross_user_denied": "not_run_this_round"
+  },
+  "recovery": {
+    "independent_postgres_redis": "candidate_compose_prepared_not_actual_restore",
+    "actual_encrypted_snapshot": "not_available_until_AWS_reauthenticated",
+    "billing_email_jobs": "candidate_disabled_not_actual_restore_proof",
+    "browser_login": "not_run",
+    "report_history_four_sections": "not_run",
+    "refresh": "not_run",
+    "sse_recovery": "not_run",
+    "new_generation": "not_run"
+  },
+  "production_changes": false,
+  "live_mode_opened": false,
+  "invitations_sent": 0
+}

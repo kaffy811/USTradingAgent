@@ -1,0 +1,157 @@
+{
+  "source_sha": "7cb05f91daeb8238c5fd27d0117e3471ee6c9100",
+  "run": 52052619053,
+  "number": 39,
+  "url": "https://github.com/kaffy811/USTradingAgent/actions/runs/52052619053",
+  "status": "passed",
+  "backend_passed": 575,
+  "backend_skipped": 0,
+  "browser_passed": 53,
+  "schema_passed": 54,
+  "diagnostic_passed": 11,
+  "artifact_id": 17953845022,
+  "artifact_digest": "sha256:946f360bbf94831a15b09c1614cad3aea527269223076c9720502cf1ad144674",
+  "local_22_skips_all_actually_passed": [
+    {
+      "test": "tests.test_b1_real_revocation.test_real_pg_redis_revocation_closes_sse_and_preserves_shared_job",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_outbox_encrypted_stream_reclaim_and_invalidated_code",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_retries_reuse_uuid_and_permanent_failure_only_alerts",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[hard_bounce]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[soft_bounce]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[blocked]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[spam]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_webhook_auth_replay_and_no_private_payload[delivered]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_cooldown_rejections_do_not_spend_ip_send_budget",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_email_delivery.test_real_stream_group_recreated_after_expiry_or_restore",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_fresh_database.test_empty_postgres_migrates_without_stamp_and_email_login_works",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[50-False]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[50-True]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[100-False]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_google_auth_and_cap.test_real_pg_cross_channel_last_slot_is_atomic[100-True]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_postgres_migration.test_additive_migration_preserves_existing_users_stocks_and_ids",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_lua_user_and_ip_limits_are_atomic",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_stream_replays_only_events_after_cursor",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_email_code_is_consumed_once_under_race",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_redis_real.test_real_sec_lua_enforces_global_rolling_window",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_research_costs.test_real_pg_last_global_budget_slot_is_atomic[money]",
+      "ci_status": "passed"
+    },
+    {
+      "test": "tests.test_research_costs.test_real_pg_last_global_budget_slot_is_atomic[calls]",
+      "ci_status": "passed"
+    }
+  ],
+  "internal_sandbox": {
+    "project": "us-internal-ci-1dd9fe594486",
+    "status": "passed",
+    "live_collection_verified": false,
+    "real_email_verified": false,
+    "recovery_browser_verified": false,
+    "fresh_migration": true,
+    "repeat_start_idempotent": true,
+    "independent_persistent_volumes": true,
+    "redis_restart_persists": true,
+    "loopback_only": true,
+    "public_mode_demo": true,
+    "mail_disabled": true
+  },
+  "demo_encrypted_restore": {
+    "mode": "demo",
+    "off_host_restore_verified": false,
+    "public_https_verified": false,
+    "checks": [
+      "production runtime image, empty-volume migration without stamp, exactly four tables, public-demo startup guard",
+      "actual pg_dump backup script, restic encryption/check/dump, safe extraction, pg_restore into second empty database with preserved row and config",
+      "actual demo service restart and Caddy HTTP proxy"
+    ],
+    "cache_control": {
+      "documents": {
+        "/": "no-cache, must-revalidate",
+        "/history": "no-cache, must-revalidate",
+        "/analysis/00000000-0000-4000-8000-000000000000": "no-cache, must-revalidate"
+      },
+      "fingerprinted_assets": {
+        "/assets/index-4KYVSVm7.css": "public, max-age=31536000, immutable",
+        "/assets/index-BrkvOErx.js": "public, max-age=31536000, immutable"
+      },
+      "api": "no-store"
+    },
+    "status": "passed"
+  },
+  "combined_data_ai_frontend": "not_run_missing_business_deliveries",
+  "production_deployed": false,
+  "internal_real_collection": false,
+  "actual_mailbox_otp_verified": false,
+  "actual_recovery_browser_verified": false,
+  "required_workflow_steps": {
+    "Test private Brevo setup network and diagnostic redaction": "success",
+    "Test real PostgreSQL migration, concurrency and real Redis": "success",
+    "Verify the frozen report schema and packaged runtime copy": "success",
+    "Build the standalone three-page frontend": "success",
+    "Browser acceptance and real service restarts": "success",
+    "Build and restart the isolated Compose deployment": "success",
+    "Verify independent internal sandbox and disabled billing/email": "success",
+    "Verify the actual demo images and encrypted restore": "success"
+  },
+  "b1_revocation_seconds": 10.1
+}
