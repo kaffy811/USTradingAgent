@@ -124,10 +124,11 @@ async function screenshot(page,name) {assert.ok(await page.evaluate(()=>document
     assert.equal(await page.locator('.monitoring-page').evaluate(e=>e.getAnimations({subtree:true}).length),0)
     await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))})
     await page.locator('.motion-paused').waitFor();await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))})
-    await page.getByRole('button',{name:'规则设置',exact:true}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Tab')
-    assert.equal(await page.getByRole('dialog').evaluate(e=>e.contains(document.activeElement)),true)
+    await page.getByRole('button',{name:'规则设置',exact:true}).click();await page.getByRole('dialog').waitFor()
+    await page.getByLabel('急跌阈值（10%–50%）',{exact:true}).waitFor();await page.keyboard.press('Tab')
+    assert.equal(await page.getByRole('dialog').evaluate(e=>e.contains(document.activeElement)),true,'Tab stays inside the loaded rule dialog')
     await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0)
-    assert.equal(await page.getByRole('button',{name:'规则设置',exact:true}).evaluate(e=>e===document.activeElement),true)
+    assert.equal(await page.getByRole('button',{name:'规则设置',exact:true}).evaluate(e=>e===document.activeElement),true,'Escape restores focus to the rule settings trigger')
    } finally {await ctx.close()}
   })
   await test('production entries stay closed and fixture values are absent from production build',async()=>{
@@ -172,6 +173,6 @@ async function screenshot(page,name) {assert.ok(await page.evaluate(()=>document
    } finally {await ctx.close();await video.saveAs(path.join(out,'fixture-flow.webm'))}
   })
   assert.deepEqual(result.page_errors,[]);result.status='passed'
- } catch(error) {result.status='failed';result.error=error.message;process.exitCode=1}
+ } catch(error) {result.status='failed';result.error=error.message;result.stack=error.stack;process.exitCode=1}
  finally {await browser?.close();result.passed=result.checks.filter(x=>x.status==='passed').length;result.failed=result.checks.filter(x=>x.status==='failed').length;await fs.writeFile(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))}
 })()
