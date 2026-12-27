@@ -1,0 +1,69 @@
+{
+  "verified_at_utc": "2026-12-27T04:28:31.437612+00:00",
+  "timezone": "America/New_York",
+  "verified_at_local": "2026-12-26T23:28:31-05:00",
+  "source_sha": "021f4b5746c0be07753794011ff9be1e6cba5355",
+  "image_tag": "021f4b5746c0",
+  "main_sha": "4ea77e4a9d580ba6d569b8e776c0040044ac69bc",
+  "tracked_dirty": false,
+  "main_difference": {
+    "count": 9,
+    "scope": "STATUS plus PM review and release documentation/screenshots only",
+    "application_code_changed": false,
+    "config_changed": false,
+    "migration_changed": false
+  },
+  "services_running": 6,
+  "api_postgres_redis_healthy": true,
+  "migration_revision": "us_fresh_20261130_01",
+  "config_permissions": "0600",
+  "runtime": {
+    "mode": "demo",
+    "license_confirmed": false,
+    "max_registered_users": 50,
+    "google_configured": true,
+    "email_login_enabled": true,
+    "email_provider": "brevo",
+    "email_delivery_mode": "queue",
+    "live_keys_present": false,
+    "external_alert_configured": false
+  },
+  "backup": {
+    "snapshot": "82ec1453",
+    "snapshot_time_utc": "2026-12-26T07:04:23.219809005Z",
+    "service_exit_time_utc": "2026-12-26T07:04:26Z",
+    "service_result": "success",
+    "exit_status": 0,
+    "timer_active": true,
+    "timer_enabled": true,
+    "last_trigger_utc": "2026-12-26T07:04:22Z",
+    "next_trigger_utc": "2026-12-27T07:00:37Z",
+    "manual_backup_triggered": false
+  },
+  "rollback": {
+    "verified_api_and_web_image_tags": [
+      "d4b3c47",
+      "bb72e91316db"
+    ],
+    "private_configs_exist": true,
+    "private_configs_mode": "0600",
+    "full_release_config": "/root/ustradingagent-release-20261211/bb72e91316db/demo.env.before",
+    "cache_only_config": "/root/ustradingagent-release-20261211/021f4b5746c0/demo.env.before",
+    "preserve_database_and_redis_volumes": true,
+    "rollback_executed": false
+  },
+  "available_recovery": {
+    "unfiltered_lightsail_names": [
+      "ustradingagent-demo"
+    ],
+    "compose_projects": [
+      "ustradingagent-demo"
+    ],
+    "independent_recovery_entry_available": false,
+    "new_infrastructure_created": false
+  },
+  "production_deployed_this_round": false,
+  "production_configuration_modified": false,
+  "production_quota_modified": false,
+  "actual_mailbox_otp_completed": false
+}

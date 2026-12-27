@@ -11,18 +11,19 @@
     "cross_user_denied": "not_run"
   },
   "outlook": {
-    "web_request": "not_run_this_round",
-    "queued": "historical_only",
-    "provider_accepted": "historical_only",
-    "received": "historically_confirmed",
-    "folder": "historical_spam_folder",
-    "otp_login": "not_verified",
+    "web_request": "confirmed_2026-12-27T04:34:12.975Z",
+    "queued": "confirmed_one_job",
+    "provider_accepted": "confirmed_same_job_Brevo_HTTP201",
+    "received": "current_receipt_pending_user; historical_spam_confirmed",
+    "folder": "current_pending_user; historical_spam_folder",
+    "otp_login": "pending_user_entry",
     "own_history_report": "not_verified_for_otp_identity",
-    "cross_user_denied": "not_run_this_round"
+    "cross_user_denied": "not_run_this_round",
+    "provider_delivered": "not_verified_this_round"
   },
   "recovery": {
     "independent_postgres_redis": "candidate_compose_prepared_not_actual_restore",
-    "actual_encrypted_snapshot": "not_available_until_AWS_reauthenticated",
+    "actual_encrypted_snapshot": "metadata_verified_82ec1453_not_restored_this_round",
     "billing_email_jobs": "candidate_disabled_not_actual_restore_proof",
     "browser_login": "not_run",
     "report_history_four_sections": "not_run",
@@ -32,5 +33,6 @@
   },
   "production_changes": false,
   "live_mode_opened": false,
-  "invitations_sent": 0
+  "invitations_sent": 0,
+  "production_baseline": "read_only_verified_source_021f4b5746c0_migration_us_fresh_20261130_01"
 }
