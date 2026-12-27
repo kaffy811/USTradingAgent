@@ -1,0 +1,79 @@
+/* Content-first monitoring surfaces. No decorative layers or new motion. */
+.monitoring-page{max-width:1040px;margin:8px auto;color:var(--text)}
+.monitoring-heading{padding-bottom:14px}
+.monitoring-heading h1{margin:8px 0 12px}
+.monitoring-heading>p:last-child{color:var(--secondary);max-width:680px}
+.monitoring-disclaimer{border-left:2px solid var(--warning);padding:10px 14px;background:var(--warning-tint);color:var(--secondary);font-size:12px;line-height:1.8}
+.fixture-notice{padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--secondary);font-size:12px;line-height:1.8}
+.fixture-notice strong{color:var(--warning)}
+.monitoring-tabs{display:flex;gap:26px;border-bottom:1px solid var(--border);margin:22px 0}
+.monitoring-tabs>a{padding:12px 0;color:var(--secondary);text-decoration:none;font-weight:600}
+.monitoring-tabs>a.router-link-exact-active{color:var(--text);box-shadow:0 2px var(--accent)}
+.monitoring-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:24px 0}
+.monitoring-toolbar>p{font-size:12px;color:var(--secondary)}
+.monitoring-toolbar>button{flex-shrink:0}
+.watchlist-add{width:min(100%,610px)}
+.watchlist-add label{margin-top:0;color:var(--secondary)}
+.watchlist-add>div{display:flex;gap:10px}
+.watchlist-add button{flex-shrink:0}
+.watchlist-add small{display:block;color:var(--secondary);font-size:11px;margin-top:8px;line-height:1.7}
+.monitoring-feedback{color:var(--text);font-size:13px;padding:8px 0}
+.watchlist-items,.alert-items{display:grid;gap:16px}
+.watchlist-card,.alert-card{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:24px;min-width:0;overflow-wrap:anywhere}
+.watchlist-identity,.alert-heading{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+.watchlist-identity h2,.alert-heading h2{font-family:var(--font-numeric);font-size:21px;margin-bottom:8px}
+.watchlist-identity h2 small,.alert-heading h2 small{display:block;color:var(--secondary);font-family:var(--font-sans);font-size:12px;font-weight:400;line-height:1.6;margin-top:6px}
+.watchlist-identity p{font-size:11px;color:var(--secondary)}
+.watchlist-price{text-align:right;flex-shrink:0}
+.watchlist-price strong{font-family:var(--font-numeric);font-size:24px;line-height:1.3}
+.watchlist-price span,.watchlist-price small{display:block;color:var(--secondary);font-size:11px;line-height:1.8}
+.price-basis{font-size:11px;color:var(--secondary);padding:10px 0;border-bottom:1px solid var(--border);line-height:1.8}
+.watchlist-rules{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.rule-state{display:grid;grid-template-columns:1fr auto;gap:7px 10px;padding:14px;background:var(--background);border:1px solid var(--border);border-radius:8px;font-size:12px;min-width:0}
+.rule-state small{grid-column:1/-1;color:var(--secondary);line-height:1.7}
+.monitoring-number{font-family:var(--font-numeric);font-variant-numeric:tabular-nums}
+.watchlist-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--secondary)}
+.watchlist-footer>div{display:flex;gap:20px;align-items:center;flex-shrink:0}
+.alert-result{font-family:var(--font-numeric);font-size:30px;flex-shrink:0;letter-spacing:-.03em}
+.alert-facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0}
+.alert-facts>div,.evidence-facts>div{min-width:0}
+.alert-facts dt,.evidence-facts dt{font-size:11px;color:var(--secondary);line-height:1.7}
+.alert-facts dd,.evidence-facts dd{margin:7px 0 0;font-family:var(--font-numeric);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.alert-facts dd small{display:block;color:var(--secondary);font-size:10px}
+.valuation-layer{border-left:2px solid var(--border);padding:4px 14px;margin:20px 0;color:var(--secondary);font-size:12px;line-height:1.7}
+.valuation-layer>span,.valuation-layer h3{display:block;color:var(--secondary);font-size:10px;margin:0 0 7px}
+.valuation-layer strong{color:var(--text);font-size:13px}
+.valuation-layer p{margin:6px 0}
+.valuation-layer small{font-size:11px}
+.alert-links,.monitoring-actions{display:flex;gap:10px;flex-wrap:wrap}
+.monitoring-report-age{color:var(--secondary);font-size:10px;margin-bottom:0}
+.monitoring-load-more{display:flex;margin:24px auto}
+.evidence-facts{display:grid;gap:14px;margin-top:20px}
+.evidence-facts>div{border-bottom:1px solid var(--border);padding-bottom:12px}
+.rule-preview{border:1px solid var(--border);padding:16px;border-radius:8px;background:var(--background);margin-top:20px}
+.rule-audit{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
+.rule-audit p{font-size:11px}
+.fixture-controls{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fixture-controls>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fixture-controls label{margin:0}
+.fixture-controls select{max-width:100%;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit}
+.fixture-controls p{margin:0;color:var(--warning);font-size:11px}
+.fixture-workspace{max-width:1100px;margin:auto;padding:30px 24px 48px}
+.research-handoff{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:24px}
+@media(max-width:640px){
+  .monitoring-toolbar{align-items:stretch;flex-direction:column;gap:12px}
+  .monitoring-toolbar>button{align-self:flex-start}
+  .watchlist-card,.alert-card{padding:18px 16px}
+  .watchlist-identity{gap:12px;flex-wrap:wrap}
+  .watchlist-price{text-align:left;width:100%;padding:12px 0;border-top:1px solid var(--border)}
+  .watchlist-rules{grid-template-columns:1fr;gap:8px}
+  .watchlist-footer{align-items:flex-start;flex-direction:column;gap:8px}
+  .alert-heading{gap:12px}
+  .alert-result{font-size:24px}
+  .alert-facts{grid-template-columns:1fr;gap:12px}
+  .alert-facts>div{display:grid;grid-template-columns:1fr 1.15fr;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px}
+  .alert-facts dd{margin:0}
+  .fixture-controls{padding:14px 20px}
+  .fixture-workspace{padding:24px 20px 40px}
+  .monitoring-page .dialog{backdrop-filter:none}
+}
