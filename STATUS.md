@@ -392,3 +392,12 @@ git rev-parse HEAD
 - 审阅分支 `google-alpaca-private-beta-20261201` 的测试提交为 `0d015b0f20bbbf34396f575eaf63e91028737a6a`。[CI #13](https://github.com/kaffy811/USTradingAgent/actions/runs/46756331045) 用时 5 分 14 秒，370 项后端 0 失败/错误/跳过，42 项浏览器全部通过；54 项 Schema、前端构建、容器部署与隔离加密恢复均通过。证据包摘要 `1b3c0ee91a8fa4b07ff4e936349b5b487e77e11e0321d63bcb931c6259624226` 已与下载文件核对。
 - CI 之后仅补齐本节、交接说明、清单及验收 JSON 四份文档；没有继续修改已测试的应用、测试、迁移或部署源码。main 仍为 `2485dff`，本轮功能尚未合并或部署。
 - 当前阶段仅开发与隔离验收，未启用真实 Google 配置、真实数据或模型；后续仍需实际 Client ID/授权来源、供应商凭据、数据用途许可与受限联调。
+
+## 前端观察列表与预警中心（2026-12-26，fixture 阶段）
+
+- 负责人：前端工程师。基线 main `4ea77e4`，独立分支 `frontend/watchlist-alerts-20261226`；保留上方 Demo 发布摘要。
+- 已实现可独立验收的组件：观察列表、两类预警、依据弹窗、规则预览/确认/默认恢复及异常状态；全部金融示例与预览次数仅位于独立 fixture 构建，不进入正式产物。
+- `/watchlist`、`/alerts` 在正式应用保持尚未开放，不加入主导航，不调用自拟接口；既有登录、研究、报告、历史、SSE 与额度实现不变。
+- 后端仅有 Marketstack 字段映射开工稿；真实观察列表/预警/参数预览契约未确认。真实后端持久化、监控接口、多用户与公网验收未完成，不以本地保存或 fixture 截图替代。
+- 本地构建及 177 文件保护检查通过；[Draft PR #18](https://github.com/kaffy811/USTradingAgent/pull/18)，测试 SHA `6ea8405`，[CI #43](https://github.com/kaffy811/USTradingAgent/actions/runs/52055276923) 全绿：572 后端零跳过、原 53 浏览器与新增 9 组 fixture 检查通过，截图/录屏已核对。详见 [前端专项交付](docs/frontend-monitoring-20261226.md)。
+- 未合并、未部署。下一步：后端提交并确认观察列表、预警与五年预览契约，前端再映射真实数据与状态并完成联调。

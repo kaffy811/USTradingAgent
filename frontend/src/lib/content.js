@@ -1,5 +1,6 @@
 export const VERSION = '2026_11_v1'
 export const FOOTER = '仅供研究与教育参考，不构成投资建议（Not Financial Advice）。AI 内容可能有误，市场数据可能延迟；投资可能损失本金。'
+export const PRICE_ALERT_NOTICE = '价格预警反映历史价格变化，不代表公司被低估，也不构成交易建议。'
 export const FIRST_USE = '本网站提供 AI 生成的证券研究信息，不提供针对你的个人财务状况的投资建议，也不执行交易。数据和分析可能延迟、缺失或出错，不能保证收益。请核对原始资料，独立决定是否交易；投资可能损失本金。'
 export const DISCLAIMER = '本报告由 AI 生成，仅供一般研究与教育参考，不构成针对你的投资建议或买卖指令。数据可能延迟、缺失或出错，估算与分析不保证准确或未来表现。请核对原始资料并独立判断；投资可能损失本金。'
 export const STAGES = {
