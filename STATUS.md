@@ -399,5 +399,5 @@ git rev-parse HEAD
 - 已实现可独立验收的组件：观察列表、两类预警、依据弹窗、规则预览/确认/默认恢复及异常状态；全部金融示例与预览次数仅位于独立 fixture 构建，不进入正式产物。
 - `/watchlist`、`/alerts` 在正式应用保持尚未开放，不加入主导航，不调用自拟接口；既有登录、研究、报告、历史、SSE 与额度实现不变。
 - 后端仅有 Marketstack 字段映射开工稿；真实观察列表/预警/参数预览契约未确认。真实后端持久化、监控接口、多用户与公网验收未完成，不以本地保存或 fixture 截图替代。
-- 本地构建及 177 文件保护检查通过；本机端口受限，浏览器检查和媒体证据待隔离 CI。详见 [前端专项交付](docs/frontend-monitoring-20261226.md)。
+- 本地构建及 177 文件保护检查通过；[Draft PR #18](https://github.com/kaffy811/USTradingAgent/pull/18)，测试 SHA `6ea8405`，[CI #43](https://github.com/kaffy811/USTradingAgent/actions/runs/52055276923) 全绿：572 后端零跳过、原 53 浏览器与新增 9 组 fixture 检查通过，截图/录屏已核对。详见 [前端专项交付](docs/frontend-monitoring-20261226.md)。
 - 未合并、未部署。下一步：前端 CI 取证；后端确认契约后映射真实数据与状态并完成联调。
