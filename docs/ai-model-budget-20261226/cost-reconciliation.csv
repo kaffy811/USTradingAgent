@@ -1,0 +1,5 @@
+case,report_id,call_id,provider_request_id,response_model,pricing_checked_at,prompt_tokens,cached_tokens,completion_tokens,reserved_micro_usd,actual_micro_usd,released_micro_usd,invoice_usd,invoice_delta_usd,status
+EFX,,,,,,,,,,,,,,blocked_no_real_snapshot_or_call
+CRWD,,,,,,,,,,,,,,blocked_no_real_snapshot_or_call
+TSLA,,,,,,,,,,,,,,blocked_no_real_snapshot_or_call
+AVGO,,,,,,,,,,,,,,blocked_no_real_snapshot_or_call
